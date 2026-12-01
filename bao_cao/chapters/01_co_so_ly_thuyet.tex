@@ -1,0 +1,129 @@
+\chapter{CƠ SỞ LÝ THUYẾT VÀ TỔNG QUAN TÀI LIỆU}
+
+\section{Thuật toán Random Forest cho bài toán phân loại}
+
+\subsection{Nguyên lý học tổng hợp (Bagging và Random Subspace)}
+Cho tập dữ liệu huấn luyện $\mathcal{D} = \{(\mathbf{x}_i, y_i)\}_{i=1}^{N}$, trong đó $\mathbf{x}_i \in \mathbb{R}^{D}$ là vector $D$ đặc trưng và $y_i \in \{0, 1, \dots, K-1\}$ là nhãn của một trong $K$ lớp phân loại. Thuật toán Random Forest xây dựng một tập hợp gồm $M$ cây quyết định CART độc lập $\{h_1, h_2, \dots, h_M\}$ dựa trên hai nguồn ngẫu nhiên hóa đồng thời \cite{breiman2001}:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Lấy mẫu có hoàn lại (\textit{Bootstrap Aggregating -- Bagging}):} Với mỗi cây $h_t$ ($t = 1, \dots, M$), một tập mẫu con $\mathcal{D}_t$ có kích thước $N$ được lấy ngẫu nhiên có hoàn lại từ $\mathcal{D}$. Về mặt xác suất, khi $N \to \infty$, mỗi tập $\mathcal{D}_t$ chứa khoảng $1 - e^{-1} \approx 63{,}2\%$ số mẫu riêng biệt từ $\mathcal{D}$, giúp giảm phương sai của mô hình tổng hợp.
+    \item \textbf{Không gian con đặc trưng ngẫu nhiên (\textit{Random Feature Subspace}):} Tại mỗi nút phân nhánh trong quá trình phát triển cây, thay vì duyệt toàn bộ $D$ đặc trưng, thuật toán chỉ chọn ngẫu nhiên $m_{\text{try}}$ đặc trưng không hoàn lại (thông thường $m_{\text{try}} = \lfloor \sqrt{D} \rfloor$ đối với bài toán phân loại). Cơ chế này giúp giảm tương quan giữa các cây trong rừng.
+\end{enumerate}
+
+Trong pha suy luận (\textit{Inference}), thay vì chỉ biểu quyết đa số cứng (\textit{hard voting}), các hệ thống hiện đại như \texttt{scikit-learn} \cite{pedregosa2011sklearn} sử dụng cơ chế \textbf{bỏ phiếu mềm} (\textit{Soft Voting}) bằng cách cộng trung bình phân bố xác suất lớp tại các nút lá mà mẫu $\mathbf{x}$ rơi vào:
+\begin{equation}
+    \hat{\mathbf{p}}(\mathbf{x}) = \frac{1}{M} \sum_{t=1}^{M} \mathbf{p}_t(\mathbf{x}), \qquad \hat{y}(\mathbf{x}) = \arg\max_{c \in \{0, \dots, K-1\}} \hat{p}_c(\mathbf{x}),
+    \label{eq:soft_voting}
+\end{equation}
+trong đó $\mathbf{p}_t(\mathbf{x}) \in [0, 1]^K$ là vector tỷ lệ lớp tại nút lá tương ứng của cây thứ $t$.
+
+\subsection{Tiêu chí phân tách Gini Impurity và dạng tối ưu đại số}
+Xét một nút $\mathcal{S}$ chứa $n = |\mathcal{S}|$ mẫu với số lượng mẫu thuộc lớp $c$ là $n_c$ ($\sum_{c=0}^{K-1} n_c = n$). Độ bất thuần Gini (\textit{Gini Impurity}) của nút $\mathcal{S}$ được định nghĩa là:
+\begin{equation}
+    G(\mathcal{S}) = 1 - \sum_{c=0}^{K-1} \left( \frac{n_c}{n} \right)^2.
+    \label{eq:gini}
+\end{equation}
+
+Khi xét một phép chia ứng viên $(f, \tau)$ phân hoạch $\mathcal{S}$ thành nút con trái $\mathcal{S}_L = \{i \in \mathcal{S} : x_{i,f} \le \tau\}$ có $n_L$ mẫu (phân bố lớp $L_c$) và nút con phải $\mathcal{S}_R = \mathcal{S} \setminus \mathcal{S}_L$ có $n_R = n - n_L$ mẫu (phân bố lớp $R_c = n_c - L_c$), độ giảm bất thuần (\textit{Impurity Decrease}) là:
+\begin{equation}
+    \Delta G(f, \tau) = G(\mathcal{S}) - \frac{n_L}{n} G(\mathcal{S}_L) - \frac{n_R}{n} G(\mathcal{S}_R).
+    \label{eq:gini_gain}
+\end{equation}
+
+Khai triển biểu thức \eqref{eq:gini_gain} và rút gọn hằng số $G(\mathcal{S})$ cùng $1 - \frac{n_L + n_R}{n} = 0$, ta thu được biểu thức tương đương đại số cực kỳ quan trọng cho tối ưu hóa mã máy:
+\begin{equation}
+    \Delta G(f, \tau) = \frac{1}{n} \left[ \underbrace{\frac{\sum_{c=0}^{K-1} L_c^2}{n_L} + \frac{\sum_{c=0}^{K-1} R_c^2}{n_R}}_{\Phi(f, \tau)} - \frac{\sum_{c=0}^{K-1} n_c^2}{n} \right].
+    \label{eq:gini_proxy}
+\end{equation}
+
+Từ \eqref{eq:gini_proxy}, việc tìm cặp $(f^*, \tau^*)$ cực đại hóa $\Delta G(f, \tau)$ hoàn toàn tương đương với việc \textbf{cực đại hóa hàm đại diện} $\Phi(f, \tau)$ với điều kiện $\Phi(f^*, \tau^*) > \frac{\sum_c n_c^2}{n}$. Dạng biến đổi này loại bỏ hoàn toàn các phép trừ gần bằng nhau gây sai số dấu phẩy động và giảm đáng kể số phép chia trong vòng lặp tìm điểm cắt.
+
+\subsection{Nút thắt thuật toán cổ điển và Lượng tử hóa Histogram}
+Trong cài đặt CART truyền thống, tại mỗi nút có $n$ mẫu và mỗi đặc trưng liên tục $f$, thuật toán phải sắp xếp $n$ giá trị để quét mọi ngưỡng có thể, tốn độ phức tạp $O(m_{\text{try}} \cdot n \log n)$ mỗi nút. Đối với dữ liệu quy mô lớn ($N \sim 10^6$), thao tác sắp xếp lặp đi lặp lại trở thành nút thắt cổ chai chủ yếu, đồng thời truy cập bộ nhớ ngẫu nhiên làm vỡ bộ nhớ đệm CPU (\textit{cache misses}).
+
+Để khắc phục, phương pháp \textbf{phân tách dựa trên biểu đồ tần suất} (\textit{Histogram-based Splitting}) thực hiện một bước tiền xử lý lượng tử hóa (\textit{quantile binning}) duy nhất trước khi huấn luyện: ánh xạ mỗi giá trị thực $x_{i,f} \in \mathbb{R}$ về chỉ số ngăn rời rạc $b_{i,f} \in \{0, 1, \dots, B-1\}$ (thường $B = 64$ hoặc $256$, lưu gọn trong kiểu 1 byte \texttt{uint8}). Khi đó, tại mỗi nút:
+\begin{itemize}
+    \item Bước 1 (Xây dựng biểu đồ): Duyệt tuyến tính đúng một lượt qua $n$ mẫu trong nút để tích lũy ma trận tần suất $H[b, c]$ kích thước $B \times K$, độ phức tạp $O(n)$. Với $B = 64$ và $K = 7$, mảng $H$ chỉ chiếm $64 \times 7 \times 4 = 1{,}792$ bytes, nằm trọn hoàn toàn trong bộ nhớ đệm cấp 1 (\textbf{L1 Cache}, thường 32--48 KB/nhân).
+    \item Bước 2 (Quét tổng tiền tố): Quét tuyến tính qua $b = 0 \dots B-2$ để tính tổng cộng dồn $L_c$ và hàm $\Phi(f, b)$, độ phức tạp $O(B \cdot K)$.
+\end{itemize}
+Tổng độ phức tạp tìm điểm cắt tại một nút giảm từ $O(m_{\text{try}} \cdot n \log n)$ xuống còn $O(m_{\text{try}} \cdot (n + BK))$, đồng thời dung lượng lưu trữ ma trận đặc trưng giảm từ 4 đến 8 lần (từ \texttt{float32}/\texttt{float64} xuống \texttt{uint8}).
+
+\section{Các mô hình tính toán song song và Thước đo hiệu năng HPC}
+
+\subsection{Bộ nhớ phân tán, Bộ nhớ dùng chung và Mô hình lai}
+Các hệ thống tính toán hiện đại tổ chức tài nguyên theo kiến trúc phân cấp gồm nhiều nút tính toán (\textit{compute nodes}) kết nối qua mạng tốc độ cao, trong đó mỗi nút chứa một hoặc nhiều bộ vi xử lý đa nhân chia sẻ chung bộ nhớ RAM vật lý \cite{jin2011hybrid}. Tương ứng có ba mô hình lập trình song song chủ đạo:
+\begin{itemize}
+    \item \textbf{Bộ nhớ phân tán (\textit{Distributed Memory} -- MPI):} Các tiến trình (\textit{ranks}) hoạt động trên không gian địa chỉ tách biệt và trao đổi dữ liệu tường minh qua các hàm truyền thông điểm-tới-điểm (\texttt{Send}/\texttt{Recv}) hoặc tập thể (\texttt{Bcast}, \texttt{Reduce}). Ưu điểm là khả năng mở rộng đa nút linh hoạt và tự nhiên vượt qua giới hạn GIL của Python; nhược điểm là chi phí sao chép bộ nhớ nếu mỗi tiến trình lưu một bản sao dữ liệu.
+    \item \textbf{Bộ nhớ dùng chung (\textit{Shared Memory} -- OpenMP / Numba \texttt{prange}):} Nhiều luồng (\textit{threads}) cùng truy cập trực tiếp một vùng bộ nhớ chung. Ưu điểm là không nhân bản dữ liệu và độ trễ khởi tạo thấp; nhược điểm là bị giới hạn trong phạm vi một máy vật lý duy nhất và dễ gặp tranh chấp bộ nhớ đệm (\textit{false sharing}).
+    \item \textbf{Mô hình song song lai (\textit{Hybrid Parallelism} -- MPI + Shared Memory):} Kết hợp $P$ tiến trình MPI (phân chia công việc ở tầng vĩ mô giữa các nút hoặc các nhóm nhân) với $T$ luồng tính toán bên trong mỗi tiến trình (phân chia công việc ở tầng vi mô trên cùng không gian bộ nhớ). Một nguyên tắc sống còn của mô hình lai là kiểm soát tổng số luồng thực thi không vượt quá năng lực phần cứng:
+    \begin{equation}
+        P \times T \le N_{\text{logical}},
+        \label{eq:no_oversub}
+    \end{equation}
+    nếu vi phạm điều kiện \eqref{eq:no_oversub}, hiện tượng \textbf{quá tải luồng} (\textit{oversubscription}) sẽ xảy ra do các luồng tranh giành lõi CPU và đẩy chi phí chuyển ngữ cảnh (\textit{context switching}) tăng vọt \cite{jin2011hybrid}.
+\end{itemize}
+
+\subsection{Các thước đo hiệu năng, Định luật Amdahl và Định luật Gustafson}
+Gọi $T_1$ là thời gian thực thi của \textbf{thuật toán tuần tự tối ưu nhất trên 1 đơn vị xử lý} (lưu ý quan trọng: trong chuẩn HPC, $T_1$ phải là bản đã biên dịch mã máy bằng \texttt{Numba} với $P=1, T=1$, tuyệt đối không lấy bản Python thông dịch chậm làm mẫu số để tránh tạo ra hệ số tăng tốc ``ảo''). Gọi $T_p$ là thời gian thực thi song song trên $p$ đơn vị xử lý. Các chỉ số đánh giá chuẩn bao gồm:
+\begin{align}
+    \text{Tốc độ tăng tốc (\textit{Speedup}):} \quad S(p) &= \frac{T_1}{T_p}, \label{eq:speedup} \\
+    \text{Hiệu suất song song (\textit{Efficiency}):} \quad E(p) &= \frac{S(p)}{p} = \frac{T_1}{p \cdot T_p}, \label{eq:efficiency} \\
+    \text{Hệ số mất cân bằng tải (\textit{Load Imbalance Factor}):} \quad \mathrm{LIF} &= \frac{\max_{i} T_{\text{rank}}^{(i)}}{\frac{1}{p}\sum_{i=1}^{p} T_{\text{rank}}^{(i)}} \ge 1. \label{eq:lif}
+\end{align}
+
+\textbf{Đánh giá mở rộng mạnh (\textit{Strong Scaling} -- Định luật Amdahl \cite{amdahl1967}):} Giữ cố định kích thước bài toán (cố định $N, M$) và tăng số tiến trình $p$. Nếu tỷ lệ phần tuần tự không thể song song hóa (như tiền xử lý lượng tử hóa trên Rank 0, đồng bộ rào cản và truyền thông) là $f \in [0, 1]$, thì tăng tốc bị chặn trên bởi:
+\begin{equation}
+    S_{\text{Amdahl}}(p) = \frac{1}{f + \dfrac{1 - f}{p}} \xrightarrow{p \to \infty} \frac{1}{f}.
+    \label{eq:amdahl}
+\end{equation}
+
+\textbf{Đánh giá mở rộng yếu (\textit{Weak Scaling} -- Định luật Gustafson \cite{gustafson1988}):} Tăng quy mô bài toán tỷ lệ thuận với số tiến trình $p$ sao cho khối lượng tính toán trên mỗi tiến trình giữ không đổi. Trong trường hợp lý tưởng, thời gian chạy $T_p$ giữ nguyên bằng $T_1$ (hiệu suất yếu $E_{\text{weak}}(p) = T_1 / T_p = 100\%$), và tốc độ tăng tốc quy mô (\textit{scaled speedup}) tăng tuyến tính theo:
+\begin{equation}
+    S_{\text{Gustafson}}(p) = p - f(p - 1).
+    \label{eq:gustafson}
+\end{equation}
+
+\textbf{Mô hình hóa chi phí truyền thông:} Thời gian truyền một thông điệp kích thước $m$ byte giữa hai tiến trình được xấp xỉ theo mô hình Hockney:
+\begin{equation}
+    T_{\text{comm}}(m) = \alpha + \beta m,
+    \label{eq:hockney}
+\end{equation}
+với $\alpha$ là độ trễ khởi tạo (\textit{latency}) và $\beta$ là thời gian truyền trên mỗi byte (nghịch đảo băng thông). Đối với các phép toán tập thể dựa trên cây nhị thức (\textit{binomial tree}) như \texttt{MPI\_Bcast} và \texttt{MPI\_Reduce} trên $p$ tiến trình, chi phí truyền thông có bậc $O(\lceil \log_2 p \rceil \cdot (\alpha + \beta m))$.
+
+\section{Công nghệ triển khai: \texttt{mpi4py} và \texttt{Numba}}
+
+\begin{itemize}
+    \item \textbf{\texttt{mpi4py}} \cite{dalcin2011mpi4py} là thư viện liên kết chuẩn công nghiệp đưa giao diện MPI (bao gồm cả chuẩn MPI-3) vào Python. Một lưu ý kỹ thuật quyết định hiệu năng của \texttt{mpi4py} là sự khác biệt giữa hai nhóm phương thức: nhóm \textbf{chữ thường} (\texttt{comm.bcast}, \texttt{comm.reduce}) hoạt động trên đối tượng Python tổng quát thông qua tuần tự hóa \texttt{pickle} (chậm và tốn bộ nhớ đệm trung gian), trong khi nhóm \textbf{chữ hoa} (\texttt{comm.Bcast}, \texttt{comm.Reduce}) truyền trực tiếp vùng nhớ liên tục (\textit{zero-copy buffer protocol}) của mảng NumPy với tốc độ tiệm cận C/Fortran. Hơn nữa, \texttt{mpi4py} hỗ trợ đầy đủ cửa sổ bộ nhớ chia sẻ MPI-3 (\texttt{MPI.Win.Allocate\_shared}) cho phép các tiến trình trên cùng một nút chia sẻ trực tiếp cùng một mảng NumPy vật lý.
+    \item \textbf{\texttt{Numba}} \cite{lam2015numba} là trình biên dịch động (\textit{Just-In-Time -- JIT}) sử dụng hạ tầng LLVM để chuyển đổi trực tiếp các hàm số học viết bằng Python/NumPy sang mã máy tối ưu (\texttt{@njit} / chế độ \texttt{nopython=True}). Khi thực thi mã đã biên dịch, \texttt{Numba} giải phóng hoàn toàn khóa GIL, hỗ trợ tự động vector hóa SIMD (\textit{AVX2/SSE}) và cung cấp vòng lặp đa luồng song song \texttt{prange} (\texttt{parallel=True}) dựa trên nền tảng TBB/OpenMP. Tuy nhiên, lần gọi đầu tiên phải chịu chi phí biên dịch (\textit{JIT warm-up}), đòi hỏi phải tách biệt khỏi thời gian huấn luyện khi đo đạc chuẩn mực (hoặc lưu trữ bộ nhớ đệm biên dịch với \texttt{cache=True}).
+\end{itemize}
+
+\section{Tổng quan các nghiên cứu liên quan và Khoảng trống nghiên cứu}
+
+Báo cáo tham khảo và đối chiếu trực tiếp ba công trình nghiên cứu gần đây về song song hóa Random Forest:
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Wang et al. (IEEE HPCC 2018) -- \textit{DistForest}} \cite{wang2018distforest}: Xây dựng khung huấn luyện Random Forest song song hướng tới kiến trúc siêu máy tính đa nút không đồng nhất (\textit{heterogeneous supercomputer}), tập trung giải quyết bài toán nút thắt bộ nhớ cho dữ liệu quy mô lớn nhiều chiều và cơ chế cân bằng tải giữa các nút tính toán. Công trình khẳng định sự cần thiết của việc kết hợp tối ưu cấp độ nút tính toán với điều phối phân tán đa nút.
+    \item \textbf{Allam et al. (IEEE ICDABI 2023) -- \textit{Parallel Implementation of Random Forest using MPI}} \cite{allam2023mpi}: Khai thác tính chất độc lập giữa các cây quyết định để phân bổ quá trình xây dựng rừng qua chuẩn giao tiếp MPI, chứng minh hiệu quả rút ngắn thời gian xử lý khi tăng số lượng tiến trình trên các tập dữ liệu lớn.
+    \item \textbf{Kassymbek \& Rakhimzhanova (2023) -- \textit{Comparative Study of Parallel Algorithms for Machine Learning Methods}} \cite{kassymbek2023}: Đây là công trình đối chứng trực tiếp quan trọng nhất của báo cáo (toàn văn lưu kèm đề tài). Nhóm tác giả triển khai song song bằng MPI cho Hồi quy tuyến tính (\textit{Linear Regression}) và Random Forest trên máy tính đa nhân Intel Core i7-10750H (6 nhân / 12 luồng) với dữ liệu bài toán đẩy dầu. Đối với Random Forest, tác giả phân chia đều $N$ cây cho $NP$ tiến trình, sử dụng \texttt{MPI\_Bcast} phát toàn bộ tập dữ liệu và \texttt{MPI\_Reduce} lấy giá trị trung bình dự đoán. Kết quả cho thấy tốc độ tăng tốc của Random Forest tăng mạnh theo kích thước dữ liệu ($m = 100\text{k} \to 200\text{k} \to 400\text{k}$ mẫu), đạt \textbf{5,92$\times$} ở $NP = 8$ với $m = 400{,}000$ mẫu (từ $11{,}30\,\text{s}$ xuống $1{,}91\,\text{s}$), vượt trội hoàn toàn so với Linear Regression vốn suy giảm tăng tốc do phụ thuộc dữ liệu và truyền thông lớn.
+\end{enumerate}
+
+\textbf{Phân tích khoảng trống nghiên cứu (\textit{Research Gaps}):} Qua phân tích kỹ lưỡng công trình \cite{kassymbek2023} cùng bối cảnh triển khai bằng Python, chúng tôi xác định 4 khoảng trống thực tiễn mà đề tài này tập trung giải quyết:
+\begin{table}[htbp]
+    \centering
+    \caption{Tổng hợp các khoảng trống nghiên cứu từ tài liệu tham khảo và đóng góp của đề tài.}
+    \label{tab:research_gaps}
+    \small
+    \begin{tabularx}{\textwidth}{>{\bfseries}p{3.2cm} Y Y}
+        \toprule
+        Khía cạnh & Hạn chế trong các nghiên cứu trước \cite{kassymbek2023, allam2023mpi} & Giải pháp đề xuất trong báo cáo \\
+        \midrule
+        Bài toán \& Kiểm chứng & Chủ yếu đánh giá bài toán Hồi quy (tối đa 400k mẫu \cite{kassymbek2023}), chưa báo cáo độ chính xác hay tính tái lập ngẫu nhiên song song. & Mở rộng sang \textbf{Phân loại đa lớp quy mô lớn} (đến 800k mẫu + UCI Covertype 581k), kiểm chứng Accuracy, Macro-F1 và tính tất định bit-exact bằng \texttt{SeedSequence}. \\
+        \addlinespace[0.4em]
+        Tối ưu lõi Python & Chưa giải quyết nút thắt thông dịch Python và chi phí sắp xếp $O(n \log n)$ ở từng nút cây. & Dùng \textbf{\texttt{Numba} LLVM JIT} kết hợp \textbf{Histogram Splitting} (\texttt{uint8}), bố cục \textbf{Feature-Major} và cấu trúc cây phẳng \textbf{SoA}. \\
+        \addlinespace[0.4em]
+        Bộ nhớ \& Truyền thông & Phát dữ liệu bằng \texttt{MPI\_Bcast} gây nhân bản RAM gấp $P$ lần trên cùng một nút. & Triển khai \textbf{MPI-3 Shared Memory} (\texttt{Allocate\_shared}) chia sẻ chung một bản sao dữ liệu không nhân bản và bỏ phiếu phân tán \texttt{MPI.Reduce}. \\
+        \addlinespace[0.4em]
+        Mô hình lai \& Mở rộng & Chỉ đánh giá Pure MPI và Strong Scaling; chưa khảo sát Hybrid, Weak Scaling hay Oversubscription. & Khảo sát toàn diện \textbf{Strong \& Weak Scaling}, so sánh \textbf{Pure MPI / Pure Numba / Hybrid-A / Hybrid-B}, định lượng hiện tượng \textbf{Oversubscription} và \textbf{Static vs. Dynamic}. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+\FloatBarrier

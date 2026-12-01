@@ -1,0 +1,191 @@
+\chapter{THIẾT KẾ KIẾN TRÚC SONG SONG LAI (\texttt{mpi4py} VÀ \texttt{Numba})}
+
+\section{Kiến trúc tổng thể hai tầng}
+
+Để khai thác tối đa năng lực tính toán của hệ thống đa nhân/đa nút trong khi vẫn viết toàn bộ mã nguồn bằng ngôn ngữ Python, chúng tôi thiết kế một kiến trúc song song phân cấp hai tầng kết hợp giữa \texttt{mpi4py} và \texttt{Numba} như minh họa ở Hình~\ref{fig:hybrid_arch}.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=0.55cm and 0.45cm,
+        box/.style={rectangle, draw=husblue, thick, rounded corners=3pt, fill=huslight, text centered, font=\footnotesize, minimum height=0.85cm, inner sep=5pt},
+        shm/.style={rectangle, draw=husorange, thick, dashed, rounded corners=4pt, fill=orange!8, text centered, font=\footnotesize, inner sep=6pt},
+        worker/.style={rectangle, draw=husgreen, thick, rounded corners=3pt, fill=green!7, text centered, font=\scriptsize, inner sep=4pt},
+        arr/.style={-{Latex[length=2.2mm]}, thick, color=black!75}
+    ]
+        % Top: Rank 0 Preprocessing
+        \node[box, text width=11.8cm] (prep) {
+            \textbf{Tầng 0 -- Tiền xử lý trên Rank 0:} Nạp dữ liệu $(X, y)$ $\rightarrow$ Tính ngưỡng phân vị (\textit{Quantile Binning}) \\
+            $\rightarrow$ Lượng tử hóa thành ma trận \textbf{Feature-Major} $X_{\text{bin}}^T \in \{0,\dots,B-1\}^{D \times N}$ (\texttt{uint8}, giảm 4--8$\times$ RAM)
+        };
+
+        % Distribution layer
+        \node[shm, below=0.55cm of prep, text width=11.8cm] (dist) {
+            \textbf{Tầng Phân phối Dữ liệu (\texttt{mpi4py}):} Chế độ \texttt{SHM} dùng \texttt{MPI.Win.Allocate\_shared} (Zero-copy, 1 bản sao/nút) \\
+            hoặc Chế độ \texttt{Bcast} dùng \texttt{comm.Bcast} chữ hoa (Buffer Protocol không qua \texttt{pickle}) + \texttt{SeedSequence} ($M$ hạt giống)
+        };
+
+        % MPI Ranks
+        \node[worker, below left=0.75cm and -3.7cm of dist, text width=3.55cm] (r0) {
+            \textbf{MPI Rank 0} \\
+            Nhận $m_0$ hạt giống cây \\
+            \rule{3.2cm}{0.3pt}\\
+            \textbf{Numba JIT (LLVM)}\\
+            $T$ luồng \texttt{prange}\\
+            L1-Cache Histogram\\
+            Lưu cây mảng phẳng SoA
+        };
+        \node[worker, right=0.45cm of r0, text width=3.55cm] (r1) {
+            \textbf{MPI Rank 1} \\
+            Nhận $m_1$ hạt giống cây \\
+            \rule{3.2cm}{0.3pt}\\
+            \textbf{Numba JIT (LLVM)}\\
+            $T$ luồng \texttt{prange}\\
+            L1-Cache Histogram\\
+            Lưu cây mảng phẳng SoA
+        };
+        \node[worker, right=0.45cm of r1, text width=3.55cm] (rp) {
+            \textbf{MPI Rank $P-1$} \\
+            Nhận $m_{P-1}$ hạt giống cây \\
+            \rule{3.2cm}{0.3pt}\\
+            \textbf{Numba JIT (LLVM)}\\
+            $T$ luồng \texttt{prange}\\
+            L1-Cache Histogram\\
+            Lưu cây mảng phẳng SoA
+        };
+
+        % Local inference
+        \node[box, below=0.6cm of r1, text width=11.8cm, fill=blue!5] (inf) {
+            \textbf{Suy luận cục bộ \& Bỏ phiếu mềm phân tán:} Mỗi Rank tính tổng xác suất cục bộ $\mathbf{P}^{(r)} \in \mathbb{R}^{N_{\text{test}} \times K}$ \\
+            $\rightarrow$ \texttt{comm.Reduce($\mathbf{P}^{(r)}$, $\mathbf{P}_{\text{global}}$, op=MPI.SUM, root=0)} (Không truyền cấu trúc cây!)
+        };
+
+        % Output
+        \node[box, below=0.5cm of inf, text width=8.2cm, fill=green!10, draw=husgreen] (out) {
+            \textbf{Kết quả tại Rank 0:} $\hat{y}_i = \arg\max_c P_{\text{global}}[i, c]$ (Độ chính xác, Macro-F1, Checksum tất định)
+        };
+
+        % Arrows
+        \draw[arr] (prep) -- (dist);
+        \draw[arr] (dist.south) -- ++(0,-0.25) -| (r0.north);
+        \draw[arr] (dist.south) -- (r1.north);
+        \draw[arr] (dist.south) -- ++(0,-0.25) -| (rp.north);
+        \draw[arr] (r0.south) -- ++(0,-0.22) -| ([xshift=-3.6cm]inf.north);
+        \draw[arr] (r1.south) -- (inf.north);
+        \draw[arr] (rp.south) -- ++(0,-0.22) -| ([xshift=3.6cm]inf.north);
+        \draw[arr] (inf) -- (out);
+    \end{tikzpicture}%
+    }
+    \caption{Kiến trúc song song lai hai tầng \texttt{mpi4py} + \texttt{Numba} cho huấn luyện và suy luận Random Forest quy mô lớn.}
+    \label{fig:hybrid_arch}
+\end{figure}
+
+Luồng thực thi tổng thể gồm 5 giai đoạn rõ ràng: (1) Lượng tử hóa dữ liệu thành biểu diễn Feature-Major \texttt{uint8}; (2) Phân phối dữ liệu không sao chép qua MPI-3 Shared Memory hoặc Zero-copy \texttt{Bcast}; (3) Phân bổ hạt giống cây tất định và huấn luyện song song ở hai tầng MPI $\times$ Numba; (4) Suy luận cục bộ trên tập kiểm thử; và (5) Cộng dồn ma trận xác suất bỏ phiếu mềm qua \texttt{MPI.Reduce}.
+
+\section{Tối ưu hóa bố cục bộ nhớ: Feature-Major và Structure of Arrays}
+
+Trong tính toán hiệu năng cao, tốc độ của thuật toán xây dựng cây thường bị giới hạn bởi băng thông bộ nhớ (\textit{memory-bound}) hơn là tốc độ tính toán số học. Chúng tôi áp dụng hai kỹ thuật tối ưu bố cục dữ liệu cốt lõi (Hình~\ref{fig:memory_layout}):
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Chuyển vị Feature-Major $(D, N)$ cho tập huấn luyện:} Trong vòng lặp xây dựng biểu đồ tần suất tại một nút, thuật toán xét từng đặc trưng ứng viên $f$ cố định và duyệt qua tập chỉ số mẫu $i \in \text{idx}[\text{start}:\text{end}]$. Nếu lưu theo chuẩn hàng (\textit{Row-Major} $(N, D)$), hai mẫu liên tiếp của cùng đặc trưng $f$ nằm cách nhau một bước nhảy (\textit{stride}) bằng $D$ byte, kéo nhiều đặc trưng không dùng tới vào dòng cache (\textit{cache line}). Ngược lại, khi lưu ở dạng \textbf{Feature-Major} $(D, N)$ kiểu \texttt{uint8}, toàn bộ $N$ giá trị của đặc trưng $f$ nằm liền kề liên tục trong RAM, tăng mạnh tỷ lệ trúng bộ nhớ đệm (\textit{spatial locality}) và giúp bộ nạp trước phần cứng (\textit{hardware prefetcher}) hoạt động hiệu quả. Riêng đối với tập kiểm thử $X_{\text{test}}$, thuật toán duyệt từng mẫu qua nhiều đặc trưng khác nhau nên vẫn giữ bố cục \textbf{Row-Major} $(N_{\text{test}}, D)$ để tối ưu tốc độ suy luận.
+    \item \textbf{Lưu trữ cây dạng mảng phẳng (Structure of Arrays -- SoA):} Thay vì biểu diễn mỗi nút bằng một đối tượng Python (\texttt{class Node}) với con trỏ đệ quy (gây phân mảnh bộ nhớ Heap, chi phí cấp phát đối tượng và không tương thích với chế độ \texttt{nopython} của \texttt{Numba}), toàn bộ $M_{\text{local}}$ cây trên mỗi tiến trình được lưu gọn trong 5 mảng NumPy liên tục:
+    \begin{itemize}
+        \item \texttt{forest\_feat[$t, u$]} (\texttt{int32}): chỉ số đặc trưng phân tách tại nút $u$ của cây $t$ (bằng $-1$ nếu là nút lá);
+        \item \texttt{forest\_thresh[$t, u$]} (\texttt{uint8}): chỉ số ngăn cắt tối ưu $b^* \in [0, B-2]$;
+        \item \texttt{forest\_left[$t, u$]}, \texttt{forest\_right[$t, u$]} (\texttt{int32}): chỉ số nút con trái và phải;
+        \item \texttt{forest\_probs[$t, u, c$]} (\texttt{float32}): phân bố xác suất lớp tại nút lá.
+    \end{itemize}
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        cell/.style={rectangle, draw=black!70, minimum width=0.85cm, minimum height=0.52cm, font=\scriptsize, inner sep=1pt},
+        lbl/.style={font=\footnotesize\bfseries}
+    ]
+        % Left: Row-Major vs Feature-Major
+        \node[lbl, anchor=west] at (0, 2.3) {(a) Ma trận huấn luyện Feature-Major $(D \times N)$ kiểu \texttt{uint8}};
+        \foreach \r/\fname in {0/$f_0$, 1/$f_1$, 2/$f_2$} {
+            \node[font=\scriptsize\bfseries] at (-0.45, 1.55 - \r*0.62) {\fname};
+            \foreach \c in {0,...,5} {
+                \pgfmathsetmacro{\shade}{15 + \r*12}
+                \node[cell, fill=blue!\shade] at (0.35 + \c*0.85, 1.55 - \r*0.62) {$b_{\r,\c}$};
+            }
+            \node[font=\scriptsize] at (5.65, 1.55 - \r*0.62) {$\cdots$};
+        }
+        \draw[-{Latex[length=2mm]}, thick, color=husblue] (0.0, 1.95) -- (5.2, 1.95) node[midway, above, font=\scriptsize] {Truy cập liên tục trong 1 dòng Cache (1 byte/mẫu)};
+
+        % Right: SoA Tree Arrays
+        \node[lbl, anchor=west] at (6.8, 2.3) {(b) Biểu diễn cây mảng phẳng SoA};
+        \foreach \idx/\arrname/\vals in {
+            0/\texttt{feat}/{$3$, $7$, $-1$, $1$, $-1$},
+            1/\texttt{thresh}/{$28$, $41$, $0$, $15$, $0$},
+            2/\texttt{left}/{$1$, $3$, $-1$, $5$, $-1$},
+            3/\texttt{right}/{$2$, $4$, $-1$, $6$, $-1$}
+        } {
+            \node[font=\scriptsize\ttfamily, anchor=east] at (8.15, 1.65 - \idx*0.58) {\arrname};
+            \foreach \v [count=\k from 0] in \vals {
+                \node[cell, minimum width=0.72cm, minimum height=0.45cm, fill=green!10] at (8.55 + \k*0.72, 1.65 - \idx*0.58) {\v};
+            }
+        }
+        \node[font=\scriptsize, anchor=north] at (10.0, -0.45) {Chỉ số nút $u = 0, 1, 2, 3, 4 \dots$ (Không con trỏ, không GIL)};
+    \end{tikzpicture}%
+    }
+    \caption{Tối ưu hóa bố cục bộ nhớ: (a) ma trận đặc trưng Feature-Major 1 byte và (b) lưu trữ cây dạng mảng phẳng SoA.}
+    \label{fig:memory_layout}
+\end{figure}
+
+\section{Thuật toán lõi CART trong \texttt{Numba} và Phân hoạch tại chỗ}
+
+Để triệt tiêu hoàn toàn chi phí cấp phát bộ nhớ động (\texttt{malloc}/\texttt{free}) ở từng nút và tránh tràn ngăn xếp đệ quy bên trong hàm biên dịch \texttt{Numba}, thuật toán dựng cây đơn \texttt{\_train\_single\_tree\_into} được thiết kế theo 4 kỹ thuật chính:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Phân hoạch chỉ số tại chỗ (\textit{In-place Two-Pointer Partitioning}):} Toàn bộ chỉ số mẫu bootstrap lưu trong một mảng duy nhất \texttt{idx[0:N]} (\texttt{int32}). Mỗi nút chỉ quản lý một lát cắt liên tiếp \texttt{idx[start:end]}. Sau khi tìm được $(f^*, b^*)$, hai con trỏ \texttt{lo = start} và \texttt{hi = end - 1} chạy ngược chiều nhau để hoán đổi mẫu nhỏ hơn hoặc bằng $b^*$ về đầu và lớn hơn $b^*$ về cuối lát cắt trong đúng $O(n_{\text{node}})$ phép toán mà không cần cấp phát bất kỳ mảng tạm nào.
+    \item \textbf{Duyệt sâu lặp có giới hạn ngăn xếp (\textit{Bounded-Stack Iterative DFS}):} Dùng ngăn xếp tĩnh kích thước cố định \texttt{max\_depth + 4}. Sau khi tách nút, nút con có kích thước lớn hơn luôn được đẩy vào ngăn xếp trước và nút con nhỏ hơn được xử lý trước, đảm bảo độ sâu ngăn xếp không bao giờ vượt quá \texttt{max\_depth + 1}.
+    \item \textbf{Sinh số ngẫu nhiên song song tất định (\textit{Deterministic Parallel RNG}):} Một lỗi phổ biến khi song song hóa Random Forest là khởi tạo cùng một hạt giống trên mọi tiến trình, khiến các rank sinh ra các cây trùng lặp hoàn toàn. Trong kiến trúc của chúng tôi, mảng $M$ hạt giống độc lập thống kê \texttt{uint64} được sinh một lần duy nhất bằng \texttt{SeedSequence(seed).spawn(M)} của \texttt{NumPy} theo chỉ số cây $t \in \{0, \dots, M-1\}$. Bên trong hạt nhân \texttt{Numba}, mỗi cây dùng bộ sinh thuần hàm \textbf{SplitMix64} truyền trạng thái tường minh, không phụ thuộc biến toàn cục, do đó \textbf{đảm bảo an toàn đa luồng tuyệt đối} và \textbf{kết quả khớp chính xác tới từng bit} dù chạy trên $P=1, 2, 4$ hay $8$ tiến trình.
+    \item \textbf{Hai mức độ hạt song song nội bộ trong \texttt{Numba}:} Để đánh giá toàn diện kiến trúc song song lai, chúng tôi hiện thực đồng thời hai biến thể:
+    \begin{itemize}
+        \item \textbf{Hybrid-A (Song song hạt thô -- \textit{Tree-level \texttt{prange}}):} Mỗi tiến trình MPI nhận tập cây cục bộ và dùng \texttt{prange(local\_n\_trees)} để $T$ luồng \texttt{Numba} dựng song song $T$ cây độc lập mà không cần đồng bộ ở từng nút.
+        \item \textbf{Hybrid-B (Song song hạt mịn -- \textit{Feature-level \texttt{prange}}):} Các cây trong cùng một tiến trình xây tuần tự, nhưng tại mỗi nút có kích thước $n_{\text{node}} \ge \tau_{\text{cut}}$ (ngưỡng cắt $\tau_{\text{cut}} = 2048$ nhằm tránh chi phí rào cản luồng trên nút nhỏ), $T$ luồng \texttt{Numba} song song hóa vòng lặp duyệt $m_{\text{try}}$ đặc trưng ứng viên vào mảng biểu đồ riêng biệt \texttt{hist\_3d[k, b, c]} để loại bỏ xung đột ghi.
+    \end{itemize}
+\end{enumerate}
+
+\section{Chiến lược phân phối dữ liệu, Lập lịch và Bỏ phiếu phân tán}
+
+\subsection{Zero-copy \texttt{MPI.Bcast} đối sánh với MPI-3 Shared Memory}
+Với kích thước tập huấn luyện $N$ mẫu và $D$ đặc trưng đã lượng tử hóa, dung lượng mảng dữ liệu là $V_{\text{data}} = N \cdot D + 4N$ byte (khoảng $38\,\text{MB}$ cho Covertype 581k hoặc $20\,\text{MB}$ cho Synthetic 800k, và lên tới hàng GB với tập dữ liệu lớn hơn).
+\begin{itemize}
+    \item \textbf{Chế độ \texttt{bcast}:} Sử dụng \texttt{comm.Bcast} (chữ hoa, giao thức buffer trực tiếp) để gửi mảng từ Rank 0 tới toàn bộ $P$ tiến trình. Khi chạy trên $P$ tiến trình ở cùng một máy, bộ nhớ riêng (\textit{Unique Set Size -- USS}) của dữ liệu tăng tuyến tính theo $P \cdot V_{\text{data}}$.
+    \item \textbf{Chế độ \texttt{shm} (MPI-3 Shared Memory phân cấp):} Nhóm các tiến trình trên cùng một nút vật lý bằng \texttt{comm.Split\_type(MPI.COMM\_TYPE\_SHARED)}. Chỉ duy nhất tiến trình trưởng nút (\texttt{shm\_rank == 0}) cấp phát vùng nhớ dùng chung qua \texttt{MPI.Win.Allocate\_shared}; các tiến trình còn lại ánh xạ trực tiếp mảng NumPy vào cùng địa chỉ vật lý qua \texttt{win.Shared\_query(0)}. Nếu mở rộng ra nhiều nút mạng, chỉ các trưởng nút mới gọi \texttt{Bcast} liên nút với nhau. Nhờ đó, bộ nhớ dữ liệu giảm gấp $P$ lần trên mỗi nút vật lý.
+\end{itemize}
+
+\subsection{Lập lịch tĩnh (Static) và Lập lịch động (Dynamic Master-Worker)}
+Vì mỗi cây được huấn luyện trên một tập mẫu bootstrap và tập đặc trưng ngẫu nhiên khác nhau, số nút thực tế và thời gian dựng mỗi cây có độ dao động nhất định:
+\begin{itemize}
+    \item \textbf{Lập lịch tĩnh (\texttt{static}):} Chia đều $M$ cây thành các đoạn liên tiếp có kích thước $\lfloor M/P \rfloor$ hoặc $\lceil M/P \rceil$. Ưu điểm là \textbf{chi phí điều phối bằng 0} và tận dụng toàn bộ $P$ tiến trình để tính toán; nhược điểm là dễ chịu trễ ở tiến trình kết thúc muộn nhất (\textit{straggler}).
+    \item \textbf{Lập lịch động (\texttt{dynamic}):} Rank 0 đóng vai trò bộ điều phối (\textit{Master}) cấp phát từng lô nhỏ gồm $c$ cây (\texttt{chunk\_size = 2}) theo yêu cầu (\texttt{MPI.ANY\_SOURCE}) tới $P-1$ tiến trình tính toán (\textit{Workers}). Cơ chế này cân bằng tải hiệu quả giữa các worker khi cây có độ sâu chênh lệch lớn hoặc trên cụm không đồng nhất, nhưng trên số tiến trình nhỏ ($P=4$) sẽ hy sinh $1/P = 25\%$ tài nguyên tính toán cho Rank 0.
+\end{itemize}
+
+\subsection{Bỏ phiếu mềm phân tán không truyền cây (\texttt{MPI.Reduce})}
+Một cải tiến quan trọng so với kiến trúc \textit{Gather} truyền thống là \textbf{không bao giờ gom cấu trúc cây về Rank 0}. Giả sử mỗi cây có tối đa $U$ nút, tổng dung lượng truyền khi gom cây là $O(M \cdot U \cdot K)$ byte (có thể lên tới hàng trăm MB khi $M$ lớn). Thay vào đó, mỗi tiến trình giữ nguyên rừng cục bộ của mình, tính trực tiếp ma trận tổng xác suất cục bộ $\mathbf{P}^{(r)} \in \mathbb{R}^{N_{\text{test}} \times K}$ (\texttt{float64}), rồi gọi đúng một thao tác tập thể:
+\begin{equation}
+    \mathbf{P}_{\text{global}} = \sum_{r=0}^{P-1} \mathbf{P}^{(r)} \qquad \text{qua \texttt{comm.Reduce(..., op=MPI.SUM, root=0)}}.
+    \label{eq:mpi_reduce_voting}
+\end{equation}
+Nhờ tính chất kết hợp và giao hoán của phép cộng, dung lượng truyền thông ở pha suy luận cố định ở mức $8 \cdot N_{\text{test}} \cdot K$ byte (chỉ khoảng $3{,}2\,\text{MB}$ cho $80{,}000$ mẫu kiểm thử 5 lớp), \textbf{hoàn toàn độc lập với số lượng cây $M$ và độ sâu cây}!
+
+\section{Phân tích độ phức tạp tính toán và truyền thông}
+
+Tổng hợp mô hình chi phí lý thuyết cho toàn bộ đường ống trên $P$ tiến trình MPI (với $T$ luồng \texttt{Numba} mỗi tiến trình, tổng công suất $W = P \cdot T$) và cây có độ sâu trung bình $\bar{h} \le h_{\max}$:
+\begin{align}
+    T_{\text{binning}} &= O\!\left(\frac{N \cdot D \cdot \log_2 B}{T_{\text{rank0}}}\right) \quad (\text{chạy tập trung trên Rank 0}), \\
+    T_{\text{comp}}(P, T) &= O\!\left(\frac{M}{P \cdot T} \cdot \bar{h} \cdot m_{\text{try}} \cdot \left(N + 2^{\bar{h}} B K\right)\right), \\
+    T_{\text{comm\_data}}(P) &= \begin{cases}
+        O\big(\lceil \log_2 P \rceil (\alpha + \beta (ND + 4N))\big), & \text{\texttt{bcast}}, \\
+        O\big(\alpha \log_2 P + \beta_{\text{RAM}}(ND + 4N)\big), & \text{\texttt{shm}},
+    \end{cases} \\
+    T_{\text{comm\_reduce}}(P) &= O\big(\lceil \log_2 P \rceil \cdot (\alpha + 8\beta N_{\text{test}} K)\big).
+\end{align}
+
+Từ phân tích trên ta rút ra nhận định quan trọng về định luật Amdahl: tỷ lệ tính toán trên truyền thông tăng tỷ lệ thuận với số cây $M$ và độ sâu $\bar{h}$. Khi $M \cdot N$ lớn, chi phí $T_{\text{comm\_data}}$ và $T_{\text{comm\_reduce}}$ trở nên rất nhỏ (vài mili-giây) so với $T_{\text{comp}}$ (hàng giây đến hàng chục giây), giúp riêng pha huấn luyện đạt khả năng mở rộng gần tuyến tính trên số nhân vật lý; trong khi toàn bộ đường ống (\textit{end-to-end}) sẽ bị giới hạn phần nào bởi bước tiền xử lý lượng tử hóa $T_{\text{binning}}$ chạy trên Rank 0.

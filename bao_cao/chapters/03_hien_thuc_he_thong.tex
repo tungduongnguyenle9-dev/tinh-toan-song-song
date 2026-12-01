@@ -1,0 +1,160 @@
+\chapter{HIỆN THỰC HỆ THỐNG}
+
+\section{Tổ chức mã nguồn và Môi trường cài đặt}
+
+Toàn bộ mã nguồn thực nghiệm và sinh biểu đồ được tổ chức theo cấu trúc mô-đun hóa rõ ràng trong thư mục dự án \texttt{D:\textbackslash Tính toán song song\textbackslash src\textbackslash}:
+\begin{itemize}
+    \item \texttt{datasets.py}: Bộ sinh tập dữ liệu phân loại đa lớp phi tuyến quy mô lớn (từ $100\text{k}$ đến $1\text{M}$ mẫu, cấu trúc hỗn hợp Gaussian đa cụm kèm tương tác bậc hai/lượng giác) và bộ nạp tập dữ liệu thực tế UCI Forest Covertype ($581{,}012$ mẫu, $54$ đặc trưng, $7$ lớp) \cite{blackard1999covtype}.
+    \item \texttt{rf\_pure\_python.py}: Cài đặt Random Forest hoàn toàn bằng vòng lặp Python thuần (không dùng \texttt{Numba} hay Cython), đóng vai trò đối chứng định lượng chi phí thông dịch của Python.
+    \item \texttt{tree\_numba.py}: Tập hợp các hạt nhân tính toán biên dịch động LLVM bằng \texttt{Numba}, gồm lượng tử hóa song song Feature-Major, bộ sinh ngẫu nhiên \texttt{SplitMix64}, huấn luyện cây SoA đơn luồng (\texttt{train\_forest\_seq}), song song theo cây (\texttt{train\_forest\_tree\_parallel}), song song theo đặc trưng (\texttt{train\_forest\_feature\_parallel}) và suy luận mềm.
+    \item \texttt{forest\_mpi.py}: Chương trình thực thi phân tán chính chạy dưới \texttt{mpiexec}, tích hợp đồng thời chế độ \texttt{bcast}/\texttt{shm}, lập lịch \texttt{static}/\texttt{dynamic}, kiểm soát luồng \texttt{Numba}, đo lường chi tiết bộ nhớ (\texttt{psutil}) và thời gian (\texttt{MPI.Wtime}).
+    \item \texttt{benchmark\_suite.py} và \texttt{plot\_results.py}: Kịch bản tự động chạy toàn bộ 5 nhóm thực nghiệm (lặp nhiều lần lấy trung vị) và xuất 6 biểu đồ độ phân giải 300 DPI.
+\end{itemize}
+
+Trên nền tảng hệ điều hành Windows, để \texttt{mpi4py} vận hành ổn định, hệ thống yêu cầu cài đặt trình chạy \textbf{Microsoft MPI (MS-MPI v10.1)} kết hợp cùng gói \texttt{mpi4py 4.1.2}, \texttt{numba 0.68.1} (\texttt{llvmlite 0.50.0}), \texttt{numpy 2.2.6} và \texttt{scikit-learn 1.7.2} trên Python 3.10.
+
+\section{Hiện thực hạt nhân \texttt{Numba} JIT và Cấu trúc SoA}
+
+Đoạn mã~\ref{lst:numba_hist} minh họa phần cốt lõi nhất trong tệp \texttt{tree\_numba.py}: tính toán biểu đồ tần suất nằm gọn trong bộ nhớ đệm L1, quét tổng tiền tố tìm điểm cắt cực đại hóa hàm đại diện Gini $\Phi(f, b)$, và phân hoạch mảng chỉ số mẫu tại chỗ bằng kỹ thuật hai con trỏ. Toàn bộ hàm được gắn bộ trang trí \texttt{@njit(cache=True, fastmath=True)} để biên dịch trực tiếp thành mã máy gốc không chịu ràng buộc GIL.
+
+\begin{lstlisting}[caption={Hạt nhân tìm điểm cắt Histogram và phân hoạch tại chỗ trong \texttt{tree\_numba.py}.}, label={lst:numba_hist}]
+@njit(cache=True, fastmath=True)
+def _train_single_tree_into(
+    X_binned_T, y, tree_seed, max_depth, min_samples_split,
+    min_samples_leaf, max_features, n_bins, n_classes,
+    feat_out, thresh_out, left_out, right_out, probs_out
+):
+    # ... Bootstrap sampling via pure SplitMix64 & DFS stack loop ...
+    for k in range(max_features):
+        f = feat_perm[k]
+        for b in range(n_bins):
+            for c in range(n_classes):
+                hist[b, c] = 0
+
+        # Linear single-pass accumulation over Feature-Major uint8 row
+        for i in range(start, end):
+            s = idx[i]
+            hist[X_binned_T[f, s], y[s]] += 1
+
+        # Prefix-sum sweep maximizing algebraic Gini proxy Phi(f, b)
+        for c in range(n_classes):
+            left_counts[c] = 0
+        n_left = 0
+        for b in range(n_bins - 1):
+            row_sum = 0
+            for c in range(n_classes):
+                v = hist[b, c]
+                left_counts[c] += v
+                row_sum += v
+            n_left += row_sum
+            if n_left < min_samples_leaf:
+                continue
+            n_right = n_node - n_left
+            if n_right < min_samples_leaf:
+                break
+
+            lsq = 0.0
+            rsq = 0.0
+            for c in range(n_classes):
+                lc = float(left_counts[c])
+                rc = float(parent_counts[c] - left_counts[c])
+                lsq += lc * lc
+                rsq += rc * rc
+            score = lsq / float(n_left) + rsq / float(n_right)
+            if score > best_score + 1e-9:
+                best_score, best_feat, best_bin = score, f, b
+
+    # In-place two-pointer partition (zero dynamic allocation)
+    lo, hi = start, end - 1
+    while lo <= hi:
+        if X_binned_T[best_feat, idx[lo]] <= best_bin:
+            lo += 1
+        else:
+            idx[lo], idx[hi] = idx[hi], idx[lo]
+            hi -= 1
+    mid = lo
+\end{lstlisting}
+
+Đối với chế độ song song đa luồng nội bộ (\textbf{Pure Numba} và \textbf{Hybrid-A}), hàm bao \texttt{train\_forest\_tree\_parallel} tận dụng vòng lặp \texttt{prange(n\_trees)} để phân bổ trực tiếp các cây cục bộ lên $T$ luồng \texttt{Numba} mà không cần bất kỳ cơ chế khóa đồng bộ nào vì mỗi chỉ số \texttt{t} ghi vào hàng riêng biệt \texttt{forest\_*[t]} của mảng SoA:
+
+\begin{lstlisting}[caption={Song song hóa hạt thô theo cây bằng \texttt{Numba prange} cho chế độ Pure Numba và Hybrid-A.}, label={lst:numba_prange}]
+@njit(parallel=True, cache=True, fastmath=True)
+def train_forest_tree_parallel(
+    X_binned_T, y, tree_seeds, max_depth, min_samples_split,
+    min_samples_leaf, max_features, n_bins, n_classes, max_nodes
+):
+    n_trees = tree_seeds.shape[0]
+    forest_feat = np.full((n_trees, max_nodes), -1, dtype=np.int32)
+    forest_thresh = np.zeros((n_trees, max_nodes), dtype=np.uint8)
+    forest_left = np.full((n_trees, max_nodes), -1, dtype=np.int32)
+    forest_right = np.full((n_trees, max_nodes), -1, dtype=np.int32)
+    forest_probs = np.zeros((n_trees, max_nodes, n_classes), dtype=np.float32)
+    forest_n_nodes = np.zeros(n_trees, dtype=np.int32)
+
+    for t in prange(n_trees):
+        forest_n_nodes[t] = _train_single_tree_into(
+            X_binned_T, y, tree_seeds[t], max_depth,
+            min_samples_split, min_samples_leaf, max_features,
+            n_bins, n_classes, forest_feat[t], forest_thresh[t],
+            forest_left[t], forest_right[t], forest_probs[t],
+        )
+    return forest_feat, forest_thresh, forest_left, forest_right, forest_probs, forest_n_nodes
+\end{lstlisting}
+
+\section{Hiện thực MPI-3 Shared Memory và Bỏ phiếu mềm phân tán}
+
+Đoạn mã~\ref{lst:mpi_shm} trình bày kỹ thuật phân phối dữ liệu bằng cửa sổ bộ nhớ chia sẻ MPI-3 (\texttt{MPI.Win.Allocate\_shared}) trong \texttt{forest\_mpi.py}. Cơ chế hai cấp (\texttt{shm\_comm} nội nút kết hợp \texttt{leader\_comm} liên nút) vừa triệt tiêu nhân bản RAM giữa các tiến trình cùng máy, vừa đảm bảo tính khả chuyển nếu triển khai lên cụm đa máy chủ.
+
+\begin{lstlisting}[caption={Phân phối ma trận lượng tử hóa không nhân bản RAM bằng MPI-3 Shared Memory.}, label={lst:mpi_shm}]
+def distribute_data_shm(comm, X_binned_T, y_train, X_test_binned, meta):
+    shm_comm = comm.Split_type(MPI.COMM_TYPE_SHARED)
+    shm_rank = shm_comm.Get_rank()
+    meta = comm.bcast(meta, root=0)
+    n_train, n_test, n_features, n_classes = meta
+
+    # Allocate physical RAM only on node leader (shm_rank == 0)
+    x_nbytes = n_features * n_train if shm_rank == 0 else 0
+    y_nbytes = n_train * 4 if shm_rank == 0 else 0
+    win_x = MPI.Win.Allocate_shared(x_nbytes, 1, comm=shm_comm)
+    win_y = MPI.Win.Allocate_shared(y_nbytes, 4, comm=shm_comm)
+
+    buf_x, _ = win_x.Shared_query(0)
+    buf_y, _ = win_y.Shared_query(0)
+    X_shm = np.ndarray(buffer=buf_x, dtype=np.uint8, shape=(n_features, n_train))
+    y_shm = np.ndarray(buffer=buf_y, dtype=np.int32, shape=(n_train,))
+
+    # Multi-node safe: inter-node Bcast among node leaders only
+    leader_color = 0 if shm_rank == 0 else MPI.UNDEFINED
+    leader_comm = comm.Split(leader_color, comm.Get_rank())
+    if shm_rank == 0:
+        if comm.Get_rank() == 0:
+            X_shm[:] = X_binned_T
+            y_shm[:] = y_train
+        if leader_comm.Get_size() > 1:
+            leader_comm.Bcast(X_shm, root=0)
+            leader_comm.Bcast(y_shm, root=0)
+        leader_comm.Free()
+    shm_comm.Barrier()
+    return X_shm, y_shm, meta, [win_x, win_y, shm_comm]
+\end{lstlisting}
+
+Cuối cùng, ở pha suy luận, mỗi rank tích lũy xác suất dự đoán trên tập cây cục bộ rồi gom bằng \texttt{comm.Reduce} chữ hoa không tuần tự hóa \texttt{pickle}:
+\begin{lstlisting}[caption={Bỏ phiếu mềm phân tán bằng \texttt{MPI.Reduce} không truyền cấu trúc cây.}, label={lst:mpi_reduce}]
+local_proba_sum = predict_proba_sum_seq(
+    X_test_local, forest_feat, forest_thresh,
+    forest_left, forest_right, forest_probs
+)
+global_proba_sum = np.zeros((n_test, n_classes), dtype=np.float64) if rank == 0 else None
+comm.Reduce(local_proba_sum, global_proba_sum, op=MPI.SUM, root=0)
+if rank == 0:
+    y_pred = np.argmax(global_proba_sum, axis=1)
+\end{lstlisting}
+
+\section{Kiểm soát sai số thực nghiệm: JIT Warm-up và Tránh Oversubscription}
+
+Để kết quả đo hiệu năng trong Chương 4 có độ tin cậy khoa học cao, hệ thống áp dụng ba nguyên tắc kiểm soát chặt chẽ:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Tách biệt thời gian biên dịch JIT (\textit{JIT Warm-up}):} Trước khi bắt đầu đồng bộ rào cản \texttt{comm.Barrier()} và bấm giờ bằng \texttt{MPI.Wtime()}, tất cả các tiến trình đều thực thi một lời gọi khởi động trên mảng siêu nhỏ ($128 \times 6$) để LLVM hoàn tất biên dịch (hoặc nạp mã máy từ bộ đệm đĩa \texttt{cache=True}).
+    \item \textbf{Khóa cứng số luồng nội bộ:} Mỗi lần thực thi qua \texttt{mpiexec}, bộ kịch bản thiết lập đồng thời \texttt{NUMBA\_NUM\_THREADS=$T$}, \texttt{set\_num\_threads($T$)} và ép các thư viện đại số nền (\texttt{OMP\_NUM\_THREADS=1}, \texttt{MKL\_NUM\_THREADS=1}, \texttt{OPENBLAS\_NUM\_THREADS=1}) không tự ý sinh thêm luồng ẩn gây nhiễu.
+    \item \textbf{Đo lặp nhiều lần và kiểm tra mã băm (\textit{MD5 Checksum}):} Các phép đo chuẩn đều được chạy lặp 2--3 lần và lấy giá trị trung vị để loại trừ nhiễu lập lịch của hệ điều hành, đồng thời in mã băm MD5 của vector nhãn dự đoán $\hat{\mathbf{y}}$ để xác minh tính tương đương tuyệt đối giữa mọi cấu hình $(P, T)$.
+\end{enumerate}

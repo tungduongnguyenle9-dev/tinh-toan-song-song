@@ -1,0 +1,31 @@
+# Python & Numba cache
+__pycache__/
+*.py[cod]
+*.nbc
+*.nbi
+.venv/
+venv/
+
+# Generated large dataset caches (>100 MB GitHub limit)
+data/covtype.npz
+data/covertype/
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.out
+*.nav
+*.snm
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.tmp

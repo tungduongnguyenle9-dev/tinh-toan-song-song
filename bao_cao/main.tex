@@ -1,0 +1,281 @@
+\documentclass[13pt,a4paper]{extreport}
+\usepackage{type1cm}
+\makeatletter
+\@expandtwoargs\@removeelement{13pt}{\@unusedoptionlist}{\@unusedoptionlist}
+\makeatother
+\renewcommand{\normalsize}{\fontsize{13pt}{16pt}\selectfont}
+\normalsize
+
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{0.5em}
+
+% Cấu hình ngôn ngữ tiếng Việt và phông chữ
+\usepackage[utf8]{vietnam}
+\usepackage[vietnamese,shorthands=off]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+
+% Cấu hình lề chuẩn HUS trên khổ A4
+\usepackage[a4paper, left=3.50cm, right=2.00cm, top=2.00cm, bottom=2.50cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+
+% Các gói hỗ trợ định dạng, toán học, bảng biểu
+\usepackage{textcomp}
+\usepackage{mathrsfs}
+\usepackage{amsfonts}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{placeins}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+
+\usepackage[intlimits]{amsmath}
+\usepackage{amsxtra,amssymb,latexsym,amscd,amsthm}
+
+% Cấu hình danh sách và TikZ đồ họa
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,positioning,calc,arrows.meta,patterns,fit,backgrounds}
+
+% Cấu hình hiển thị mã nguồn Python (listings)
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{cgreen}{rgb}{0,0.50,0}
+\definecolor{cgray}{rgb}{0.45,0.45,0.45}
+\definecolor{cpurple}{rgb}{0.55,0,0.75}
+\definecolor{cbackground}{rgb}{0.97,0.97,0.98}
+\definecolor{cblue}{rgb}{0.08,0.20,0.75}
+\definecolor{ckeyword}{rgb}{0.72,0.12,0.12}
+\definecolor{husblue}{HTML}{1B4F72}
+\definecolor{huslight}{HTML}{EBF5FB}
+\definecolor{husorange}{HTML}{D35400}
+\definecolor{husgreen}{HTML}{1E8449}
+
+\lstdefinestyle{pystyle}{
+    backgroundcolor=\color{cbackground},
+    commentstyle=\color{cgreen}\itshape,
+    keywordstyle=\color{cblue}\bfseries,
+    emph={njit,prange,MPI,COMM_WORLD,Bcast,Reduce,Allocate_shared,Shared_query,Split_type,SeedSequence},
+    emphstyle=\color{ckeyword}\bfseries,
+    numberstyle=\tiny\color{cgray},
+    stringstyle=\color{cpurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=6pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=4,
+    frame=single,
+    rulecolor=\color{black!25},
+    language=Python,
+    escapeinside={\%*}{*)}
+}
+\lstset{style=pystyle}
+
+% Cấu hình Header / Footer
+\usepackage{fancyhdr}
+\setlength{\headheight}{16pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\fontsize{9.5pt}{12pt}\selectfont\nouppercase{\leftmark}}
+\fancyhead[R]{\fontsize{9.5pt}{12pt}\selectfont\textit{Báo cáo Học phần TTSS -- Parallel Random Forest}}
+\fancyfoot[C]{\fontsize{10pt}{12pt}\selectfont\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Tham số điều phối trang trôi nổi (Floats)
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.88}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.72}
+
+% Tên chuẩn học thuật Việt Nam
+\addto\captionsvietnamese{%
+    \renewcommand{\contentsname}{MỤC LỤC}%
+    \renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}%
+    \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}%
+    \renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}%
+    \renewcommand{\lstlistingname}{Đoạn mã}%
+}
+
+% Cấu hình Hyperref đặt cuối Preamble
+\usepackage[unicode, plainpages=false, pdfpagelabels]{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=blue,
+    urlcolor=blue,
+    pdfborder={0 0 0},
+    pdftitle={Song song hoa huan luyen Random Forest bang Python (mpi4py va Numba)},
+    pdfauthor={Nguyen Huu Quyet, Nguyen Le Tung Duong, Dang Phuong Nam}
+}
+
+\begin{document}
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+\hypersetup{pageanchor=false}
+
+% ================= TẠO TRANG BÌA CHUẨN HUS =================
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+    \draw[line width=2pt, color=black]
+        ($(current page.north west) + (2.5cm,-1.5cm)$)
+        rectangle
+        ($(current page.south east) + (-1.5cm,1.5cm)$);
+    \draw[line width=0.7pt, color=black]
+        ($(current page.north west) + (2.65cm,-1.65cm)$)
+        rectangle
+        ($(current page.south east) + (-1.35cm,1.35cm)$);
+\end{tikzpicture}
+
+\begin{center}
+    {\fontsize{13pt}{16pt}\selectfont\textbf{ĐẠI HỌC QUỐC GIA HÀ NỘI}}\\[0.15cm]
+    {\fontsize{13pt}{16pt}\selectfont\textbf{TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN}}\\[0.15cm]
+    {\fontsize{12pt}{15pt}\selectfont\textbf{KHOA TOÁN - CƠ - TIN HỌC}}\\[0.25cm]
+    \textbf{--------------------  o0o  ---------------------}\\[0.40cm]
+
+    \includegraphics[width=2.6cm]{images/hus-logo.png}\\[0.40cm]
+
+    {\fontsize{15pt}{18pt}\selectfont\textbf{BÁO CÁO CUỐI KỲ}}\\[0.18cm]
+    {\fontsize{13pt}{16pt}\selectfont\textbf{HỌC PHẦN: TÍNH TOÁN SONG SONG (TTSS)}}\\[0.35cm]
+
+    {\fontsize{12pt}{15pt}\selectfont\textbf{ĐỀ TÀI:}}\\[0.15cm]
+    {\fontsize{14pt}{17.5pt}\selectfont\textbf{SONG SONG HÓA HUẤN LUYỆN RANDOM FOREST}}\\[0.10cm]
+    {\fontsize{14pt}{17.5pt}\selectfont\textbf{CHO BÀI TOÁN PHÂN LOẠI QUY MÔ LỚN}}\\[0.10cm]
+    {\fontsize{14pt}{17.5pt}\selectfont\textbf{BẰNG PYTHON (\texttt{mpi4py} VÀ \texttt{Numba})}}\\[0.20cm]
+    \textit{\fontsize{11pt}{14pt}\selectfont Parallelizing Random Forest Training for Large-Scale Classification using Python (mpi4py and Numba)}\\[0.45cm]
+
+    \begin{tabular}{ll}
+        \textbf{Nhóm sinh viên thực hiện:} & \\
+        Nguyễn Hữu Quyết & -- 23001554 \\
+        Nguyễn Lê Tùng Dương & -- 23001512 \\
+        Đặng Phương Nam & -- 23001539 \\[0.20cm]
+        \textbf{Lớp:} & K68A5 Khoa học dữ liệu \\
+        \textbf{Khoa:} & Toán - Cơ - Tin học \\[0.25cm]
+        \textbf{Giảng viên hướng dẫn:} & \textbf{TS. Mạc Đăng Trường} \\
+        \textit{Đơn vị công tác:} & Khoa Toán - Cơ - Tin học
+    \end{tabular}
+\end{center}
+
+\vfill
+\begin{center}
+    {\fontsize{12pt}{15pt}\selectfont\textbf{HÀ NỘI -- NĂM 2026}}
+\end{center}
+
+\newpage
+% ================= PHẦN ĐẦU TÀI LIỆU (FRONT MATTER) =================
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH VẼ}
+\listoffigures
+\newpage
+
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+\listoftables
+\newpage
+
+% ================= NỘI DUNG CÁC CHƯƠNG =================
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\include{chapters/00_loi_mo_dau}
+\include{chapters/01_co_so_ly_thuyet}
+\include{chapters/02_kien_truc_de_xuat}
+\include{chapters/03_hien_thuc_he_thong}
+\include{chapters/04_thuc_nghiem_danh_gia}
+\include{chapters/05_ket_luan}
+
+% ================= TÀI LIỆU THAM KHẢO =================
+\newpage
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\begin{thebibliography}{99}
+
+\bibitem{wang2018distforest}
+    Chenxu Wang, Tingting Cai, Guang Suo, Yutong Lu, and Enqiang Zhou,
+    ``DistForest: A Parallel Random Forest Training Framework Based on Supercomputer,''
+    \textit{Proceedings of the 2018 IEEE 20th International Conference on High Performance Computing and Communications; IEEE 16th International Conference on Smart City; IEEE 4th International Conference on Data Science and Systems (HPCC/SmartCity/DSS)},
+    Exeter, United Kingdom, June 2018, pp. 196--204,
+    doi: \texttt{10.1109/HPCC/SmartCity/DSS.2018.00057}.
+
+\bibitem{kassymbek2023}
+    N. M. Kassymbek and A. S. Rakhimzhanova,
+    ``Comparative Study of Parallel Algorithms for Machine Learning Methods,''
+    \textit{Journal of Problems in Computer Science and Information Technologies},
+    vol. 1, no. 4, pp. 13--18, Dec. 2023,
+    doi: \texttt{10.26577/jpcsit2023v1i4a2}.
+
+\bibitem{allam2023mpi}
+    Zyad Atef Allam, Fatehan Tael Shajera, Reem Jamal Majed, and Abdulla Alqaddoumi,
+    ``Parallel Implementation of Random Forest using MPI,''
+    \textit{Proceedings of the 2023 4th International Conference on Data Analytics for Business and Industry (ICDABI)},
+    IEEE, Oct. 2023.
+
+\bibitem{breiman2001}
+    Leo Breiman,
+    ``Random Forests,''
+    \textit{Machine Learning},
+    vol. 45, no. 1, pp. 5--32, 2001,
+    doi: \texttt{10.1023/A:1010933404324}.
+
+\bibitem{dalcin2011mpi4py}
+    Lisandro D. Dalcin, Rodrigo R. Paz, Pablo A. Kler, and Alejandro Cosimo,
+    ``Parallel Distributed Computing Using Python,''
+    \textit{Advances in Water Resources},
+    vol. 34, no. 9, pp. 1124--1139, Sept. 2011,
+    doi: \texttt{10.1016/j.advwatres.2011.04.013}.
+
+\bibitem{lam2015numba}
+    Siu Kwan Lam, Antoine Pitrou, and Stanley Seibert,
+    ``Numba: A LLVM-based Python JIT Compiler,''
+    \textit{Proceedings of the Second Workshop on the LLVM Compiler Infrastructure in HPC (LLVM-HPC '15)},
+    ACM, Nov. 2015, pp. 1--6,
+    doi: \texttt{10.1145/2833157.2833162}.
+
+\bibitem{amdahl1967}
+    Gene M. Amdahl,
+    ``Validity of the Single Processor Approach to Achieving Large Scale Computing Capabilities,''
+    \textit{Proceedings of the AFIPS Spring Joint Computer Conference},
+    Atlantic City, NJ, USA, 1967, pp. 483--485.
+
+\bibitem{gustafson1988}
+    John L. Gustafson,
+    ``Reevaluating Amdahl's Law,''
+    \textit{Communications of the ACM},
+    vol. 31, no. 5, pp. 532--533, May 1988.
+
+\bibitem{jin2011hybrid}
+    Haoqiang Jin, Dennis Jespersen, Piyush Mehrotra, Rupak Biswas, Lei Huang, and Barbara Chapman,
+    ``High Performance Computing Using MPI and OpenMP on Multi-Core Parallel Systems,''
+    \textit{Parallel Computing},
+    vol. 37, no. 9, pp. 562--575, Sept. 2011,
+    doi: \texttt{10.1016/j.parco.2011.02.002}.
+
+\bibitem{pedregosa2011sklearn}
+    Fabian Pedregosa, Ga\"{e}l Varoquaux, Alexandre Gramfort, Vincent Michel, Bertrand Thirion, Olivier Grisel, et al.,
+    ``Scikit-learn: Machine Learning in Python,''
+    \textit{Journal of Machine Learning Research},
+    vol. 12, pp. 2825--2830, 2011.
+
+\bibitem{blackard1999covtype}
+    Jock A. Blackard and Denis J. Dean,
+    ``Comparative Accuracies of Artificial Neural Networks and Discriminant Analysis in Predicting Forest Cover Types from Cartographic Variables,''
+    \textit{Computers and Electronics in Agriculture},
+    vol. 24, no. 3, pp. 131--151, 1999.
+
+\end{thebibliography}
+
+\end{document}

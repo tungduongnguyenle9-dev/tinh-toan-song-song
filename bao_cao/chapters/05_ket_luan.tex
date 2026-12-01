@@ -1,0 +1,32 @@
+\chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+
+\section{Tổng kết các kết quả đạt được}
+
+Báo cáo đã hoàn thành trọn vẹn quá trình từ phân tích lý thuyết, khảo cứu phê bình tài liệu tham khảo, thiết kế kiến trúc, hiện thực mã nguồn đến đo đạc thực nghiệm chuẩn mực cho bài toán \textit{Song song hóa huấn luyện Random Forest cho phân loại quy mô lớn bằng Python (\texttt{mpi4py} và \texttt{Numba})}. Các đóng góp nổi bật đã được kiểm chứng bằng số liệu thực tế bao gồm:
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Khắc phục triệt để điểm nghẽn hiệu năng của Python:} Nhờ kết hợp biên dịch động LLVM (\texttt{Numba}), thuật toán phân tách dựa trên biểu đồ tần suất (\textit{Histogram-based CART}, $O(n + BK)$), bố cục ma trận Feature-Major \texttt{uint8} và cấu trúc cây mảng phẳng SoA phân hoạch tại chỗ, tốc độ huấn luyện đơn nhân tăng \textbf{87,08$\times$} so với Python thuần và nhanh gấp \textbf{11,0$\times$} so với \texttt{scikit-learn} (1 nhân) trên tập Synthetic 400k. Khi kết hợp song song lai (\textbf{Hybrid-A}), hệ thống nhanh hơn \texttt{scikit-learn} đa luồng từ \textbf{2,41$\times$} (trên dữ liệu thực tế UCI Covertype 581k) tới \textbf{7,5$\times$} (trên Synthetic 400k).
+    \item \textbf{Xây dựng kiến trúc song song lai hoàn chỉnh và tất định tuyệt đối:} Toàn bộ 5 kịch bản (Pure MPI, Pure Numba, Hybrid-A, Hybrid-B, Static/Dynamic) đều duy trì tính tương đương chính xác tới từng bit thông qua mã băm MD5 nhờ tách biệt \texttt{SeedSequence} và bộ sinh \texttt{SplitMix64}.
+    \item \textbf{Tối ưu hóa bộ nhớ và truyền thông bằng chuẩn MPI-3:} Chế độ \texttt{MPI.Win.Allocate\_shared} triệt tiêu hoàn toàn hiện tượng nhân bản dữ liệu trên cùng nút tính toán, tiết kiệm tới \textbf{251,1\,MB} RAM riêng và giảm thời gian phân phối dữ liệu tới \textbf{4,79$\times$} so với \texttt{MPI.Bcast}. Đồng thời, cơ chế bỏ phiếu mềm phân tán \texttt{MPI.Reduce} không truyền cây giúp pha suy luận đạt tăng tốc siêu tuyến tính lên tới \textbf{10,43$\times$} trên Covertype 581k với chi phí truyền thông chỉ vài chục mili-giây.
+    \item \textbf{Khám phá và lý giải sâu sắc các hiện tượng HPC thực tiễn:} Thực nghiệm đã chỉ ra định lượng ba quy luật phần cứng thiết yếu: (i) sự chuyển pha từ \textit{Compute-Bound} ($S(8) = 4{,}03\times$ trên 4 nhân vật lý khi dữ liệu nằm gọn trong 6\,MB L3 Cache) sang \textit{Memory-Bandwidth-Bound} khi tập làm việc vượt 6\,MB L3; (ii) ưu thế vượt trội của song song lai hạt thô (\textbf{Hybrid-A}) so với hạt mịn (\textbf{Hybrid-B}); và (iii) suy giảm hiệu năng nghiêm trọng ($41\%$--$87\%$) do bẫy quá tải luồng (\textit{Oversubscription}) khi $P \times T > N_{\text{logical}}$.
+\end{enumerate}
+
+\section{Những hạn chế còn tồn tại}
+
+Bên cạnh các kết quả tích cực, nghiên cứu thẳng thắn nhìn nhận 4 giới hạn hiện tại cần tiếp tục hoàn thiện:
+\begin{itemize}
+    \item \textbf{Môi trường thực nghiệm giới hạn trên một máy đơn lẻ (Single-Node):} Toàn bộ phép đo mới thực hiện trên một nút CPU 4 nhân/8 luồng với bộ điều khiển RAM dùng chung, chưa đánh giá trực tiếp độ trễ truyền thông qua mạng liên nút (Ethernet/InfiniBand) trên cụm máy tính phân tán thực thụ.
+    \item \textbf{Suy giảm nhẹ độ chính xác trên dữ liệu mất cân bằng nhiều lớp với $B=64$:} Trên tập UCI Covertype 581k, ngưỡng lượng tử hóa 64 ngăn làm giảm Accuracy $3{,}52\%$ và Macro-F1 $11{,}94\%$ so với ngưỡng liên tục chính xác của \texttt{scikit-learn}.
+    \item \textbf{Bước tiền xử lý lượng tử hóa vẫn chạy tập trung trên Rank 0:} Mặc dù chỉ chiếm $\sim 2\%$ tổng thời gian trên 581k mẫu, với dữ liệu hàng chục triệu mẫu ($N > 10^7$), khâu tính phân vị tập trung sẽ trở thành điểm nghẽn bộ nhớ và tuần tự theo Amdahl.
+    \item \textbf{Phụ thuộc giả thiết dữ liệu sau lượng tử hóa vừa bộ nhớ RAM của một nút:} Mô hình phân hoạch theo cây (\textit{Tree Parallelism}) chưa giải quyết trực tiếp trường hợp bản thân ma trận $X_{\text{bin}}^T$ lớn hơn toàn bộ dung lượng RAM của một máy chủ đơn lẻ.
+\end{itemize}
+
+\section{Hướng phát triển trong tương lai}
+
+Dựa trên nền tảng mã nguồn mở đã xây dựng, đề tài có thể mở rộng theo 4 hướng triển khai giá trị cao:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Triển khai trên cụm đa nút (\textit{Multi-Node HPC Cluster}) và Phân hoạch dữ liệu dọc/ngang:} Tận dụng ngay kiến trúc hai cấp \texttt{shm\_comm} + \texttt{leader\_comm} đã cài đặt sẵn trong \texttt{forest\_mpi.py} để kiểm thử trên cụm 4--16 nút tính toán (mỗi nút có băng thông RAM và L3 Cache độc lập), kết hợp song song hóa bước tính phân vị bằng thuật toán xấp xỉ phân tán (\textit{Distributed Quantile Sketch}) và phân hoạch theo đặc trưng (\textit{Vertical Partitioning}) khi dữ liệu vượt RAM đơn nút.
+    \item \textbf{Tăng độ phân giải Histogram lên $B = 256$ ngăn và tối ưu trừ biểu đồ (\textit{Histogram Subtraction Trick}):} Tăng $B$ từ 64 lên 256 (vẫn vừa trọn trong kiểu \texttt{uint8}, không tốn thêm byte nào trong RAM) để nâng độ chính xác trên tập Covertype tiệm cận hoàn toàn \texttt{scikit-learn}; đồng thời chỉ xây biểu đồ cho nút con nhỏ hơn rồi lấy hiệu $\mathbf{H}_{\text{large}} = \mathbf{H}_{\text{parent}} - \mathbf{H}_{\text{small}}$, giúp cắt giảm thêm gần \textbf{50\%} số phép truy cập bộ nhớ!
+    \item \textbf{Tăng tốc phần cứng không đồng nhất bằng GPU (\texttt{Numba CUDA} + \texttt{CUDA-aware MPI}):} Chuyển pha tích lũy biểu đồ và duyệt cây sang các nhân CUDA trên GPU (tương tự định hướng khai thác kiến trúc không đồng nhất của \textit{DistForest} \cite{wang2018distforest}) để khai thác băng thông bộ nhớ hàng trăm GB/s của VRAM.
+    \item \textbf{Tích hợp cơ chế cắt tỉa sớm và chuẩn hóa giao diện \texttt{scikit-learn}:} Đóng gói hệ thống thành lớp kế thừa \texttt{BaseEstimator} và \texttt{ClassifierMixin} của \texttt{scikit-learn}, hỗ trợ lưu trữ và nạp mô hình phân tán theo định dạng HDF5 hoặc Parquet, đồng thời bổ sung bài toán Hồi quy (tiêu chí MSE) lẫn đánh giá độ quan trọng đặc trưng (\textit{Feature Importance}).
+\end{enumerate}

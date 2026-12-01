@@ -1,0 +1,280 @@
+\chapter{THỰC NGHIỆM VÀ ĐÁNH GIÁ HIỆU NĂNG}
+
+\section{Môi trường thực nghiệm và Bộ dữ liệu đánh giá}
+
+Toàn bộ các thực nghiệm trong báo cáo được triển khai và đo đạc trực tiếp trên một máy tính cá nhân đa nhân nhằm đánh giá khả năng vận hành thực tế của hệ thống \texttt{mpi4py} + \texttt{Numba} trong điều kiện phần cứng phổ thông (tương đồng với cách tiếp cận thực nghiệm đơn nút của Kassymbek \& Rakhimzhanova \cite{kassymbek2023}). Cấu hình phần cứng và phần mềm chi tiết được tổng hợp trong Bảng~\ref{tab:env_specs}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Cấu hình phần cứng và môi trường phần mềm thực nghiệm.}
+    \label{tab:env_specs}
+    \small
+    \begin{tabularx}{\textwidth}{>{\bfseries}p{4.4cm} Y}
+        \toprule
+        Thành phần & Thông số chi tiết \\
+        \midrule
+        Bộ vi xử lý (CPU) & Intel\textsuperscript{\textregistered} Core\texttrademark\ i3-10100F @ 3,60\,GHz (4 nhân vật lý, 8 luồng Hyper-Threading, bộ nhớ đệm L3 Smart Cache dung lượng 6\,MB) \\
+        Bộ nhớ chính (RAM) & 16\,GB DDR4 (khả dụng 15,9\,GB) \\
+        Hệ điều hành & Microsoft Windows 10/11 (64-bit) \\
+        Môi trường Python & Python 3.10.11, NumPy 2.2.6, SciPy 1.15.3, scikit-learn 1.7.2, psutil 7.2.2 \\
+        Tầng biên dịch \& MPI & Numba 0.68.1 (llvmlite 0.50.0), mpi4py 4.1.2, Microsoft MPI (MS-MPI) 10.1.12498.52 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Để đảm bảo đánh giá khách quan ở cả hai khía cạnh \textit{kiểm soát quy mô} và \textit{tính thực tiễn}, chúng tôi sử dụng hai nhóm tập dữ liệu phân loại đa lớp quy mô lớn (tách 80\% huấn luyện / 20\% kiểm thử tất định):
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Tập dữ liệu tổng hợp quy mô lớn (\textit{Synthetic Multi-Class}):} Sinh bởi mô hình hỗn hợp Gaussian đa cụm phi tuyến kèm tương tác bậc hai và lượng giác ($D = 20$ đặc trưng, $K = 5$ lớp), thay đổi linh hoạt kích thước $N \in \{100\text{k}, 200\text{k}, 400\text{k}, 800\text{k}\}$ mẫu (trực tiếp mở rộng quy mô từ $100\text{k}$--$400\text{k}$ của \cite{kassymbek2023} lên gấp đôi $800\text{k}$ mẫu).
+    \item \textbf{Tập dữ liệu thực tế UCI Forest Covertype \cite{blackard1999covtype}:} Gồm $N = 581{,}012$ bản ghi ($464{,}810$ mẫu huấn luyện / $116{,}202$ mẫu kiểm thử), $D = 54$ đặc trưng (10 đặc trưng địa hình liên tục và 44 biến nhị phân chỉ báo loại đất/vùng hoang dã), $K = 7$ lớp phủ rừng mất cân bằng mạnh.
+\end{enumerate}
+
+Cấu hình siêu tham số mặc định cho mô hình Random Forest: số cây $M = 64$, số ngăn lượng tử hóa $B = 64$, \texttt{min\_samples\_split = 10}, \texttt{min\_samples\_leaf = 5}, $m_{\text{try}} = \lfloor \sqrt{D} \rfloor$, độ sâu tối đa $h_{\max} = 12$ (với Synthetic) và $h_{\max} = 14$ (với Covertype).
+
+\section{Đánh giá chi phí thông dịch Python và Đối sánh với \texttt{scikit-learn}}
+
+\subsection{Thực nghiệm 1a: Tăng tốc biên dịch (\texttt{Pure Python} vs. \texttt{Numba JIT})}
+Trước khi tiến hành song song hóa bằng MPI, chúng tôi đo lường riêng hiệu quả biên dịch mã máy của \texttt{Numba} trên một tập con $N_{\text{train}} = 20{,}000$ mẫu ($N_{\text{test}} = 5{,}000$, $M = 8$ cây, $h_{\max} = 10$) sử dụng đúng cùng một thuật toán Histogram CART. Kết quả ghi nhận:
+\begin{itemize}
+    \item \textbf{Python thuần (\texttt{rf\_pure\_python.py}):} Huấn luyện mất $\mathbf{2{,}9694\,\text{s}}$, suy luận mất $\mathbf{0{,}1263\,\text{s}}$, độ chính xác đạt $96{,}46\%$.
+    \item \textbf{\texttt{Numba JIT} đơn nhân ($1 \times 1$):} Huấn luyện mất $\mathbf{0{,}0341\,\text{s}}$, suy luận mất $\mathbf{0{,}0032\,\text{s}}$, độ chính xác đạt $96{,}42\%$.
+\end{itemize}
+Như vậy, riêng việc chuyển từ vòng lặp thông dịch Python sang mã máy LLVM qua \texttt{Numba} mang lại hệ số \textbf{tăng tốc biên dịch đạt $87{,}08\times$} ở pha huấn luyện và $\mathbf{39{,}47\times}$ ở pha suy luận. Con số này khẳng định lập luận quan trọng về phương pháp luận HPC: nếu không tối ưu lõi bằng JIT trước, việc chạy MPI trên Python thuần trên 8 nhân vẫn sẽ chậm hơn gấp hơn 10 lần so với một nhân duy nhất chạy mã biên dịch; đồng thời mọi phép đo \textit{Parallel Speedup} trong các mục tiếp theo đều lấy bản \texttt{Numba} đơn nhân ($1 \times 1$) làm mốc chuẩn $T_1$ công bằng.
+
+\subsection{Thực nghiệm 1b: So sánh trực tiếp với \texttt{scikit-learn} và Kiểm chứng tất định}
+Bảng~\ref{tab:vs_sklearn} và Hình~\ref{fig:vs_sklearn} so sánh tốc độ và chất lượng phân loại giữa hệ thống đề xuất (\texttt{mpi4py} + \texttt{Numba}) với thư viện chuẩn công nghiệp \texttt{scikit-learn} (\texttt{RandomForestClassifier}, lõi Cython + đa luồng \texttt{joblib}) trên cả hai tập dữ liệu lớn.
+
+\begin{table}[htbp]
+    \centering
+    \caption{So sánh thời gian huấn luyện, độ chính xác, Macro-F1 và tính tất định MD5 giữa hệ thống đề xuất và \texttt{scikit-learn} ($M=64$ cây).}
+    \label{tab:vs_sklearn}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{l Y r r r r c}
+        \toprule
+        \textbf{Tập dữ liệu} & \textbf{Cấu hình} & \textbf{Bin (s)} & \textbf{Train (s)} & \textbf{Acc (\%)} & \textbf{F1 (\%)} & \textbf{MD5 Checksum} \\
+        \midrule
+        \multirow{7}{*}{\parbox{2.2cm}{\textbf{Synthetic 400k}\\(320k train,\\20D, 5C,\\$h_{\max}=12$)}}
+            & \texttt{sklearn} ($n_{\text{jobs}}=1$) & -- & 165,60 & 97,95 & 97,95 & -- \\
+            & \texttt{sklearn} ($n_{\text{jobs}}=4$) & -- & 62,49 & 97,95 & 97,95 & -- \\
+            & \texttt{sklearn} ($n_{\text{jobs}}=8$) & -- & 41,73 & 97,95 & 97,95 & -- \\
+            & MPI+Numba ($1\times 1$) & 0,33 & 14,78 & 98,01 & 98,01 & \texttt{d7ce259a5824} \\
+            & MPI+Numba ($4\times 1$) & 0,48 & 10,71 & 98,01 & 98,01 & \texttt{d7ce259a5824} \\
+            & \textbf{Hybrid-A ($2\times 4$)} & \textbf{0,18} & \textbf{5,36} & \textbf{98,01} & \textbf{98,01} & \texttt{d7ce259a5824} \\
+            & Hybrid-A ($4\times 2$) & 0,63 & 8,49 & 98,01 & 98,01 & \texttt{d7ce259a5824} \\
+        \midrule
+        \multirow{7}{*}{\parbox{2.2cm}{\textbf{Covertype 581k}\\(465k train,\\54D, 7C,\\$h_{\max}=14$)}}
+            & \texttt{sklearn} ($n_{\text{jobs}}=1$) & -- & 77,68 & 80,71 & 70,11 & -- \\
+            & \texttt{sklearn} ($n_{\text{jobs}}=4$) & -- & 50,21 & 80,71 & 70,11 & -- \\
+            & \texttt{sklearn} ($n_{\text{jobs}}=8$) & -- & 57,11 & 80,71 & 70,11 & -- \\
+            & MPI+Numba ($1\times 1$) & 1,06 & 45,64 & 77,19 & 58,17 & \texttt{8e2931528555} \\
+            & MPI+Numba ($4\times 1$) & 0,67 & 30,69 & 77,19 & 58,17 & \texttt{8e2931528555} \\
+            & Hybrid-A ($2\times 4$) & 0,53 & 27,17 & 77,19 & 58,17 & \texttt{8e2931528555} \\
+            & \textbf{Hybrid-A ($4\times 2$)} & \textbf{0,57} & \textbf{23,09} & \textbf{77,19} & \textbf{58,17} & \texttt{8e2931528555} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/fig_vs_sklearn.png}
+    \caption{So sánh (a) tổng thời gian huấn luyện (đã bao gồm lượng tử hóa) và (b) chất lượng phân loại giữa hệ thống đề xuất và \texttt{scikit-learn} trên Synthetic 400k và UCI Covertype 581k.}
+    \label{fig:vs_sklearn}
+\end{figure}
+
+\textbf{Nhận xét chuyên sâu từ Bảng~\ref{tab:vs_sklearn} và Hình~\ref{fig:vs_sklearn}:}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Tính tất định tuyệt đối theo từng bit (\textit{Bit-Exact Determinism}):} Trên tất cả các cấu hình chạy đơn nhân, đa tiến trình và song song lai, mã băm MD5 của vector dự đoán hoàn toàn đồng nhất (\texttt{d7ce259a5824} với Synthetic 400k và \texttt{8e2931528555} với Covertype 581k). Điều này chứng minh cơ chế tách hạt giống \texttt{SeedSequence} + \texttt{SplitMix64} đảm bảo tính tái lập toán học tuyệt đối.
+    \item \textbf{Vượt trội về tốc độ so với \texttt{scikit-learn}:} Trên tập Synthetic 400k (20 đặc trưng liên tục dày đặc), nhờ giảm độ phức tạp tìm điểm cắt từ $O(n \log n)$ xuống $O(n + BK)$, ngay cả phiên bản \textbf{đơn nhân $1\times 1$} của chúng tôi ($15{,}11\,\text{s}$ đã gồm binning) đã nhanh gấp \textbf{11,0$\times$} so với \texttt{scikit-learn} đơn nhân ($165{,}60\,\text{s}$), trong khi độ chính xác còn cao hơn nhẹ ($98{,}01\%$ so với $97{,}95\%$). Ở cấu hình tốt nhất \textbf{Hybrid-A ($2\times 4$)}, tổng thời gian giảm xuống chỉ còn $\mathbf{5{,}54\,\text{s}}$ -- nhanh gấp \textbf{7,5$\times$} so với \texttt{scikit-learn} chạy trên 8 luồng ($41{,}73\,\text{s}$) và gần \textbf{30$\times$} so với \texttt{scikit-learn} đơn nhân.
+    \item \textbf{Phân tích trên dữ liệu thực tế UCI Covertype 581k:} Cấu hình \textbf{Hybrid-A ($4\times 2$)} đạt tổng thời gian $23{,}66\,\text{s}$, nhanh gấp \textbf{2,12$\times$} so với \texttt{scikit-learn} (4 nhân: $50{,}21\,\text{s}$) và \textbf{2,41$\times$} so với \texttt{scikit-learn} (8 luồng: $57{,}11\,\text{s}$). Đáng chú ý, ngay cả \texttt{scikit-learn} cũng chậm đi khi tăng từ 4 nhân lên 8 luồng trên Covertype (từ $50{,}21\,\text{s}$ lên $57{,}11\,\text{s}$) do bão hòa băng thông bộ nhớ trên CPU i3-10100F. Về chất lượng phân loại, hệ thống của chúng tôi đạt Accuracy $77{,}19\%$ (thấp hơn $3{,}52\%$ so với $80{,}71\%$ của \texttt{scikit-learn}) và Macro-F1 thấp hơn ($58{,}17\%$ vs. $70{,}11\%$). Nguyên nhân mang tính thuật toán rất rõ ràng: tập Covertype mất cân bằng lớp nghiêm trọng (hai lớp thiểu số chỉ chiếm $< 2\%$) và phụ thuộc mạnh vào các ngưỡng cắt tinh của biến liên tục \textit{Elevation}; việc lượng tử hóa thô với $B = 64$ ngăn đã làm mờ một số ranh giới mịn cho các lớp thiểu số (có thể khắc phục bằng việc tăng $B = 256$ ngăn như đề xuất ở Chương 5).
+\end{enumerate}
+
+\section{Đánh giá mở rộng mạnh (\textit{Strong Scaling}) và Hiện tượng vách bộ nhớ đệm L3}
+
+Bảng~\ref{tab:strong_scaling} và Hình~\ref{fig:strong_scaling} trình bày kết quả đo \textit{Strong Scaling} (cố định $M = 64$ cây, thay đổi số tiến trình Pure MPI $P \in \{1, 2, 4, 6, 8\}$, dùng MPI-3 Shared Memory) trên 5 quy mô dữ liệu khác nhau.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Kết quả thực nghiệm Strong Scaling ($T_{\text{train}}$ theo giây, Speedup $S(P)$, Hiệu suất $E(P)$) và thời gian suy luận phân tán $T_{\text{pred}}$ (giây) trên 5 tập dữ liệu.}
+    \label{tab:strong_scaling}
+    \scriptsize
+    \setlength{\tabcolsep}{3.0pt}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{l c c l r r r r r}
+        \toprule
+        \textbf{Tập dữ liệu} & \textbf{Nút/cây} & \textbf{RAM $X_{\text{bin}}^T$} & \textbf{Chỉ số} & \textbf{$P=1$} & \textbf{$P=2$} & \textbf{$P=4$} & \textbf{$P=6$} & \textbf{$P=8$} \\
+        \midrule
+        \multirow{3}{*}{\parbox{2.1cm}{Synthetic 100k\\(80k train)}} & \multirow{3}{*}{2.553} & \multirow{3}{*}{1,6\,MB}
+            & $T_{\text{train}}$ (s) & 1,848 & 0,948 & 0,621 & 0,534 & \textbf{0,458} \\
+            & & & $S(P)$ / $E(P)$ & 1,00$\times$ / 100\% & 1,95$\times$ / 97,5\% & 2,97$\times$ / 74,4\% & 3,46$\times$ / 57,6\% & \textbf{4,03$\times$} / 50,4\% \\
+            & & & $T_{\text{pred}}$ (s) & 0,358 & 0,158 & 0,079 & 0,066 & \textbf{0,048} \\
+        \midrule
+        \multirow{3}{*}{\parbox{2.1cm}{Synthetic 200k\\(160k train)}} & \multirow{3}{*}{3.295} & \multirow{3}{*}{3,2\,MB}
+            & $T_{\text{train}}$ (s) & 4,903 & 2,769 & 1,628 & 1,444 & \textbf{1,345} \\
+            & & & $S(P)$ / $E(P)$ & 1,00$\times$ / 100\% & 1,77$\times$ / 88,5\% & 3,01$\times$ / 75,3\% & 3,40$\times$ / 56,6\% & \textbf{3,65$\times$} / 45,6\% \\
+            & & & $T_{\text{pred}}$ (s) & 0,810 & 0,366 & 0,200 & 0,150 & \textbf{0,148} \\
+        \midrule
+        \multirow{3}{*}{\parbox{2.1cm}{Synthetic 400k\\(320k train)}} & \multirow{3}{*}{4.177} & \multirow{3}{*}{6,4\,MB}
+            & $T_{\text{train}}$ (s) & 14,532 & 6,531 & 9,136 & 8,562 & \textbf{4,880} \\
+            & & & $S(P)$ / $E(P)$ & 1,00$\times$ / 100\% & 2,22$\times$ / 111\% & 1,59$\times$ / 39,8\% & 1,70$\times$ / 28,3\% & \textbf{2,98$\times$} / 37,2\% \\
+            & & & $T_{\text{pred}}$ (s) & 2,596 & 0,673 & 0,999 & 0,691 & \textbf{0,252} \\
+        \midrule
+        \multirow{3}{*}{\parbox{2.1cm}{Synthetic 800k\\(640k train)}} & \multirow{3}{*}{5.017} & \multirow{3}{*}{12,8\,MB}
+            & $T_{\text{train}}$ (s) & 46,533 & 35,419 & \textbf{22,760} & 25,793 & 29,726 \\
+            & & & $S(P)$ / $E(P)$ & 1,00$\times$ / 100\% & 1,31$\times$ / 65,7\% & \textbf{2,04$\times$} / 51,1\% & 1,80$\times$ / 30,1\% & 1,57$\times$ / 19,6\% \\
+            & & & $T_{\text{pred}}$ (s) & 6,447 & 1,565 & 0,774 & \textbf{0,635} & 0,820 \\
+        \midrule
+        \multirow{3}{*}{\parbox{2.1cm}{Covertype 581k\\(465k train)}} & \multirow{3}{*}{1.851} & \multirow{3}{*}{25,1\,MB}
+            & $T_{\text{train}}$ (s) & 59,884 & 44,057 & \textbf{36,337} & 38,515 & 45,872 \\
+            & & & $S(P)$ / $E(P)$ & 1,00$\times$ / 100\% & 1,36$\times$ / 68,0\% & \textbf{1,65$\times$} / 41,2\% & 1,55$\times$ / 25,9\% & 1,31$\times$ / 16,3\% \\
+            & & & $T_{\text{pred}}$ (s) & 3,715 & 1,351 & 0,518 & 0,590 & \textbf{0,356} \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/fig_strong_scaling.png}
+    \caption{Biểu đồ Strong Scaling trên 5 quy mô dữ liệu: (a) Tốc độ tăng tốc $S(P)$ so với đường tuyến tính lý tưởng và ranh giới 4 nhân vật lý; (b) Hiệu suất song song $E(P)$.}
+    \label{fig:strong_scaling}
+\end{figure}
+
+Kết quả thực nghiệm ở Bảng~\ref{tab:strong_scaling} và Hình~\ref{fig:strong_scaling} làm lộ diện \textbf{ba hiện tượng kiến trúc máy tính cực kỳ sâu sắc} mà các phân tích lý thuyết thuần túy thường bỏ qua:
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Phân tách rõ rệt hai chế độ hoạt động quanh vách bộ nhớ đệm L3 (6\,MB L3 Cache Cliff):}
+    \begin{itemize}
+        \item \textbf{Chế độ Compute-Bound / L3-Resident ($N \le 200\text{k}$):} Dung lượng tập làm việc ($X_{\text{bin}}^T + \mathbf{y} + \text{idx}$) chỉ từ $2{,}2\,\text{MB}$ (100k) đến $4{,}5\,\text{MB}$ (200k), \textbf{nằm gọn hoàn toàn trong 6\,MB bộ nhớ đệm L3} của Intel Core i3-10100F. Nhờ đó, hệ thống đạt tăng tốc rất sát lý thuyết: ở $P=2$ đạt $1{,}95\times$ ($E=97{,}5\%$), ở $P=4$ nhân vật lý đạt $2{,}97\times$--$3{,}01\times$ ($E \approx 75\%$), và khai thác thêm công nghệ Hyper-Threading ở $P=8$ đạt cực đại $\mathbf{4{,}03\times}$ (100k) và $\mathbf{3{,}65\times}$ (200k) trên CPU chỉ có 4 nhân vật lý!
+        \item \textbf{Chế độ Memory-Bandwidth-Bound ($N \ge 400\text{k}$, Covertype 581k):} Khi kích thước ma trận $X_{\text{bin}}^T$ vượt quá 6\,MB L3 Cache ($6{,}4\,\text{MB}$ ở 400k, $12{,}8\,\text{MB}$ ở 800k, $25{,}1\,\text{MB}$ ở Covertype) cộng thêm $P$ mảng chỉ số bootstrap \texttt{idx} riêng biệt (tổng cộng $20$--$45\,\text{MB}$), các phép truy cập gián tiếp \texttt{X\_binned\_T[f, idx[i]]} liên tục trượt bộ nhớ đệm L3 và đổ thẳng xuống bộ điều khiển RAM DDR4 dùng chung. Theo \textit{Mô hình Roofline}, băng thông RAM trở thành điểm nghẽn chung cho cả 4 nhân, khiến tăng tốc đạt đỉnh quanh $P=4$ ($2{,}04\times$ ở 800k, $1{,}65\times$ ở Covertype -- tương đồng chặt chẽ với mức $1{,}55\times$ của \texttt{scikit-learn} trên cùng CPU) rồi suy giảm khi đẩy lên $P=6, 8$ do tranh chấp đường truyền RAM và hiện tượng điều tiết xung nhiệt Turbo Boost (thể hiện qua độ lệch chuẩn tăng tại 400k--800k).
+    \end{itemize}
+    \item \textbf{Tăng tốc siêu tuyến tính (\textit{Super-Linear Speedup}) ở pha suy luận phân tán:} Một phát hiện nổi bật từ Bảng~\ref{tab:strong_scaling} là pha dự đoán phân tán đạt tốc độ tăng tốc vượt xa số nhân vật lý: trên Synthetic 800k ($160{,}000$ mẫu kiểm thử), $T_{\text{pred}}$ giảm từ $6{,}447\,\text{s}$ ($P=1$) xuống $0{,}635\,\text{s}$ ($P=6$) -- đạt $\mathbf{10{,}15\times}$; trên Covertype 581k ($116{,}202$ mẫu kiểm thử), $T_{\text{pred}}$ giảm từ $3{,}715\,\text{s}$ xuống $0{,}356\,\text{s}$ ($P=8$) -- đạt $\mathbf{10{,}43\times}$ trong khi chi phí \texttt{MPI.Reduce} chỉ tốn $73{,}9\,\text{ms}$. Lý do là khi $P=1$, toàn bộ 64 cây SoA lớn hơn bộ nhớ đệm L2/L3 cục bộ, nhưng khi chia đều cho $P=8$ rank (chỉ 8 cây/rank), cấu trúc cây nằm nóng trọn vẹn trong bộ nhớ đệm nhanh của từng nhân!
+    \item \textbf{Đối chiếu trực tiếp với Kassymbek \& Rakhimzhanova (2023) \cite{kassymbek2023}:} Công trình \cite{kassymbek2023} chạy trên Intel Core i7-10750H (6 nhân vật lý, \textbf{12\,MB L3 Cache} -- gấp đôi L3 Cache so với i3-10100F của chúng tôi) với bài toán hồi quy đến 400k mẫu và ghi nhận Speedup tăng lên $5{,}92\times$ ở $NP=8$ ($11{,}30\,\text{s} \to 1{,}91\,\text{s}$). Khác biệt quan trọng là bộ lõi của họ chậm hơn về mặt đơn nhân và bài toán hồi quy ít chiều hơn nên vẫn nằm trong vùng Compute-Bound; ngược lại, lõi \texttt{Numba} Histogram của chúng tôi xử lý cực nhanh về mặt số học nên chạm giới hạn băng thông bộ nhớ sớm hơn khi dữ liệu vượt 6\,MB L3 trên phần cứng 4 nhân. Điều này cũng gợi ý rằng trên cụm đa nút (\textit{multi-node cluster}), nơi mỗi nút có bộ điều khiển RAM và L3 Cache độc lập, hệ thống \texttt{mpi4py} + \texttt{Numba} sẽ mở rộng gần tuyến tính ngay cả ở quy mô hàng triệu mẫu!
+\end{enumerate}
+
+\section{Đánh giá mở rộng yếu (\textit{Weak Scaling})}
+
+Hình~\ref{fig:weak_scaling} trình bày hai kịch bản kiểm thử \textit{Weak Scaling}: (a) giữ cố định $N = 200\text{k}$ và tăng số cây tỷ lệ thuận $M = 16P$ (tải không đổi 16 cây/rank); và (b) giữ cố định $M = 32$ cây và tăng kích thước dữ liệu tỷ lệ thuận $N = 100\text{k} \times P$.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/fig_weak_scaling.png}
+    \caption{Kết quả Weak Scaling: (a) mở rộng theo số cây ($16$ cây/rank) và (b) mở rộng theo kích thước dữ liệu ($100\text{k}$ mẫu/rank).}
+    \label{fig:weak_scaling}
+\end{figure}
+
+Hai biểu đồ cho thấy sự tương phản mang tính giáo khoa giữa hai chiều mở rộng quy mô:
+\begin{itemize}
+    \item \textbf{Weak Scaling theo số cây (Hình~\ref{fig:weak_scaling}a):} Khi tăng từ $P=1$ (16 cây: $1{,}61\,\text{s}$) lên $P=4$ nhân vật lý (64 cây: $2{,}06\,\text{s}$), hiệu suất mở rộng yếu duy trì ở mức cao $\mathbf{78{,}3\%}$ (tương ứng \textit{Scaled Speedup} theo Gustafson đạt $3{,}13\times$ trên 4 nhân). Khi vượt quá số nhân vật lý lên $P=8$ (128 cây, dùng Hyper-Threading), thời gian tăng lên $4{,}72\,\text{s}$ ($E_{\text{weak}} = 34{,}1\%$) do hai luồng logic chia sẻ cùng một bộ thực thi vật lý.
+    \item \textbf{Weak Scaling theo kích thước dữ liệu (Hình~\ref{fig:weak_scaling}b):} Thời gian chạy tăng phi tuyến từ $1{,}20\,\text{s}$ ($100\text{k}$) $\to 2{,}42\,\text{s}$ ($200\text{k}$) $\to 5{,}62\,\text{s}$ ($400\text{k}$) $\to 24{,}70\,\text{s}$ ($800\text{k}$). Hai nguyên nhân cộng hưởng tạo nên kết quả này: thứ nhất, với cùng $h_{\max} = 12$ và \texttt{min\_samples\_split = 10}, số nút trung bình thực tế của mỗi cây tăng gần gấp đôi từ $2{,}553$ nút ($100\text{k}$) lên $5{,}017$ nút ($800\text{k}$), tức khối lượng tính toán thực tế tăng siêu tuyến tính theo $N$; thứ hai, tập làm việc băng qua ranh giới 6\,MB L3 Cache tại $N \ge 400\text{k}$ làm độ trễ truy xuất dữ liệu nhảy bậc lên DRAM.
+\end{itemize}
+
+\section{Khảo sát Ma trận Song song Lai (\texorpdfstring{$P \times T$}{P x T}) và Bẫy Quá tải luồng}
+
+Thực nghiệm 4 đo đạc có hệ thống 15 cấu hình trên tập Synthetic 400k ($M=64$ cây, $h_{\max}=12$) nhằm so sánh 5 nhóm mô hình: \textit{Tuần tự chuẩn}, \textit{Pure MPI}, \textit{Pure Numba}, \textit{Hybrid-A} (hạt thô theo cây), \textit{Hybrid-B} (hạt mịn theo đặc trưng) và \textit{Quá tải luồng (Oversubscription)}. Kết quả chi tiết thể hiện tại Bảng~\ref{tab:hybrid_matrix} và Hình~\ref{fig:hybrid_oversub}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{So sánh hiệu năng và bộ nhớ riêng (USS) của 15 cấu hình trên Synthetic 400k ($M=64$ cây, trung vị qua 3 lần chạy; mọi cấu hình khớp tuyệt đối mã băm \texttt{d7ce259a5824}).}
+    \label{tab:hybrid_matrix}
+    \scriptsize
+    \setlength{\tabcolsep}{5pt}
+    \begin{tabularx}{\textwidth}{l Y c c r r r}
+        \toprule
+        \textbf{Cấu hình ($P \times T$)} & \textbf{Nhóm mô hình} & \textbf{Tổng $W$} & \textbf{Chế độ} & \textbf{$T_{\text{train}}$ (s)} & \textbf{Speedup} & \textbf{USS (MB)} \\
+        \midrule
+        $1\times 1$ (Baseline) & Tuần tự chuẩn & 1 & \texttt{seq} & 17,034 & 1,00$\times$ & 142 \\
+        $2\times 1$ (Pure MPI) & Pure MPI & 2 & \texttt{seq} & 14,268 & 1,19$\times$ & 262 \\
+        \textbf{$4\times 1$ (Pure MPI)} & \textbf{Pure MPI} & \textbf{4} & \texttt{seq} & \textbf{6,621} & \textbf{2,57$\times$} & 502 \\
+        $8\times 1$ (Pure MPI) & Pure MPI & 8 & \texttt{seq} & 7,083 & 2,40$\times$ & 984 \\
+        \midrule
+        $1\times 2$ (Pure Numba) & Pure Numba & 2 & \texttt{tree\_par} & 9,837 & 1,73$\times$ & 143 \\
+        \textbf{$1\times 4$ (Pure Numba)} & \textbf{Pure Numba} & \textbf{4} & \texttt{tree\_par} & \textbf{7,008} & \textbf{2,43$\times$} & \textbf{143} \\
+        $1\times 8$ (Pure Numba) & Pure Numba & 8 & \texttt{tree\_par} & 7,214 & 2,36$\times$ & 142 \\
+        \midrule
+        \textbf{$2\times 2$ (Hybrid-A)} & \textbf{Hybrid hạt thô} & \textbf{4} & \texttt{tree\_par} & \textbf{6,790} & \textbf{2,51$\times$} & \textbf{264} \\
+        $2\times 4$ (Hybrid-A) & Hybrid hạt thô & 8 & \texttt{tree\_par} & 7,931 & 2,15$\times$ & 263 \\
+        $4\times 2$ (Hybrid-A) & Hybrid hạt thô & 8 & \texttt{tree\_par} & 7,607 & 2,24$\times$ & 505 \\
+        \midrule
+        $2\times 2$ (Hybrid-B) & Hybrid hạt mịn & 4 & \texttt{feat\_par} & 10,258 & 1,66$\times$ & 263 \\
+        $4\times 2$ (Hybrid-B) & Hybrid hạt mịn & 8 & \texttt{feat\_par} & 12,972 & 1,31$\times$ & 505 \\
+        \midrule
+        $4\times 4$ (Oversub) & Quá tải luồng & 16 & \texttt{tree\_par} & 9,365 & 1,82$\times$ & 506 \\
+        $4\times 8$ (Oversub) & Quá tải luồng & 32 & \texttt{tree\_par} & 9,764 & 1,74$\times$ & 508 \\
+        $8\times 4$ (Oversub) & Quá tải luồng & 32 & \texttt{tree\_par} & 12,360 & 1,38$\times$ & 992 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/fig_hybrid_oversub.png}
+    \caption{Đánh giá kiến trúc lai trên Synthetic 400k: (a) Speedup của 15 cấu hình; (b) Thời gian chạy theo tổng số đơn vị thực thi $W = P \times T$ minh họa vùng tối ưu và vách suy giảm do quá tải luồng.}
+    \label{fig:hybrid_oversub}
+\end{figure}
+
+Bảng~\ref{tab:hybrid_matrix} và Hình~\ref{fig:hybrid_oversub} rút ra ba kết luận thiết kế mang tính thực chiến cao:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Lợi thế cân bằng tốc độ -- bộ nhớ của Hybrid-A ($2\times 2$):} Cấu hình tối ưu về tốc độ là $4\times 1$ Pure MPI ($6{,}621\,\text{s}$, $2{,}57\times$), kế sát ngay sau là \textbf{Hybrid-A $2\times 2$} ($6{,}790\,\text{s}$, $2{,}51\times$ -- chỉ chậm hơn $2{,}5\%$) nhưng \textbf{tiết kiệm tới $47{,}4\%$ bộ nhớ RAM riêng} ($264\,\text{MB}$ so với $502\,\text{MB}$) do chỉ phải khởi tạo 2 tiến trình Python/LLVM thay vì 4. Trong phạm vi 1 máy đơn lẻ, Pure Numba $1\times 4$ ($7{,}008\,\text{s}$, $143\,\text{MB}$) cũng cực kỳ gọn nhẹ, nhưng không có khả năng mở rộng ra cụm đa máy như Hybrid-A.
+    \item \textbf{Song song hạt thô (Hybrid-A) áp đảo hoàn toàn song song hạt mịn (Hybrid-B):} Ở cùng mức $4$ đơn vị thực thi ($2\times 2$), Hybrid-A ($6{,}790\,\text{s}$, $2{,}51\times$) nhanh gấp \textbf{1,51$\times$} so với Hybrid-B ($10{,}258\,\text{s}$, $1{,}66\times$); ở $4\times 2$, Hybrid-A nhanh gấp \textbf{1,71$\times$} Hybrid-B ($7{,}607\,\text{s}$ vs. $12{,}972\,\text{s}$). Nguyên nhân là với $m_{\text{try}} = 4$ đặc trưng ứng viên tại mỗi nút, Hybrid-B phải thực hiện hàng nghìn lần đồng bộ rào cản luồng (\textit{fork-join barrier}) dọc theo độ sâu cây, trong khi Hybrid-A cho mỗi luồng xây trọn vẹn cả cây mà không cần đồng bộ.
+    \item \textbf{Chứng minh thực nghiệm bẫy quá tải luồng (\textit{Oversubscription Trap}):} Ngay khi tổng số đơn vị thực thi vượt quá 8 luồng logic của CPU (vùng màu đỏ trên Hình~\ref{fig:hybrid_oversub}), hiệu năng lao dốc nghiêm trọng: cấu hình $4\times 4$ (16 luồng) chậm hơn \textbf{41\%} so với $4\times 1$, cấu hình $4\times 8$ (32 luồng) chậm hơn \textbf{47\%}, và đặc biệt cấu hình $8\times 4$ (32 luồng) chậm hơn tới \textbf{87\%} ($12{,}360\,\text{s}$ so với $6{,}621\,\text{s}$) đồng thời tiêu tốn gần 1\,GB RAM ($992\,\text{MB}$). Đây là minh chứng trực quan rõ nét cho tầm quan trọng của việc kiểm soát \texttt{NUMBA\_NUM\_THREADS} thỏa mãn điều kiện $P \times T \le N_{\text{logical}}$.
+\end{enumerate}
+
+\section{Đánh giá Bộ nhớ (\texttt{Bcast} vs. MPI-3 Shared Memory), Lập lịch và Profiling}
+
+\subsection{Hiệu quả tiết kiệm RAM và thời gian truyền của MPI-3 Shared Memory}
+Hình~\ref{fig:memory_shm} và Bảng~\ref{tab:memory_shm} đối chiếu trực tiếp chế độ truyền dữ liệu truyền thống \texttt{MPI.Bcast} (chữ hoa) với cửa sổ bộ nhớ chia sẻ \textbf{MPI-3 Shared Memory} (\texttt{MPI.Win.Allocate\_shared}) trên hai tập dữ liệu lớn nhất: Synthetic 800k ($X_{\text{bin}}^T + \mathbf{y} + X_{\text{test}} \approx 19{,}7\,\text{MB}$) và UCI Covertype 581k ($\approx 35{,}8\,\text{MB}$).
+
+\begin{table}[htbp]
+    \centering
+    \caption{So sánh chi phí thời gian phân phối (ms) và tổng bộ nhớ riêng USS (MB) giữa \texttt{MPI.Bcast} và \texttt{MPI-3 Shared Memory}.}
+    \label{tab:memory_shm}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{Y c r r c r r r}
+        \toprule
+        \textbf{Tập dữ liệu} & \textbf{Rank $P$} & \multicolumn{2}{c}{\textbf{Thời gian truyền (ms)}} & \textbf{Nhanh hơn} & \multicolumn{2}{c}{\textbf{Tổng USS (MB)}} & \textbf{Tiết kiệm RAM} \\
+        \cmidrule(lr){3-4} \cmidrule(lr){6-7}
+         & & \texttt{Bcast} & \texttt{MPI-3 SHM} & & \texttt{Bcast} & \texttt{MPI-3 SHM} & \\
+        \midrule
+        \multirow{3}{*}{Synthetic 800k}
+            & 2 & 18,8 & 16,1 & 1,17$\times$ & 270,9 & 238,3 & $-32{,}6$\,MB \\
+            & 4 & 30,2 & 17,1 & 1,77$\times$ & 541,2 & 472,8 & $-68{,}4$\,MB \\
+            & 8 & 120,8 & \textbf{25,2} & \textbf{4,79$\times$} & 1.079,9 & \textbf{942,0} & $\mathbf{-137{,}9}$\,MB \\
+        \midrule
+        \multirow{3}{*}{Covertype 581k}
+            & 2 & 26,2 & 31,5 & 0,83$\times$ & 299,6 & 237,4 & $-62{,}2$\,MB \\
+            & 4 & 85,8 & 28,0 & 3,06$\times$ & 597,4 & 472,2 & $-125{,}2$\,MB \\
+            & 8 & 230,4 & \textbf{81,3} & \textbf{2,83$\times$} & 1.192,8 & \textbf{941,7} & $\mathbf{-251{,}1}$\,MB \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/fig_memory_shm.png}
+    \caption{So sánh \texttt{MPI.Bcast} và \texttt{MPI-3 Shared Memory}: (a) tổng bộ nhớ riêng USS của tất cả các tiến trình và (b) chi phí thời gian phân phối dữ liệu.}
+    \label{fig:memory_shm}
+\end{figure}
+
+Nhận xét từ Bảng~\ref{tab:memory_shm}: ở $P=8$, \textbf{MPI-3 Shared Memory} không chỉ tăng tốc khâu phân phối dữ liệu gấp \textbf{4,79$\times$} trên Synthetic 800k ($120{,}8\,\text{ms} \to 25{,}2\,\text{ms}$) và \textbf{2,83$\times$} trên Covertype 581k ($230{,}4\,\text{ms} \to 81{,}3\,\text{ms}$), mà còn tiết kiệm đúng $\mathbf{251{,}1\,\text{MB}}$ RAM riêng trên Covertype (khớp chính xác với $7 \times 35{,}8\,\text{MB}$ dung lượng dữ liệu bị nhân bản ở \texttt{Bcast}) và $\mathbf{137{,}9\,\text{MB}}$ trên Synthetic 800k ($7 \times 19{,}7\,\text{MB}$). Phần nền bộ nhớ còn lại ($\approx 118\,\text{MB}$ mỗi tiến trình MPI) là dung lượng cố định của trình thông dịch Python + thư viện NumPy/LLVM, một lần nữa giải thích vì sao kết hợp kiến trúc lai (giảm $P$, tăng $T$) giúp tiết kiệm RAM hiệu quả nhất trên quy mô lớn.
+
+\subsection{Phân rã đường ống (\textit{Profiling}) và Lập lịch Tĩnh vs. Động}
+Hình~\ref{fig:profiling_sched} minh họa hai kết quả chẩn đoán quan trọng trên tập dữ liệu thực tế UCI Covertype 581k ($M=64$ cây, $h_{\max}=14$):
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/fig_profiling_sched.png}
+    \caption{Phân tích chi tiết trên UCI Covertype 581k: (a) Phân rã thời gian từng công đoạn toàn đường ống theo số tiến trình $P$; (b) So sánh thời gian huấn luyện và hệ số mất cân bằng tải $\mathrm{LIF}$ giữa lập lịch Tĩnh và Động Master-Worker.}
+    \label{fig:profiling_sched}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Phân rã thời gian toàn đường ống (Hình~\ref{fig:profiling_sched}a):} Pha huấn luyện cây chiếm trên \textbf{92\%--97\%} tổng thời gian đường ống ($36{,}34\,\text{s} / 37{,}81\,\text{s} = 96{,}1\%$ ở $P=4$). Bước lượng tử hóa tuần tự trên Rank 0 chỉ tốn $0{,}64$--$1{,}02\,\text{s}$ ($\sim 2\%$), bước ánh xạ MPI-3 Shared Memory tốn dưới $0{,}07\,\text{s}$ ($< 0{,}2\%$), và bước suy luận + \texttt{MPI.Reduce} bỏ phiếu mềm giảm từ $3{,}72\,\text{s}$ ($P=1$) xuống chỉ còn $0{,}36\,\text{s}$ ($P=8$). Điều này xác nhận tỷ lệ phần tuần tự theo Amdahl của kiến trúc đề xuất là cực thấp ($f < 0{,}03$).
+    \item \textbf{Đánh đổi giữa Lập lịch Tĩnh và Động Master-Worker (Hình~\ref{fig:profiling_sched}b):}
+    \begin{itemize}
+        \item Ở $P=4$, lập lịch Tĩnh (\texttt{static}: $27{,}66\,\text{s}$, $\mathrm{LIF}=1{,}004$, mỗi rank 16 cây) nhanh hơn lập lịch Động $P=4$ ($29{,}30\,\text{s}$) vì chế độ Động hy sinh Rank 0 làm Master nên chỉ còn 3 Worker tính toán (nhận $[22, 22, 20]$ cây).
+        \item Tuy nhiên, khi cấp đúng \textbf{4 Worker tính toán} ($P=5$ gồm 1 Master nhẹ + 4 Worker), lập lịch Động đạt $\mathbf{25{,}71\,\text{s}}$ ($\mathrm{LIF}=1{,}008$) -- nhanh hơn $\mathbf{7{,}0\%}$ so với Tĩnh $P=4$ nhờ loại bỏ thời gian chờ không đồng bộ giữa các nhân.
+        \item Ở $P=8$ (vùng Hyper-Threading), lập lịch Tĩnh bộc lộ độ mất cân bằng tải rất lớn ($\mathrm{LIF} = \mathbf{1{,}198}$, tức rank chậm nhất mất thời gian nhiều hơn gần $20\%$ so với trung bình); lập lịch Động kéo giảm mạnh $\mathrm{LIF}$ xuống còn $\mathbf{1{,}044}$ (chia tải thích ứng $[10, 10, 10, 8, 10, 8, 8]$ cây), nhưng do chỉ còn 7 Worker đồng thời Rank 0 vẫn chiếm chu kỳ CPU để dò thông điệp \texttt{MPI.ANY\_SOURCE} trên cùng 4 nhân vật lý nên thời gian thực tế chậm hơn Tĩnh $P=8$ ($31{,}46\,\text{s}$ vs. $18{,}26\,\text{s}$). Do đó, trong thực tế, lập lịch Tĩnh phù hợp cho hệ đồng nhất số nhân nhỏ ($P \le 8$), còn lập lịch Động phát huy ưu thế rõ rệt trên cụm nhiều nút ($P \ge 16$) hoặc phần cứng không đồng nhất như bối cảnh \textit{DistForest} \cite{wang2018distforest}.
+    \end{itemize}
+\end{itemize}
+\FloatBarrier
