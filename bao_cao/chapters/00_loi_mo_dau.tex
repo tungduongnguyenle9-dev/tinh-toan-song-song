@@ -20,7 +20,7 @@ Nhằm giải quyết đồng bộ năm vấn đề trên, đồ án thiết k�
     \item \textbf{Kiến trúc lưới 2D và ba phương thức điều phối song song:} Tổ chức các tiến trình thành lưới $P_{\text{ens}} \times P_{\text{data}}$, hỗ trợ và đối sánh trực tiếp \textit{Lock-Free MPI-3 RMA}~\cite{hoefler2015rma}, \textit{Batched Level-Wise \texttt{MPI.Allreduce}}~\cite{panda2009planet}, lưới lai 2D cùng bộ nhớ dùng chung MPI-3 \texttt{Allocate\_shared}.
     \item \textbf{Đóng gói CSR và suy luận Cache-Blocked:} Nén rừng cây thành mảng CSR nhỏ gọn và duyệt suy luận theo khối $512$ mẫu với cây ở vòng ngoài để tối ưu truy cập cache L1/L2.
     \item \textbf{Bảo đảm tương đương tuyệt đối từng bit (Bit-Exact MD5):} Dùng định danh toàn cục \texttt{gid}, định danh nút chuẩn tắc \texttt{cid} và số thực IEEE-754 \texttt{float64} để cả $5$ kiến trúc cho cùng một rừng cây và mã băm dự đoán.
-    \item \textbf{Đo đạc HPC trên dữ liệu thực tế và dữ liệu triệu mẫu:} Thực hiện $6$ nhóm thực nghiệm (tách lớp lõi, so sánh \texttt{scikit-learn}~\cite{pedregosa2011sklearn}, Strong/Weak Scaling~\cite{gustafson1988}, lưới $P_{\text{ens}} \times P_{\text{data}} \times T$, cân bằng tải RMA và hồ sơ RAM) trên tập UCI Forest Covertype ($581{,}012$ mẫu)~\cite{blackard1999covtype} và tập tổng hợp $1$--$2$ triệu mẫu.
+    \item \textbf{Đo đạc HPC trên dữ liệu thực tế và dữ liệu triệu mẫu:} Thực hiện $6$ nhóm thực nghiệm (tách lớp lõi, so sánh \texttt{scikit-learn}~\cite{pedregosa2011sklearn}, Strong/Weak Scaling~\cite{gustafson1988}, lưới $P_{\text{ens}} \times P_{\text{data}} \times T$, cân bằng tải RMA và hồ sơ RAM) trên tập UCI Forest Covertype ($581\,012$ mẫu)~\cite{blackard1999covtype} và tập tổng hợp $1$--$2$ triệu mẫu.
 \end{enumerate}
 
 \section*{Bố cục của báo cáo}
@@ -28,7 +28,7 @@ Ngoài Lời mở đầu và Tài liệu tham khảo, nội dung báo cáo gồm
 \begin{itemize}
     \item \textbf{Chương 1: Cơ sở lý thuyết và Mô hình song song cho Random Forest} -- Trình bày thuật toán RF, lấy mẫu \textit{Weighted Poisson(1)}, lượng tử hóa histogram, trừ biểu đồ, ba mô hình song song và các thước đo HPC (Speedup, Efficiency, LIF, Amdahl, Gustafson, mô hình truyền thông Hockney~\cite{hockney1994}).
     \item \textbf{Chương 2: Thiết kế Kiến trúc 2D-HistRF} -- Trình bày lưới tiến trình 2D, lượng tử hóa phân tán \texttt{Alltoallv}, các kỹ thuật tối ưu lõi \texttt{Numba}, điều phối \texttt{MPI-3 RMA}/\texttt{Allreduce}/\texttt{SHM}, suy luận CSR và phân tích độ phức tạp.
-    \item \textbf{Chương 3: Hiện thực Hệ thống} -- Mô tả các mô-đun mã nguồn khả chuyển, bốn đoạn mã cốt lõi từ \texttt{src/}, chiến lược làm ấm JIT, kiểm soát luồng và bộ kiểm thử đúng đắn \texttt{pytest}.
+    \item \textbf{Chương 3: Hiện thực Hệ thống} -- Mô tả kiến trúc mô-đun phần mềm, bố cục bộ nhớ tối ưu cache/zero-copy, luồng thực thi phân tán, các sự cố kỹ thuật HPC thực tế đã khắc phục và ma trận kiểm thử tự động \texttt{pytest}.
     \item \textbf{Chương 4: Thực nghiệm và Đánh giá Hiệu năng} -- Phân tích 6 biểu đồ và các bảng số liệu đo đạc thực tế trên hệ thống 8 nhân vật lý / 16 luồng logic.
     \item \textbf{Chương 5: Kết luận và Hướng Phát triển} -- Tóm tắt đóng góp, nêu rõ các giới hạn phần cứng/truyền thông quan sát được và hướng mở rộng sang cụm đa nút, GPU.
 \end{itemize}

@@ -16,31 +16,31 @@ Toàn bộ thực nghiệm được chạy trên cùng một nút tính toán đ
 
 Hai bộ dữ liệu kiểm thử đại diện cho hai thái cực phân phối đặc trưng thường gặp trong thực tế:
 \begin{enumerate}
-    \item \textbf{UCI Forest Covertype ($581{,}012$ mẫu, $D = 54$, $K = 7$)~\cite{blackard1999covtype}:} Chia $80\%/20\%$ thành $464{,}810$ mẫu huấn luyện và $116{,}202$ mẫu kiểm thử. Tập dữ liệu pha trộn $10$ cột số liên tục với $44$ cột chỉ báo nhị phân (\textit{one-hot}), là phép thử trực tiếp cho cơ chế bỏ qua ngăn rỗng \texttt{eff\_bins[f]} và đóng gói bộ đệm \texttt{Allreduce}.
-    \item \textbf{Synthetic Classification ($1{.}000{.}000$--$2{.}000{.}000$ mẫu, $D = 32$, $K = 8$):} Sinh theo khối tất định \texttt{SYNTHETIC\_BLOCK\_SIZE = 10\,000}, toàn bộ $32$ đặc trưng đều là số thực liên tục dày đặc ($\bar{B}_{\text{eff}} = B$). Đây là phép thử khắt khe cho băng thông bộ nhớ và chi phí đồng bộ biểu đồ ở tầng sâu.
+    \item \textbf{UCI Forest Covertype ($581\,012$ mẫu, $D = 54$, $K = 7$)~\cite{blackard1999covtype}:} Chia $80\%/20\%$ thành $464\,810$ mẫu huấn luyện và $116\,202$ mẫu kiểm thử. Tập dữ liệu pha trộn $10$ cột số liên tục với $44$ cột chỉ báo nhị phân (\textit{one-hot}), là phép thử trực tiếp cho cơ chế bỏ qua ngăn rỗng \texttt{eff\_bins[f]} và đóng gói bộ đệm \texttt{Allreduce}.
+    \item \textbf{Synthetic Classification ($1\,000\,000$--$2\,000\,000$ mẫu, $D = 32$, $K = 8$):} Sinh theo khối tất định \texttt{SYNTHETIC\_\allowbreak BLOCK\_SIZE = 10\,000}, toàn bộ $32$ đặc trưng đều là số thực liên tục dày đặc ($\bar{B}_{\text{eff}} = B$). Đây là phép thử khắt khe cho băng thông bộ nhớ và chi phí đồng bộ biểu đồ ở tầng sâu.
 \end{enumerate}
 
 % =====================================================================
-\section{Thực nghiệm 1: Tách lớp lõi Numba và Đối sánh với \texttt{scikit-learn}}
+\section{Thực nghiệm 1: Tách lớp lõi Numba và Đối sánh với \texorpdfstring{\texttt{scikit-learn}}{scikit-learn}}
 % =====================================================================
 
-\subsection{Tách lớp các kỹ thuật tối ưu lõi (\texttt{Exp~1a})}
+\subsection{Tách lớp các kỹ thuật tối ưu lõi (\texorpdfstring{\texttt{Exp~1a}}{Exp 1a})}
 
-Để lượng hóa đóng góp riêng của từng kỹ thuật tối ưu mức thấp thiết kế ở Chương~\ref{chap:kien_truc_de_xuat}, nhóm đo trên một tiến trình đơn nhân trên tập Covertype ($64$ cây, $d_{\max} = 14$, $B = 256$). Kết quả ở Bảng~\ref{tab:exp1_ablation_sklearn} và Hình~\ref{fig:ablation_sklearn}(a)--(b) cho thấy rõ hiệu quả của từng lớp tối ưu:
+Để lượng hóa đóng góp riêng của từng kỹ thuật tối ưu mức thấp thiết kế ở Chương~\ref{chap:kien_truc_de_xuat}, nhóm đo trên một tiến trình đơn nhân trên tập Covertype ($64$ cây, $d_{\max} = 14$, $B = 256$). Kết quả ở Hình~\ref{fig:ablation_sklearn}(a)--(b) cho thấy rõ hiệu quả của từng lớp tối ưu:
 \begin{itemize}
     \item \textbf{Lõi đồng phân hoạch + \texttt{eff\_bins[f]}:} Thời gian huấn luyện giảm từ $31{,}46\,\text{s}$ (\texttt{Naive Numba}) xuống còn $16{,}43\,\text{s}$ (\texttt{Opt Kernel}), đạt mức tăng tốc \textbf{$1{,}91\times$} chỉ trên một nhân nhờ nén $36{,}8\%$ mẫu trọng số $0$ tại gốc, đọc tuần tự \texttt{(w\_arr, y\_perm)} và rút gọn các cột nhị phân về $2$ ngăn.
     \item \textbf{Nén mảng CSR và suy luận Cache-Blocked (\texttt{block\_size = 512}):} Đóng gói cây chỉ giữ các nút thực tế làm dung lượng rừng giảm từ $82{,}00\,\text{MB}$ xuống $4{,}67\,\text{MB}$ (nhỏ hơn \textbf{$17{,}54\times$}). Tuy nhiên, nếu giữ cách duyệt mẫu ở vòng ngoài (\textit{CSR Unblocked}), suy luận vẫn mất $2{,}46\,\text{s}$ do bộ nhớ đệm L1/L2 liên tục trượt cây. Khi đảo sang duyệt khối $512$ mẫu với cây ở vòng ngoài (\textit{CSR Blocked}), thời gian suy luận giảm mạnh xuống còn $0{,}985\,\text{s}$ --- nhanh hơn \textbf{$2{,}50\times$} so với CSR không chia khối và \textbf{$2{,}42\times$} so với \texttt{Naive}.
-    \item \textbf{Trừ biểu đồ ở chế độ \texttt{bytree} ($m_{\text{tree}} = 12$):} Việc tính biểu đồ nút con lớn từ công thức~\eqref{eq:hist_sub} giảm thời gian huấn luyện từ $21{,}02\,\text{s}$ xuống $8{,}52\,\text{s}$ (\textbf{$2{,}47\times$} nhanh hơn) trong khi giữ nguyên tuyệt đối độ chính xác $0{,}71741$ và mã MD5 \texttt{5458f0bf15f8}.
+    \item \textbf{Trừ biểu đồ ở chế độ \texttt{bytree} ($m_{\text{try}} = 12$ cố định cho cả cây):} Việc tính biểu đồ nút con lớn từ công thức~\eqref{eq:hist_sub} giảm thời gian huấn luyện từ $21{,}02\,\text{s}$ xuống $8{,}52\,\text{s}$ (\textbf{$2{,}47\times$} nhanh hơn) trong khi giữ nguyên tuyệt đối độ chính xác $0{,}71741$ và mã MD5 \texttt{5458f0bf15f8}.
 \end{itemize}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{images/fig_ablation_sklearn.png}
-\caption{Kết quả Thực nghiệm~1: (a)--(b) Đóng góp tách lớp của lõi đồng phân hoạch, trừ biểu đồ và suy luận Cache-Blocked CSR trên Covertype; (c)--(d) Đối sánh thời gian huấn luyện với \texttt{scikit-learn} trên Covertype ($581\text{k}$) và Synthetic ($1\text{M}$).}
+\caption[Kết quả Thực nghiệm 1: Tách lớp lõi Numba và đối sánh với scikit-learn]{Kết quả Thực nghiệm~1: (a)--(b) Đóng góp tách lớp của lõi đồng phân hoạch, trừ biểu đồ và suy luận Cache-Blocked CSR trên Covertype; (c)--(d) Đối sánh thời gian huấn luyện với \texttt{scikit-learn} trên Covertype ($581\text{k}$) và Synthetic ($1\text{M}$).}
 \label{fig:ablation_sklearn}
 \end{figure}
 
-\subsection{Đối sánh trực tiếp với \texttt{scikit-learn} (\texttt{Exp~1b})}
+\subsection{Đối sánh trực tiếp với \texorpdfstring{\texttt{scikit-learn} (\texttt{Exp~1b})}{scikit-learn (Exp 1b)}}
 
 Bảng~\ref{tab:exp1_ablation_sklearn} và Hình~\ref{fig:ablation_sklearn}(c)--(d) so sánh hiệu năng giữa \textbf{2D-HistRF} và thư viện chuẩn \texttt{scikit-learn} v1.9.1 (vốn dùng lõi Cython đa luồng chạy thuật toán CART sắp xếp chính xác) trên cùng $64$ cây, $d_{\max} = 14$.
 
@@ -80,7 +80,7 @@ Hai điểm đáng chú ý về mặt thuật toán và song song:
 \end{enumerate}
 
 % =====================================================================
-\section{Thực nghiệm 2: Mở rộng mạnh theo ba mô hình song song (\texttt{Exp~2})}
+\section{Thực nghiệm 2: Mở rộng mạnh theo ba mô hình song song (\texorpdfstring{\texttt{Exp~2}}{Exp 2})}
 % =====================================================================
 
 Thực nghiệm~2 đo \textit{Strong Scaling} trên các mốc $P \in \{1, 2, 4, 8, 12, 16\}$ (trong đó $P=12, 16$ vượt số nhân vật lý $8$ và dùng Hyper-Threading). Tất cả $15$ cấu hình trên Covertype đều cho cùng độ chính xác $0{,}77352$ và mã MD5 \texttt{3e05536ac22a}; tất cả $15$ cấu hình trên Synthetic $1\text{M}$ đều cho cùng độ chính xác $0{,}94555$ và mã MD5 \texttt{e8c72af16ff4}.
@@ -133,19 +133,19 @@ Synthetic $1\text{M}$ & \texttt{hybrid\_2d (4x4)} & $16$ & $7{,}99$ & $3{,}11$ &
 
 Số liệu ở Bảng~\ref{tab:exp2_strong_scaling} và Hình~\ref{fig:paradigms_strong} xác thực trực tiếp lý thuyết Amdahl~\eqref{eq:amdahl} và mô hình truyền thông Hockney~\eqref{eq:hockney} đã thiết lập ở Chương~1 và Chương~2:
 \begin{itemize}
-    \item \textbf{Khả năng mở rộng của \texttt{model\_rma}:} Do không phải trao đổi histogram trong quá trình dựng cây, \texttt{model\_rma} mở rộng tuyến tính siêu việt ở $P=2$ ($2{,}04\times$ trên Covertype, $2{,}01\times$ trên Synthetic) và đạt $5{,}83\times$ ở $P=8$, tiếp tục tăng lên $7{,}23\times$ ở $P=16$ trên Covertype. Trên Synthetic $1\text{M}$, băng thông RAM chung trên 8 nhân vật lý bão hòa sớm hơn khiến tăng tốc đạt đỉnh $4{,}59\times$ tại $P=12$ trước khi giảm nhẹ xuống $4{,}22\times$ tại $P=16$.
+    \item \textbf{Khả năng mở rộng của \texttt{model\_rma}:} Do không phải trao đổi histogram trong quá trình dựng cây, \texttt{model\_rma} đạt tăng tốc siêu tuyến tính ở $P=2$ ($2{,}04\times$ trên Covertype, $2{,}01\times$ trên Synthetic) và đạt $5{,}83\times$ ở $P=8$, tiếp tục tăng lên $7{,}23\times$ ở $P=16$ trên Covertype. Trên Synthetic $1\text{M}$, băng thông RAM chung trên 8 nhân vật lý bão hòa sớm hơn khiến tăng tốc đạt đỉnh $4{,}59\times$ tại $P=12$ trước khi giảm nhẹ xuống $4{,}22\times$ tại $P=16$.
     \item \textbf{Phân hóa giữa đặc trưng thưa và đặc trưng dày ở \texttt{data\_allreduce}:} Trên Synthetic $1\text{M}$ đặc dày ($\bar{B}_{\text{eff}}=64$, $K=8$), chi phí \texttt{Allreduce} leo thang rất nhanh từ $0{,}30\,\text{s}$ ($P=1$) lên $4{,}37\,\text{s}$ ($P=8$, $36{,}3\%$ thời gian) và vọt lên $12{,}52\,\text{s}$ tại $P=16$ (chiếm tới \textbf{$60{,}3\%$} thời gian huấn luyện), kéo tốc độ tăng tốc về $1{,}06\times$ đúng như điều kiện chuyển pha~\eqref{eq:crossover_cond} đã dự báo. Ngược lại, trên Covertype nhiều cột nhị phân ($\texttt{eff\_bins}=2$), cơ chế nén bộ đệm giữ cho thời gian \texttt{Allreduce} nhỏ hơn đáng kể và giúp \texttt{data\_allreduce} mở rộng lên đến $2{,}65\times$ tại $P=12$.
     \item \textbf{Vai trò dung hòa của lưới lai \texttt{hybrid\_2d}:} Khi phân mảnh dữ liệu là bắt buộc theo giới hạn RAM, cấu hình \texttt{hybrid\_2d 4x2} ($P=8$) cắt giảm thời gian \texttt{Allreduce} xuống chỉ còn $0{,}44\,\text{s}$ trên Covertype (ít hơn \textbf{$5{,}0\times$} so với \texttt{data\_allreduce P=8} $2{,}21\,\text{s}$) và $0{,}73\,\text{s}$ trên Synthetic $1\text{M}$ (ít hơn \textbf{$6{,}0\times$} so với \texttt{data\_allreduce P=8} $4{,}37\,\text{s}$), nâng tốc độ huấn luyện lên gấp gần $2\times$ so với \texttt{Data-Parallel 1D}. Đồng thời ở pha suy luận, chia ngang dữ liệu giúp \texttt{hybrid\_2d} và \texttt{data\_allreduce} đạt thời gian dự đoán nhanh nhất ($0{,}105\,\text{s}$ trên Covertype, $0{,}148\,\text{s}$ trên Synthetic $1\text{M}$).
 \end{itemize}
 
 % =====================================================================
-\section{Thực nghiệm 3: Mở rộng yếu theo Định luật Gustafson (\texttt{Exp~3})}
+\section{Thực nghiệm 3: Mở rộng yếu theo Định luật Gustafson (\texorpdfstring{\texttt{Exp~3}}{Exp 3})}
 % =====================================================================
 
 Thực nghiệm~3 kiểm chứng định luật Gustafson~\eqref{eq:gustafson} qua hai kịch bản giữ tải cố định trên mỗi tiến trình ($P \in \{1, 2, 4, 8\}$) và kết quả được thể hiện trên Hình~\ref{fig:weak_scaling}:
 \begin{itemize}
     \item \textbf{Ensemble Weak Scaling ($M = 16P$ cây, $N = 400\text{k}$ cố định):} Thời gian huấn luyện gần như không đổi từ $P=1$ ($M=16$: $2{,}42\,\text{s}$) qua $P=2$ ($M=32$: $2{,}42\,\text{s}$, $E_{\text{weak}} = 99{,}8\%$) và đạt siêu tuyến tính ở $P=4$ ($M=64$: $2{,}23\,\text{s}$, $E_{\text{weak}} = 108{,}4\%$, $S_{\text{Gustafson}} = 4{,}34\times$). Khi tăng tới $P=8$ ($M=128$ cây), cạnh tranh băng thông bộ nhớ chung khiến thời gian tăng lên $3{,}32\,\text{s}$, đạt hiệu suất yếu \textbf{$72{,}8\%$} và tăng tốc quy mô \textbf{$5{,}82\times$}.
-    \item \textbf{Data Weak Scaling ($N = 250\text{k}\cdot P$ lên đến $2{.}000{.}000$ mẫu, $M = 16$):} Ở $P=2$ ($500\text{k}$ mẫu), việc thu gọn mảnh dữ liệu cục bộ vào vùng đệm L3 giúp thời gian giảm còn $1{,}53\,\text{s}$ ($E_{\text{weak}} = 124{,}2\%$). Tại $P=4$ ($1\text{M}$ mẫu), thời gian là $2{,}15\,\text{s}$ (giao tiếp \texttt{Allreduce} chỉ $0{,}25\,\text{s}$, hiệu suất yếu \textbf{$88{,}1\%$}, $S_{\text{Gustafson}} = 3{,}53\times$). Lên đến \textbf{$2$ triệu mẫu} tại $P=8$, bài toán hoàn tất trong $3{,}55\,\text{s}$ (truyền thông $0{,}64\,\text{s}$, hiệu suất $53{,}4\%$, $S_{\text{Gustafson}} = 4{,}27\times$), chứng tỏ kiến trúc phân mảnh cho phép mở rộng cỡ $N$ lớn một cách khả thi.
+    \item \textbf{Data Weak Scaling ($N = 250\text{k}\cdot P$ lên đến $2\,000\,000$ mẫu, $M = 16$):} Ở $P=2$ ($500\text{k}$ mẫu), việc thu gọn mảnh dữ liệu cục bộ vào vùng đệm L3 giúp thời gian giảm còn $1{,}53\,\text{s}$ ($E_{\text{weak}} = 124{,}2\%$). Tại $P=4$ ($1\text{M}$ mẫu), thời gian là $2{,}15\,\text{s}$ (giao tiếp \texttt{Allreduce} chỉ $0{,}25\,\text{s}$, hiệu suất yếu \textbf{$88{,}1\%$}, $S_{\text{Gustafson}} = 3{,}53\times$). Lên đến \textbf{$2$ triệu mẫu} tại $P=8$, bài toán hoàn tất trong $3{,}55\,\text{s}$ (truyền thông $0{,}64\,\text{s}$, hiệu suất $53{,}4\%$, $S_{\text{Gustafson}} = 4{,}27\times$), chứng tỏ kiến trúc phân mảnh cho phép mở rộng cỡ $N$ lớn một cách khả thi.
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -156,7 +156,7 @@ Thực nghiệm~3 kiểm chứng định luật Gustafson~\eqref{eq:gustafson} q
 \end{figure}
 
 % =====================================================================
-\section{Thực nghiệm 4: Ma trận lưới 2D $P_{\text{ens}} \times P_{\text{data}} \times T$ và Quá đăng ký luồng (\texttt{Exp~4})}
+\section{Thực nghiệm 4: Ma trận lưới 2D \texorpdfstring{$P_{\text{ens}} \times P_{\text{data}} \times T$}{P\_ens x P\_data x T} và Quá tải luồng (\texorpdfstring{\texttt{Exp~4}}{Exp 4})}
 % =====================================================================
 
 Để tìm điểm cân bằng tối ưu giữa số tiến trình MPI ($P = P_{\text{ens}} \times P_{\text{data}}$) và số luồng \texttt{Numba} ($T$) trên máy $8$ nhân vật lý / $16$ luồng logic, nhóm khảo sát $19$ cấu hình trên Synthetic $1\text{M}$ ($32$ cây, $d_{\max}=12$, $B=64$). Toàn bộ $19$ cấu hình từ $1\times 1\times 1$ đến $8\times 1\times 8$ đều đạt mã MD5 đồng nhất \texttt{e8c72af16ff4}.
@@ -166,10 +166,11 @@ Thực nghiệm~3 kiểm chứng định luật Gustafson~\eqref{eq:gustafson} q
 \caption{Kết quả tiêu biểu trong ma trận $19$ cấu hình (\texttt{Exp~4}) trên Synthetic $1\text{M}$ ($32$ cây, tất cả MD5=\texttt{e8c72af16ff4}).}
 \label{tab:exp4_2d_matrix}
 \small
+\setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.14}
 \begin{tabularx}{\textwidth}{@{} l l c R R R R @{}}
 \toprule
-\textbf{Cấu hình ($P_{\text{ens}} \times P_{\text{data}} \times T$)} & \textbf{Nhóm} & \textbf{Workers $W$} & \textbf{Train (s)} & \textbf{Speedup} & \textbf{Total USS (MB)} & \textbf{Eff / Worker} \\
+\textbf{Cấu hình ($P_{\text{ens}}\!\times\!P_{\text{data}}\!\times\!T$)} & \textbf{Nhóm} & \textbf{$W$} & \textbf{Train (s)} & \textbf{Speedup} & \textbf{USS (MB)} & \textbf{Eff/$W$} \\
 \midrule
 \texttt{1x1x1 (Baseline)} & Baseline & $1$ & $15{,}82$ & $1{,}00\times$ & $217{,}1$ & $100{,}0\%$ \\
 \texttt{1x1x8 (Pure Numba)} & Pure Numba & $8$ & $2{,}82$ & $5{,}61\times$ & $\mathbf{222{,}4}$ & $\mathbf{70{,}1\%}$ \\
@@ -190,7 +191,7 @@ Thực nghiệm~3 kiểm chứng định luật Gustafson~\eqref{eq:gustafson} q
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.95\textwidth]{images/fig_2d_hybrid_oversub.png}
-\caption{Kết quả Thực nghiệm~4: (a) Xếp hạng tăng tốc $19$ cấu hình lưới 2D trên Synthetic $1\text{M}$; (b) Biên Pareto giữa hệ số tăng tốc, tổng bộ nhớ USS và hiệu ứng bão hòa khi quá đăng ký luồng ($W > 16$).}
+\caption{Kết quả Thực nghiệm~4: (a) Xếp hạng tăng tốc $19$ cấu hình lưới 2D trên Synthetic $1\text{M}$; (b) Biên Pareto giữa hệ số tăng tốc, tổng bộ nhớ USS và hiệu ứng bão hòa khi quá tải luồng ($W > 16$).}
 \label{fig:2d_hybrid_oversub}
 \end{figure}
 
@@ -198,11 +199,11 @@ Biên Pareto trên Hình~\ref{fig:2d_hybrid_oversub} và Bảng~\ref{tab:exp4_2d
 \begin{enumerate}
     \item \textbf{Hybrid 1D (\texttt{2x1x4}) giải quyết đánh đổi RAM trên một nút:} Trong phạm vi $W = 8$ nhân vật lý, \texttt{Pure Numba 1x1x8} ($2{,}82\,\text{s}$, $5{,}61\times$) chỉ tốn $222{,}4\,\text{MB}$ USS vì mọi luồng dùng chung một tiến trình Python/LLVM duy nhất; còn \texttt{Pure MPI 8x1x1} ($2{,}97\,\text{s}$) tốn tới $1\,273{,}2\,\text{MB}$. Tổ hợp \texttt{Hybrid 1D 2x1x4} ($2{,}95\,\text{s}$, $5{,}36\times$) cho tốc độ ngang ngửa \texttt{Pure MPI 8x1x1} nhưng tiết kiệm tới \textbf{$3{,}74\times$} bộ nhớ USS ($340{,}3\,\text{MB}$).
     \item \textbf{Đa luồng \texttt{Numba} tăng tốc mạnh cho nhánh \texttt{Hybrid 2D}:} Thay vì dùng \texttt{1x8x1} ($9{,}85\,\text{s}$, $1{,}61\times$), kết hợp lưới 2D với đa luồng \texttt{Numba} theo mẫu \texttt{4x2x2} giúp thời gian giảm xuống còn $5{,}00\,\text{s}$ ($3{,}16\times$ --- nhanh gần gấp đôi \texttt{Pure Data 1x8x1}) nhờ tận dụng \texttt{prange} ngay bên trong các lát dữ liệu nhỏ mà không làm phình kích thước nhóm \texttt{Allreduce}.
-    \item \textbf{Tác động của quá đăng ký luồng ($W = 32$ và $64$):} Nhờ bật cờ \texttt{OMPI\_MCA\_mpi\_yield\_when\_idle=1} và nhánh \texttt{model\_static} không giao tiếp trong khi dựng cây, hệ thống tránh được treo CPU do \textit{busy-wait}. Tuy vậy, khi đẩy $W$ lên $32$--$64$ luồng vượt xa $16$ luồng phần cứng: \texttt{8x1x4 (32w)} chậm đi còn $3{,}02\,\text{s}$ (chậm hơn cả \texttt{8x1x1}), \texttt{4x1x8 (32w)} ($2{,}78\,\text{s}$) chậm hơn \texttt{1x1x16} ($2{,}64\,\text{s}$), còn \texttt{8x1x8 (64w)} chỉ đạt $6{,}17\times$ dù dùng gấp $4\times$ số luồng và $5{,}8\times$ bộ nhớ ($1\,300\,\text{MB}$ vs $222{,}7\,\text{MB}$), kéo hiệu suất mỗi luồng sụp xuống chỉ còn \textbf{$9{,}6\%$}. Do đó, cần giữ chặt điều kiện $P \times T \le N_{\text{logical}}$.
+    \item \textbf{Tác động của quá tải luồng ($W = 32$ và $64$):} Nhờ bật cờ \texttt{OMPI\_MCA\_\allowbreak mpi\_yield\_\allowbreak when\_idle=1} và nhánh \texttt{model\_static} không giao tiếp trong khi dựng cây, hệ thống tránh được treo CPU do \textit{busy-wait}. Tuy vậy, khi đẩy $W$ lên $32$--$64$ luồng vượt xa $16$ luồng phần cứng: \texttt{8x1x4 (32w)} chậm đi còn $3{,}02\,\text{s}$ (chậm hơn cả \texttt{8x1x1}), \texttt{4x1x8 (32w)} ($2{,}78\,\text{s}$) chậm hơn \texttt{1x1x16} ($2{,}64\,\text{s}$), còn \texttt{8x1x8 (64w)} chỉ đạt $6{,}17\times$ dù dùng gấp $4\times$ số luồng và $5{,}8\times$ bộ nhớ ($1\,300\,\text{MB}$ vs $222{,}7\,\text{MB}$), kéo hiệu suất mỗi luồng sụp xuống chỉ còn \textbf{$9{,}6\%$}. Do đó, cần giữ chặt điều kiện $P \times T \le N_{\text{logical}}$.
 \end{enumerate}
 
 % =====================================================================
-\section{Thực nghiệm 5: So sánh cân bằng tải MPI-3 RMA (\texttt{Exp~5})}
+\section{Thực nghiệm 5: So sánh cân bằng tải MPI-3 RMA (\texorpdfstring{\texttt{Exp~5}}{Exp 5})}
 % =====================================================================
 
 Thực nghiệm~5 đánh giá ba chiến lược điều phối cây trên nhánh Model-Parallel (\texttt{model\_static}, \texttt{model\_mw}, \texttt{model\_rma}) trên tập Covertype ($64$ cây, $d_{\max}=14$, $B=256$) dưới hai phân bố độ sâu: đồng nhất (\texttt{uniform}) và lệch đuôi nặng (\texttt{heterogeneous}). Mọi cấu hình đều cho kết quả khớp tuyệt đối (cùng MD5 \texttt{3e05536ac22a} ở \texttt{uniform} và \texttt{749ae42d5fa4} ở \texttt{heterogeneous}).
@@ -248,7 +249,7 @@ Kết quả ở Bảng~\ref{tab:exp5_rma_sched} và Hình~\ref{fig:rma_schedulin
 \end{itemize}
 
 % =====================================================================
-\section{Thực nghiệm 6: Dấu chân bộ nhớ và Mở rộng lượng tử hóa phân tán (\texttt{Exp~6})}
+\section{Thực nghiệm 6: Mức tiêu thụ bộ nhớ và Mở rộng lượng tử hóa phân tán (\texorpdfstring{\texttt{Exp~6}}{Exp 6})}
 % =====================================================================
 
 \begin{figure}[htbp]
@@ -260,6 +261,6 @@ Kết quả ở Bảng~\ref{tab:exp5_rma_sched} và Hình~\ref{fig:rma_schedulin
 
 Hình~\ref{fig:memory_pipeline} trình bày số đo độc lập về bộ nhớ USS (\textit{Unique Set Size}) và thời gian tiền xử lý:
 \begin{itemize}
-    \item \textbf{Tiết kiệm RAM nhờ \texttt{MPI-3 Shared Memory} (\texttt{Exp~6a}):} Tại $P = 8$ trên Synthetic $1\text{M}$, phát tán truyền thống \texttt{MPI.Bcast} tiêu tốn $1\,324{,}7\,\text{MB}$ tổng USS ($165{,}6\,\text{MB}$/rank), còn \texttt{distribute\_model\_shm} giảm xuống còn $1\,077{,}7\,\text{MB}$ ($134{,}7\,\text{MB}$/rank), tiết kiệm \textbf{$247{,}0\,\text{MB}$ ($-18{,}6\%$)} nhờ toàn bộ $8$ tiến trình ánh xạ chung một vùng bộ nhớ vật lý của dữ liệu \texttt{uint8}. Tương tự trên Covertype $581\text{k}$ tại $P=8$, \texttt{shm} cắt tổng USS từ $1\,322{,}1\,\text{MB}$ xuống còn $1\,073{,}2\,\text{MB}$ (tiết kiệm \textbf{$248{,}9\,\text{MB}$}, \textbf{$-18{,}8\%$}). Đáng lưu ý là nền USS tối thiểu của mỗi tiến trình Python kết hợp thư viện LLVM/Numba độc lập chiếm cố định khoảng $\approx 134\,\text{MB}$/tiến trình trên hệ điều hành này; với các bài toán hàng chục triệu mẫu nơi dữ liệu lớn gấp nhiều lần bộ nhớ nền của trình thông dịch, tỷ lệ tiết kiệm RAM của \texttt{shm} và \texttt{sharded} sẽ tiến sát giới hạn lý thuyết $1/P$.
-    \item \textbf{Mở rộng của \texttt{distributed\_quantile\_binning} (\texttt{Exp~6b}):} Nhờ chia đều $D$ cột qua \texttt{MPI.Alltoallv} và lượng tử hóa song song trên từng lát $N/P$, khâu tiền xử lý mở rộng gần tuyến tính mà vẫn tạo ra đúng một bảng \texttt{edges} khớp từng bit với tuần tự. Trên Synthetic $1\text{M}$ ($B=256$), thời gian lượng tử hóa giảm từ $2{,}270\,\text{s}$ (tuần tự trên Rank~0) xuống $1{,}168\,\text{s}$ ($P=2$, $1{,}94\times$), $0{,}594\,\text{s}$ ($P=4$, $3{,}82\times$) và còn \textbf{$0{,}335\,\text{s}$} ở $P=8$ --- đạt tăng tốc \textbf{$6{,}78\times$} với hiệu suất song song lên tới \textbf{$84{,}8\%$}. Trên tập Covertype nhỏ hơn, thời gian giảm từ $0{,}725\,\text{s}$ xuống $0{,}169\,\text{s}$ tại $P=8$ (\textbf{$4{,}29\times$}).
+    \item \textbf{Tiết kiệm RAM nhờ \texttt{MPI-3 Shared Memory} (\texttt{Exp~6a}):} Tại $P = 8$ trên Synthetic $1\text{M}$, phát tán truyền thống \texttt{MPI.Bcast} tiêu tốn $1\,324{,}7\,\text{MB}$ tổng USS ($165{,}6\,\text{MB}$/rank), còn \texttt{distribute\_\allowbreak model\_shm} giảm xuống còn $1\,077{,}7\,\text{MB}$ ($134{,}7\,\text{MB}$/rank), tiết kiệm \textbf{$247{,}0\,\text{MB}$ ($-18{,}6\%$)} nhờ toàn bộ $8$ tiến trình ánh xạ chung một vùng bộ nhớ vật lý của dữ liệu \texttt{uint8}. Tương tự trên Covertype $581\text{k}$ tại $P=8$, \texttt{shm} cắt tổng USS từ $1\,322{,}1\,\text{MB}$ xuống còn $1\,073{,}2\,\text{MB}$ (tiết kiệm \textbf{$248{,}9\,\text{MB}$}, \textbf{$-18{,}8\%$}). Đáng lưu ý là nền USS tối thiểu của mỗi tiến trình Python kết hợp thư viện LLVM/Numba độc lập chiếm cố định khoảng $\approx 134\,\text{MB}$/tiến trình trên hệ điều hành này; với các bài toán hàng chục triệu mẫu nơi dữ liệu lớn gấp nhiều lần bộ nhớ nền của trình thông dịch, tỷ lệ tiết kiệm RAM của \texttt{shm} và \texttt{sharded} sẽ tiến sát giới hạn lý thuyết $1/P$.
+    \item \textbf{Mở rộng của \texttt{distributed\_\allowbreak quantile\_\allowbreak binning} (\texttt{Exp~6b}):} Nhờ chia đều $D$ cột qua \texttt{MPI.Alltoallv} và lượng tử hóa song song trên từng lát $N/P$, khâu tiền xử lý mở rộng gần tuyến tính mà vẫn tạo ra đúng một bảng \texttt{edges} khớp từng bit với tuần tự. Trên Synthetic $1\text{M}$ ($B=256$), thời gian lượng tử hóa giảm từ $2{,}270\,\text{s}$ (tuần tự trên Rank~0) xuống $1{,}168\,\text{s}$ ($P=2$, $1{,}94\times$), $0{,}594\,\text{s}$ ($P=4$, $3{,}82\times$) và còn \textbf{$0{,}335\,\text{s}$} ở $P=8$ --- đạt tăng tốc \textbf{$6{,}78\times$} với hiệu suất song song lên tới \textbf{$84{,}8\%$}. Trên tập Covertype nhỏ hơn, thời gian giảm từ $0{,}725\,\text{s}$ xuống $0{,}169\,\text{s}$ tại $P=8$ (\textbf{$4{,}29\times$}).
 \end{itemize}

@@ -1,209 +1,136 @@
 \chapter{HIỆN THỰC HỆ THỐNG}
 \label{ch:hien_thuc}
 
-Chương này tóm tắt cách hiện thực thiết kế \textbf{2D-HistRF} thành mã nguồn Python khả chuyển bằng \texttt{mpi4py} và \texttt{Numba}, gồm: cấu trúc mô-đun và hạ tầng Open MPI, các hạt nhân \texttt{Numba} lõi, điều phối phân tán \texttt{MPI-3 RMA}/\texttt{Allreduce}, đóng gói CSR với suy luận \textit{Cache-Blocked} và quy trình kiểm chứng đúng đắn tự động.
+Chương này trình bày cách chuyển hóa kiến trúc \textbf{2D-HistRF} thành hệ thống phần mềm chạy thực tế bằng \texttt{mpi4py} và \texttt{Numba}. Thay vì liệt kê mã nguồn chi tiết, nội dung tập trung vào bốn khía cạnh kỹ thuật cốt lõi trong tính toán song song: (1) tổ chức mô-đun khả chuyển và môi trường thực thi; (2) bố cục bộ nhớ cùng luồng thực thi phân tán đầu--cuối; (3) các vấn đề kỹ thuật HPC gặp phải trong thực tế và giải pháp xử lý; và (4) quy chuẩn đo lường hiệu năng cùng ma trận kiểm thử tự động \texttt{pytest}.
 
-\section{Tổ chức mã nguồn khả chuyển và Môi trường thực thi}
+% =====================================================================
+\section{Kiến trúc mô-đun phần mềm và Môi trường triển khai}
+\label{sec:impl_modules}
+% =====================================================================
 
-Toàn bộ mã nguồn trong \texttt{src/} định vị tệp bằng \texttt{pathlib.Path(\_\_file\_\_).resolve()} để thiết lập \texttt{PROJECT\_ROOT}, \texttt{DEFAULT\_DATA\_DIR} và \texttt{RESULTS\_DIR}, hoàn toàn không gán cứng đường dẫn máy cục bộ. Hàm \texttt{\_find\_mpiexec()} tự ưu tiên tìm \texttt{mpiexec} nằm cùng thư mục với \texttt{sys.executable} của môi trường Python đang chạy, giúp chạy lại thuận lợi trên mọi hệ thống POSIX hoặc cụm HPC. Bảng~\ref{tab:code_modules} liệt kê vai trò các tệp trong \texttt{src/}.
+Hệ thống được tổ chức thành $6$ tệp Python độc lập trong thư mục \texttt{src/}, tách bạch rõ giữa đường ống dữ liệu, hạt nhân tính toán biên dịch JIT, bộ điều phối MPI và hạ tầng đo đạc/kiểm thử (Bảng~\ref{tab:code_modules}). Toàn bộ đường dẫn tệp đều được xác định động qua \texttt{pathlib.\allowbreak Path(\_\_file\_\_).\allowbreak resolve()} mà không gán cứng đường dẫn cục bộ; đồng thời bộ chạy thực nghiệm tự tìm đúng tệp \texttt{mpiexec} đi kèm trình thông dịch Python đang kích hoạt để bảo đảm khả năng tái lập trên mọi máy POSIX hoặc cụm HPC.
 
 \begin{table}[htbp]
     \centering
-    \caption{Cấu trúc các mô-đun mã nguồn khả chuyển trong thư mục \texttt{src/}.}
+    \caption{Cấu trúc các mô-đun phần mềm của hệ thống \textbf{2D-HistRF} trong thư mục \texttt{src/}.}
     \label{tab:code_modules}
     \small
-    \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X}
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.18}
+    \begin{tabularx}{\textwidth}{@{}l Y@{}}
         \toprule
-        \textbf{Tên tệp} & \textbf{Chức năng chính} \\
+        \textbf{Mô-đun} & \textbf{Vai trò chính trong hệ thống} \\
         \midrule
-        \texttt{data\_pipeline.py} & Sinh dữ liệu tổng hợp xác định theo lát cắt (\texttt{generate\_synthetic\_shard}), nạp UCI Covertype từ \texttt{.npz}/\texttt{.data.gz}, tính phân vị tuần tự và phân tán qua \texttt{MPI.Alltoallv} + \texttt{Allgatherv}, lượng tử hóa \texttt{uint8} theo bố cục Feature-Major và Row-Major. \\
-        \addlinespace[3pt]
-        \texttt{kernels\_numba.py} & Các hàm \texttt{@njit}: băm \texttt{\_splitmix64}, lấy mẫu \texttt{\_poisson1\_from\_u64}, \texttt{init\_bootstrap\_shard}, \texttt{\_train\_single\_tree\_opt}, hàm mặt trận cho \texttt{train\_forest\_data\_parallel}, nén \texttt{pack\_csr\_from\_batches}, suy luận \texttt{predict\_proba\_blocked\_seq}/\texttt{par} và nhân đối chứng \texttt{train\_forest\_naive\_numba}. \\
-        \addlinespace[3pt]
-        \texttt{rf\_engine.py} & Điều phối lưới 2D (\texttt{run\_engine}) thống nhất $5$ kiến trúc, cấp phát \texttt{MPI-3 SHM} (\texttt{distribute\_model\_shm}), điều phối \texttt{MPI-3 RMA}, làm nóng JIT, gộp rừng CSR và ghi nhận số đo bằng \texttt{psutil} + \texttt{MPI.Wtime}. \\
-        \addlinespace[3pt]
-        \texttt{test\_correctness.py} & Bộ $5$ ca kiểm thử tự động \texttt{pytest} xác minh khớp từng bit dữ liệu phân mảnh, phép trừ biểu đồ và mã băm MD5 qua cả $5$ kiến trúc. \\
-        \addlinespace[3pt]
-        \texttt{run\_benchmarks.py} & Chạy tự động $6$ nhóm thực nghiệm (Exp~1a, Exp~1b, Exp~2--6), ghim luồng môi trường, lặp số lẻ lấy trung vị/IQR và lưu kết quả vào \texttt{results/benchmark\_results.json}. \\
-        \addlinespace[3pt]
-        \texttt{plot\_figures.py} & Đọc \texttt{results/benchmark\_results.json} để tự động xuất $6$ biểu đồ đánh giá 300 DPI phục vụ Chương~4. \\
+        \texttt{data\_pipeline.py} & Nạp UCI Covertype, sinh dữ liệu tổng hợp xác định theo lát cắt, lượng tử hóa phân vị phân tán qua \texttt{MPI.Alltoallv} + \texttt{Allgatherv} và chuyển đổi bố cục bộ nhớ \texttt{uint8}. \\
+        \addlinespace[2pt]
+        \texttt{kernels\_numba.py} & Chứa toàn bộ hạt nhân \texttt{@njit}: lấy mẫu \textit{Weighted Poisson(1)}, xây biểu đồ theo \texttt{eff\_bins[f]}, phân hoạch Hoare đồng liên kết, mặt trận \texttt{Allreduce}, nén CSR và suy luận \textit{Cache-Blocked}. \\
+        \addlinespace[2pt]
+        \texttt{rf\_engine.py} & Bộ điều phối lưới 2D hợp nhất cả $5$ kiến trúc (\texttt{model\_static}, \texttt{model\_mw}, \texttt{model\_rma}, \texttt{data\_allreduce}, \texttt{hybrid\_2d}), quản lý \texttt{MPI-3 SHM}/\texttt{RMA} và ghi nhận chỉ số hiệu năng. \\
+        \addlinespace[2pt]
+        \texttt{test\_correctness.py} & Bộ $5$ ca kiểm thử tự động \texttt{pytest} xác minh khớp từng bit dữ liệu phân mảnh, phép trừ biểu đồ và mã băm MD5 xuyên suốt cả $5$ kiến trúc. \\
+        \addlinespace[2pt]
+        \texttt{run\_benchmarks.py} & Tự động chạy $6$ nhóm thực nghiệm (Exp~1a--6), thiết lập biến môi trường ghim luồng, lặp số lẻ lấy trung vị/IQR và xuất \texttt{results/benchmark\_results.json}. \\
+        \addlinespace[2pt]
+        \texttt{plot\_figures.py} & Đọc trực tiếp tệp kết quả JSON để sinh tự động $6$ biểu đồ phân tích 300~DPI phục vụ Chương~4. \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
-Môi trường thực thi được cô lập qua \texttt{conda-forge} trên macOS (Intel\textsuperscript{\textregistered} Core\texttrademark\ i9-9880H @ 2,30\,GHz, 8 nhân vật lý / 16 luồng logic, 32\,GB RAM) với \texttt{Python 3.11.18}, \texttt{Open MPI 5.0.11}, \texttt{mpi4py 4.1.2}, \texttt{Numba 0.68.1}, \texttt{NumPy 2.4.6}, \texttt{scikit-learn 1.9.1}, \texttt{psutil 7.2.2} và \texttt{pytest 9.2.0}. Trong quá trình thử nghiệm, \texttt{MPICH 5.0.2} với tầng \texttt{ch4:ofi}/\texttt{libfabric} trên macOS gặp nghẽn nặng ở các phép tập thể khi $P \ge 7$. Nhóm đã chuyển sang \textbf{Open MPI 5.0.11} kết hợp cờ \texttt{OMPI\_MCA\_mpi\_yield\_when\_idle=1} và cờ \texttt{oversubscribe}, loại bỏ hoàn toàn điểm nghẽn này tới $P = 16$.
+Môi trường triển khai được cô lập hoàn toàn qua \texttt{conda-forge} trên máy đa nhân Intel\textsuperscript{\textregistered} Core\texttrademark\ i9-9880H ($2{,}30$\,GHz, $8$ nhân vật lý / $16$ luồng logic, $32$\,GB RAM, macOS~26.7) với các phiên bản phần mềm cố định: \texttt{Python 3.11.18}, \texttt{Open MPI 5.0.11}, \texttt{mpi4py 4.1.2}, \texttt{Numba 0.68.1}, \texttt{NumPy 2.4.6}, \texttt{scikit-learn 1.9.1}, \texttt{psutil 7.2.2} và \texttt{pytest 9.2.0}.
 
-\section{Hiện thực lõi Numba và Điều phối MPI phân tán}
+% =====================================================================
+\section{Thiết kế bố cục bộ nhớ và Luồng thực thi đầu--cuối}
+\label{sec:impl_memory_flow}
+% =====================================================================
 
-\subsection{Hạt nhân Weighted Poisson(1) và Đồng phân hoạch \texttt{(idx, w\_arr, y\_perm)}}
+Trong lập trình song song trên Python, tốc độ thực tế không chỉ phụ thuộc vào độ phức tạp thuật toán mà còn chịu chi phối mạnh bởi \textbf{tính cục bộ bộ nhớ đệm (\textit{cache locality})} và \textbf{chi phí sao chép/tuần tự hóa dữ liệu qua MPI}. Bảng~\ref{tab:memory_layout} tổng hợp cách bố trí bộ nhớ cho các cấu trúc dữ liệu cốt lõi của hệ thống.
 
-Đoạn mã~\ref{lst:poisson_kernel} trích trực tiếp hai vòng lặp quan trọng nhất trong \texttt{src/kernels\_numba.py}: tính trọng số Poisson(1) theo định danh toàn cục \texttt{gid}, nén mẫu hoạt động vào bộ ba \texttt{(idx, w\_arr, y\_perm)}, xây histogram theo giới hạn \texttt{eff\_bins[f]} và phân hoạch Hoare đồng thời cả ba mảng tại chỗ.
+\begin{table}[htbp]
+    \centering
+    \caption{Đặc tả bố cục bộ nhớ và cơ chế truyền thông của các cấu trúc dữ liệu cốt lõi.}
+    \label{tab:memory_layout}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.18}
+    \begin{tabularx}{\textwidth}{@{}l l Y@{}}
+        \toprule
+        \textbf{Cấu trúc} & \textbf{Kiểu \& Kích thước} & \textbf{Mục đích tối ưu HPC} \\
+        \midrule
+        \texttt{X\_local\_T} (Huấn luyện) & \texttt{uint8}, $(D, N_{\text{loc}})$ & Bố cục \textit{Feature-Major}: mỗi đặc trưng nằm liên tiếp trên một hàng giúp quét histogram theo cột liên tục, giảm $4\times$ dung lượng so với \texttt{float32}. \\
+        \addlinespace[2pt]
+        \texttt{X\_test\_binned} (Kiểm thử) & \texttt{uint8}, $(N_{\text{te,loc}}, D)$ & Bố cục \textit{Row-Major}: khi duyệt một mẫu qua nhiều nút của cùng một cây, các đặc trưng của mẫu nằm gần nhau trong cache. \\
+        \addlinespace[2pt]
+        \texttt{(idx, w\_arr, y\_perm)} & \texttt{int32}, \texttt{uint8}, \texttt{uint8} & Đồng phân hoạch Hoare tại chỗ cho $\approx 63{,}2\%$ mẫu có $w > 0$; đọc \texttt{w\_arr}, \texttt{y\_perm} tuần tự hoàn toàn theo dòng cache. \\
+        \addlinespace[2pt]
+        Rừng nén \texttt{CSR} ($6$ mảng) & $13 + 4K$\,B/nút & Loại bỏ toàn bộ nút rỗng chưa cấp phát (nhỏ hơn $17{,}54\times$ so với mảng tĩnh), giữ từng cây nằm gọn trong cache L1/L2 khi suy luận khối $512$ mẫu. \\
+        \addlinespace[2pt]
+        \texttt{local\_buf} (\texttt{Allreduce}) & \texttt{int32}, phẳng 1 chiều & Đóng gói khít theo \texttt{eff\_bins[f]} (bỏ cột hằng số, nén cột nhị phân về $2$ ngăn), truyền trực tiếp qua \textit{Buffer Protocol} không qua \texttt{pickle}. \\
+        \addlinespace[2pt]
+        Cửa sổ \texttt{MPI-3 RMA / SHM} & $8$\,B / $D \cdot N$\,B & Cửa sổ RMA $8$\,byte phục vụ bộ đếm nguyên tử \texttt{Fetch\_and\_op}; cửa sổ SHM cho phép $P$ tiến trình cùng nút ánh xạ chung một vùng RAM vật lý. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
 
-\begin{lstlisting}[caption={Khởi tạo \textit{Weighted Poisson(1)} và vòng lặp xây histogram/đồng phân hoạch trong \texttt{src/kernels\_numba.py}.}, label={lst:poisson_kernel}]
-# --- init_bootstrap_shard: tinh trong so Poisson(1) theo gid ---
-for i in range(n_local):
-    gid = np.uint64(global_row_offset + i)
-    h = _splitmix64(tree_seed ^ _splitmix64(gid + np.uint64(0x517CC1B727220A95)))
-    w = _poisson1_from_u64(h)
-    w_tmp[i] = w
-    if w > 0:
-        n_active += 1
-# ... nen cac mau w > 0 vao idx, w_arr, y_perm va cong root_counts[lbl] += w ...
-# --- _train_single_tree_opt: dem theo eff_bins[f] va Hoare co-partition ---
-for k in range(eff_m):
-    f = cand_feats[k]
-    eb = eff_bins[f]
-    if eb <= 1:
-        continue
-    for b in range(eb):
-        for c in range(n_classes):
-            hist[b, c] = 0
-    x_row = X_binned_T[f]
-    for i in range(start, end):
-        hist[x_row[idx[i]], y_perm[i]] += np.int32(w_arr[i])
-# ... chon (best_feat, best_bin) theo float64 + 1e-12 ...
-x_best = X_binned_T[best_feat]
-lo = start
-hi = end - 1
-while lo <= hi:
-    if x_best[idx[lo]] <= best_bin:
-        lo += 1
-    else:
-        ti = idx[lo]; idx[lo] = idx[hi]; idx[hi] = ti
-        tw = w_arr[lo]; w_arr[lo] = w_arr[hi]; w_arr[hi] = tw
-        ty = y_perm[lo]; y_perm[lo] = y_perm[hi]; y_perm[hi] = ty
-        hi -= 1
-\end{lstlisting}
-
-\subsection{Điều phối không khóa một phía \texttt{MPI-3 RMA} (\texttt{model\_rma})}
-
-Trong \texttt{src/rf\_engine.py}, Rank~0 cấp phát một cửa sổ bộ nhớ đúng $8\,\text{byte}$ qua \texttt{MPI.Win.Allocate} làm bộ đếm tác vụ toàn cục. Cả $P$ tiến trình (kể cả Rank~0) thực hiện \texttt{Fetch\_and\_op} cộng thêm \texttt{chunk\_size} để tự lấy lô cây tiếp theo mà không cần tiến trình Master riêng, rồi hợp nhất kết quả qua \texttt{merge\_csr\_forests} (Đoạn mã~\ref{lst:rma_atomic}).
-
-\begin{lstlisting}[caption={Bộ đếm nguyên tử một phía \texttt{MPI-3 RMA} trong \texttt{src/rf\_engine.py}.}, label={lst:rma_atomic}]
-if args.arch == "model_rma" and size > 1:
-    win_cnt = MPI.Win.Allocate(8 if rank == 0 else 0, disp_unit=8, comm=comm)
-    if rank == 0:
-        np.frombuffer(win_cnt.tomemory(), dtype=np.int64)[0] = 0
-    comm.Barrier()
-    inc_arr = np.array([args.chunk_size], dtype=np.int64)
-    res_arr = np.array([0], dtype=np.int64)
-    csr_chunks, local_tree_count = [], 0
-    while True:
-        win_cnt.Lock(0, MPI.LOCK_SHARED)
-        win_cnt.Fetch_and_op(inc_arr, res_arr, target_rank=0, target_disp=0, op=MPI.SUM)
-        win_cnt.Flush(0)
-        win_cnt.Unlock(0)
-        tid_s = int(res_arr[0])
-        if tid_s >= args.n_trees:
-            break
-        tid_e = min(tid_s + args.chunk_size, args.n_trees)
-        c_csr = train_forest_opt(
-            X_local_T, y_local, eff_bins, all_seeds[tid_s:tid_e],
-            all_depths[tid_s:tid_e], args.min_samples_split,
-            args.min_samples_leaf, m_try, n_classes,
-            numba_threads=actual_threads, parallel_trees=(actual_threads > 1),
-        )
-        csr_chunks.append(c_csr)
-        local_tree_count += (tid_e - tid_s)
-    t_rank_train = MPI.Wtime() - t_train_start
-    comm.Barrier()
-    t_train_wall = MPI.Wtime() - t_train_start
-    win_cnt.Free()
-    csr_forest = merge_csr_forests(csr_chunks, n_classes)
-\end{lstlisting}
-
-\subsection{Vòng lặp mặt trận \textit{Batched Level-Wise} \texttt{MPI.Allreduce}}
-
-Ở chế độ \texttt{data\_allreduce} và \texttt{hybrid\_2d}, hàm \texttt{train\_forest\_data\_parallel} lọc nút dừng bằng \texttt{\_filter\_frontier\_nodes}, chia mặt trận theo từng lát tối đa \texttt{max\_frontier = 256} nút, tích lũy phẳng bằng \texttt{prange}, gom đồng bộ qua một phép \texttt{data\_comm.Allreduce} rồi phân hoạch cục bộ (Đoạn mã~\ref{lst:allreduce_frontier}).
-
-\begin{lstlisting}[caption={Điều phối mặt trận gom lô và đồng bộ \texttt{MPI.Allreduce} trong \texttt{src/kernels\_numba.py}.}, label={lst:allreduce_frontier}]
-act_tree, act_node, act_cid, act_start, act_end, act_pcounts = _filter_frontier_nodes(
-    cur_tree, cur_node, cur_cid, cur_start, cur_end, cur_pcounts,
-    b_depths, depth, min_samples_split, n_classes,
-    f_mat, th_mat, l_mat, r_mat, p_mat,
-)
-# ... duyet tung lat sub-frontier <= max_frontier (256 nut) ...
-cand_feats, hist_offsets, total_ints = prepare_frontier_candidates(
-    b_seeds, sub_tree, sub_cid, eff_bins, n_features, m_try, n_classes
-)
-if total_ints > 0:
-    local_buf = build_frontier_histograms_par(
-        X_local_T, eff_bins, tree_idx_flat, tree_w_flat, tree_y_flat,
-        tree_sample_offsets, sub_tree, sub_start, sub_end,
-        cand_feats, hist_offsets, n_classes, total_ints,
-    )
-    global_buf = np.empty(total_ints, dtype=np.int32)
-    t_ar0 = MPI.Wtime()
-    data_comm.Allreduce(local_buf, global_buf, op=MPI.SUM)
-    t_allreduce += MPI.Wtime() - t_ar0
-    best_feat_arr, best_bin_arr, best_left_arr = eval_frontier_splits_par(
-        global_buf, eff_bins, cand_feats, hist_offsets,
-        sub_pcounts, n_classes, min_samples_leaf,
-    )
-    mid_arr = partition_frontier_shards_par(
-        X_local_T, tree_idx_flat, tree_w_flat, tree_y_flat,
-        tree_sample_offsets, sub_tree, sub_start, sub_end,
-        best_feat_arr, best_bin_arr,
-    )
-nxt_pos = _advance_frontier_round(
-    sub_tree, sub_node, sub_cid, sub_start, sub_end, sub_pcounts,
-    best_feat_arr, best_bin_arr, best_left_arr, mid_arr, n_classes,
-    f_mat, th_mat, l_mat, r_mat, p_mat, next_nid,
-    nxt_tree, nxt_node, nxt_cid, nxt_start, nxt_end, nxt_pcounts, nxt_pos,
-)
-\end{lstlisting}
-
-\section{Nén CSR, Suy luận Cache-Blocked và Kiểm chứng tin cậy}
-
-Hàm \texttt{pack\_csr\_from\_batches} loại bỏ hoàn toàn các nút rỗng chưa cấp phát của từng cây, gom các cây vào 6 mảng CSR phẳng liên tiếp. Khi suy luận, \texttt{predict\_proba\_blocked\_par} chia mẫu kiểm thử thành các khối \texttt{block\_size = 512} và duyệt theo trật tự \textit{Khối mẫu $\to$ Cây $\to$ Mẫu} nhằm giữ trọn mảng nút của cây $t$ nóng trong cache L1/L2 (Đoạn mã~\ref{lst:csr_blocked_inf}). Sau đó kết quả xác suất được giảm về Rank~0 và lấy \texttt{np.argmax(np.round(..., 11), axis=1)}.
-
-\begin{lstlisting}[caption={Nén mảng CSR và suy luận \textit{Cache-Blocked} khối $512$ mẫu trong \texttt{src/kernels\_numba.py}.}, label={lst:csr_blocked_inf}]
-# --- pack_csr_from_batches: nen SoA sang mang CSR lien tiep ---
-t_cursor = 0
-n_cursor = 0
-tree_offsets[0] = 0
-for f_arr, th_arr, l_arr, r_arr, p_arr, nn_arr in batches:
-    for i in range(nn_arr.shape[0]):
-        nn = int(nn_arr[i])
-        csr_feat[n_cursor : n_cursor + nn] = f_arr[i, :nn]
-        csr_thresh[n_cursor : n_cursor + nn] = th_arr[i, :nn]
-        csr_left[n_cursor : n_cursor + nn] = l_arr[i, :nn]
-        csr_right[n_cursor : n_cursor + nn] = r_arr[i, :nn]
-        csr_probs[n_cursor : n_cursor + nn] = p_arr[i, :nn]
-        n_cursor += nn
-        t_cursor += 1
-        tree_offsets[t_cursor] = n_cursor
-# --- predict_proba_blocked_par: song song theo khoi 512 mau ---
-n_blocks = (n_test + block_size - 1) // block_size
-for blk in prange(n_blocks):
-    i0 = blk * block_size
-    i1 = i0 + block_size
-    if i1 > n_test:
-        i1 = n_test
-    for t in range(n_trees):
-        base = tree_offsets[t]
-        for i in range(i0, i1):
-            node = 0
-            while True:
-                idx_g = base + node
-                f = csr_feat[idx_g]
-                if f == -1:
-                    break
-                if X_test_binned[i, f] <= csr_thresh[idx_g]:
-                    node = csr_left[idx_g]
-                else:
-                    node = csr_right[idx_g]
-            leaf_g = base + node
-            for c in range(n_classes):
-                proba_sum[i, c] += float(csr_probs[leaf_g, c])
-\end{lstlisting}
-
-\subsection{Bốn quy chuẩn đo lường và kiểm thử tự động}
-
-Để số liệu thực nghiệm ở Chương~4 hoàn toàn trung thực và không có nhiễu hệ thống, mã nguồn áp dụng bốn bước kiểm soát:
-\begin{enumerate}[label=\textbf{\arabic*.}]
-    \item \textbf{Làm nóng JIT trước khi bấm giờ:} Gọi \texttt{warmup\_numba\_kernels} trên tập giả $128 \times 6$ trước mọi phép đo để tách biệt thời gian biên dịch LLVM.
-    \item \textbf{Ghim luồng chặt chẽ:} Ép \texttt{OMP\_NUM\_THREADS=1}, \texttt{MKL\_NUM\_THREADS=1}, \texttt{OPENBLAS\_\allowbreak NUM\_THREADS=1} và gán \texttt{NUMBA\_NUM\_THREADS} đúng bằng $T$, đồng thời bật \texttt{OMPI\_MCA\_\allowbreak mpi\_yield\_when\_idle=1} tránh chờ bận khi $P \cdot T$ lớn.
-    \item \textbf{Lặp số lẻ lấy trung vị:} Mọi điểm đo đều chạy $3$ hoặc $5$ lần lặp độc lập, lấy trung vị (\texttt{np.median}) kèm độ lệch chuẩn và khoảng tứ phân vị IQR.
-    \item \textbf{Bộ $5$ bài kiểm thử \texttt{pytest} (\texttt{src/test\_correctness.py}):} Xác nhận: (i) ghép các phân mảnh dữ liệu tổng hợp khớp bit với bản đơn; (ii) phép trừ biểu đồ \texttt{bytree} khớp chính xác $6$ mảng CSR; (iii) kiểm tra biên \texttt{n\_bins} $\in [2, 256]$; (iv) chạy \texttt{mpiexec} trên $9$ cấu hình của cả $5$ kiến trúc cho cùng mã MD5 dự đoán và chứng minh Rank~0 hoạt động ở \texttt{model\_rma} nhưng nghỉ ở \texttt{model\_mw}; và (v) khớp MD5 tuyệt đối trên tập thực UCI Covertype với độ sâu cây lệch (\texttt{heterogeneous}).
+Mọi lần chạy của \texttt{rf\_engine.py} đều đi qua một \textbf{luồng thực thi phân tán gồm $5$ giai đoạn chuẩn hóa}:
+\begin{enumerate}[label=\textbf{Giai đoạn \arabic*:}, leftmargin=2.8cm]
+    \item \textbf{Khởi tạo lưới 2D và phân phối dữ liệu:} Tách \texttt{MPI.COMM\_WORLD} thành hai bộ giao tiếp trực giao \texttt{data\_comm} và \texttt{ens\_comm}. Tùy chế độ, hệ thống nạp dữ liệu qua \texttt{MPI.Bcast}, ánh xạ dùng chung \texttt{MPI-3 SHM} hoặc phân mảnh ngang theo cột \texttt{data\_id}.
+    \item \textbf{Lượng tử hóa phân vị phân tán:} Trong mỗi \texttt{data\_comm}, các rank trích phác thảo $32\,768$ mẫu, chuyển vị cột qua \texttt{MPI.Alltoallv}, tính ngưỡng phân vị song song, đồng bộ bảng \texttt{edges} và \texttt{eff\_bins} qua \texttt{MPI.Allgatherv} rồi lượng tử hóa song song đa luồng \texttt{Numba}.
+    \item \textbf{Làm ấm JIT và đồng bộ rào chắn:} Mọi tiến trình gọi hàm biên dịch trước trên tập giả lập $128 \times 6$ để hoàn tất biên dịch LLVM, sau đó gọi \texttt{comm.Barrier()} trước khi bắt đầu bấm đồng hồ \texttt{MPI.Wtime()}.
+    \item \textbf{Huấn luyện song song và đóng gói CSR:} Nhánh \texttt{model\_*} huấn luyện độc lập từng cây (lập lịch tĩnh, Master--Worker hoặc không khóa \texttt{MPI-3 RMA}); nhánh \texttt{data\_allreduce}/\texttt{hybrid\_2d} gom lô $B_{\text{tree}} = 16$ cây, lọc nút dừng cục bộ và đồng bộ biểu đồ theo từng tầng bằng \texttt{data\_comm.Allreduce}. Kết thúc mỗi lô, rừng cây được nén ngay sang $6$ mảng CSR liên tiếp.
+    \item \textbf{Suy luận khối cache và tổng hợp 2 chiều:} Mỗi rank suy luận cục bộ theo khối $512$ mẫu (\textit{Tree-Outer}), cộng dồn xác suất \texttt{float64} dọc cột \texttt{ens\_comm.Reduce(SUM)} về hàng $e=0$, làm tròn $11$ chữ số thập phân trước \texttt{argmax} rồi thu nhãn dự đoán \texttt{uint8} về Rank~0 bằng \texttt{data\_comm.Gatherv}.
 \end{enumerate}
+
+% =====================================================================
+\section{Các vấn đề kỹ thuật HPC thực tế và Giải pháp khắc phục}
+\label{sec:impl_hpc_pitfalls}
+% =====================================================================
+
+Trong quá trình triển khai và tinh chỉnh hiệu năng trên máy đa nhân, nhóm đã gặp và xử lý bốn vấn đề đặc trưng của lập trình song song kết hợp MPI và đa luồng:
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Sự cố nghẽn phép toán tập thể của \texttt{MPICH 5.0.2} trên macOS:} Ở giai đoạn thử nghiệm đầu tiên với \texttt{MPICH 5.0.2} (dùng tầng truyền vận \texttt{ch4:ofi}/\texttt{libfabric}), các phép toán tập thể như \texttt{Allreduce} và \texttt{Barrier} bị chậm đột biến hoặc treo chờ khi tăng số tiến trình lên $P \ge 7$. Nhóm đã chuyển toàn bộ môi trường sang \textbf{Open MPI 5.0.11} kết hợp hai cờ cấu hình \texttt{OMPI\_MCA\_\allowbreak mpi\_yield\_\allowbreak when\_idle=1} (nhường CPU khi rỗi thay vì quay vòng \textit{busy-wait}) và \texttt{--oversubscribe} cho các mốc $P > 8$. Giải pháp này loại bỏ hoàn toàn tình trạng nghẽn, cho phép mở rộng ổn định tới $P = 16$ tiến trình.
+
+    \item \textbf{Xung đột đa luồng ẩn giữa thư viện BLAS, OpenMP và \texttt{Numba}:} Khi chạy đồng thời $P$ tiến trình MPI, các thư viện nền như NumPy/OpenBLAS có thể tự động mở thêm nhiều luồng nội bộ, gây tranh chấp CPU với $T$ luồng \texttt{Numba} và làm sụt hiệu năng nghiêm trọng. Hệ thống khắc phục bằng cách ép cứng các biến môi trường \texttt{OMP\_NUM\_\allowbreak THREADS=1}, \texttt{MKL\_NUM\_\allowbreak THREADS=1}, \texttt{OPENBLAS\_\allowbreak NUM\_THREADS=1} trước khi khởi chạy tiến trình con, đồng thời gán chính xác \texttt{NUMBA\_NUM\_\allowbreak THREADS=$T$} để tổng số luồng thực thi luôn kiểm soát đúng bằng $W = P \cdot T$.
+
+    \item \textbf{Tách nhiễu biên dịch JIT khỏi phép đo thời gian thực:} Trình biên dịch \texttt{Numba} tốn từ $1$--$3$\,giây cho lần gọi đầu tiên của mỗi hàm \texttt{@njit} để sinh mã máy LLVM. Nếu không tách riêng, thời gian biên dịch này sẽ làm sai lệch hoàn toàn đường cong Strong Scaling (trở thành phần tuần tự giả theo định luật Amdahl). Việc bổ sung bước làm ấm trên tập giả lập trước rào chắn \texttt{comm.Barrier()} đảm bảo đồng hồ \texttt{MPI.Wtime()} chỉ đo đúng thời gian tính toán và truyền thông thuần túy.
+
+    \item \textbf{Kiểm soát sai số dấu phẩy động để giữ tính tất định xuyên mô hình:} Khi cộng dồn điểm Gini hoặc xác suất lớp theo thứ tự khác nhau (giữa duyệt DFS ở \texttt{model\_*} và duyệt BFS ở \texttt{data\_allreduce}/\texttt{hybrid\_2d}), sai số làm tròn bậc $10^{-16}$ của số thực IEEE-754 có thể làm hai kiến trúc chọn hai điểm cắt khác nhau tại các nút có điểm ngang nhau. Hệ thống giải quyết triệt để bằng ba biện pháp đồng bộ: (i) đếm histogram hoàn toàn bằng số nguyên \texttt{int32} chính xác; (ii) dùng ngưỡng chênh lệch tối thiểu $10^{-12}$ khi cập nhật điểm cắt tốt nhất trên \texttt{float64}; và (iii) làm tròn xác suất tới $11$ chữ số thập phân trước khi lấy \texttt{argmax}. Nhờ đó, cả $5$ kiến trúc luôn tạo ra cùng một rừng cây và mã băm dự đoán MD5 giống hệt nhau.
+\end{enumerate}
+
+% =====================================================================
+\section{Quy chuẩn đo lường hiệu năng và Ma trận kiểm thử tự động}
+\label{sec:impl_verification}
+% =====================================================================
+
+Để mọi kết quả ở Chương~4 có độ tin cậy cao và có thể tái lập, bộ chạy thực nghiệm \texttt{run\_benchmarks.py} tuân thủ ba quy chuẩn đo đạc:
+\begin{itemize}
+    \item \textbf{Lặp số lẻ và thống kê kháng nhiễu:} Mỗi cấu hình đo được chạy lặp độc lập $3$ hoặc $5$ lần; báo cáo ghi nhận giá trị \textbf{trung vị (\textit{median})} thay vì trung bình để tránh nhiễu đột biến từ hệ điều hành, kèm độ lệch chuẩn và khoảng tứ phân vị (IQR).
+    \item \textbf{Đo tách bạch các thành phần chi phí:} Ghi nhận riêng thời gian lượng tử hóa, thời gian huấn luyện của từng rank (để tính chính xác hệ số mất cân bằng tải $\mathrm{LIF} = T_{\max}/\bar{T}$), thời gian chờ trong \texttt{MPI.Allreduce} và thời gian suy luận.
+    \item \textbf{Đo bộ nhớ thực tế bằng USS:} Thay vì chỉ đo RSS (dễ tính trùng các vùng bộ nhớ chia sẻ), hệ thống dùng \texttt{psutil} đo chỉ số \textbf{USS (\textit{Unique Set Size})} của từng tiến trình rồi cộng tổng toàn cục để đánh giá chính xác lượng RAM tiết kiệm được của \texttt{MPI-3 SHM} và phân mảnh ngang.
+\end{itemize}
+
+Trước khi tiến hành benchmark quy mô lớn, toàn bộ hệ thống được xác minh tự động bằng bộ $5$ ca kiểm thử \texttt{pytest} trong \texttt{src/test\_correctness.py} (Bảng~\ref{tab:pytest_matrix}). Toàn bộ $5/5$ ca kiểm thử đều vượt qua thành công trong $81{,}70$\,giây trên môi trường thực nghiệm.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Ma trận 5 ca kiểm thử đúng đắn tự động (\texttt{pytest})]{Ma trận $5$ ca kiểm thử đúng đắn tự động trong \texttt{src/test\_correctness.py}.}
+    \label{tab:pytest_matrix}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.18}
+    \begin{tabularx}{\textwidth}{@{}l Y Y@{}}
+        \toprule
+        \textbf{Ca kiểm thử (\texttt{pytest})} & \textbf{Kịch bản kiểm tra} & \textbf{Tiêu chí xác nhận đạt} \\
+        \midrule
+        \texttt{test\_sharded\_\allowbreak synthetic\_data\_exact} & Chia dữ liệu tổng hợp thành $4$ lát cắt độc lập so với sinh tập đầy đủ $1$ khối. & Ghép $4$ lát cắt khớp tuyệt đối từng bit (\texttt{array\_equal}) với tập gốc. \\
+        \addlinespace[2pt]
+        \texttt{test\_histogram\_\allowbreak subtraction\_exactness} & So sánh huấn luyện \texttt{bytree} có và không bật phép trừ biểu đồ. & Toàn bộ $6$ mảng CSR của rừng và nhãn dự đoán trùng khớp $100\%$. \\
+        \addlinespace[2pt]
+        \texttt{test\_nbins\_validation} & Kiểm tra biên tham số số ngăn $B$ hợp lệ và ngoài khoảng $[2, 256]$. & Từ chối đúng giá trị ngoại lệ, chấp nhận chính xác $B \in [2, 256]$. \\
+        \addlinespace[2pt]
+        \texttt{test\_universal\_bit\_\allowbreak exact\_md5\_across\_all\_\allowbreak architectures} & Chạy \texttt{mpiexec} trên $9$ cấu hình thuộc cả $5$ kiến trúc (\texttt{static}, \texttt{mw}, \texttt{rma}, \texttt{data}, \texttt{hybrid\_2d}) và đa luồng. & Cả $9$ cấu hình cho cùng mã băm MD5 dự đoán; xác nhận Rank~0 làm việc ở \texttt{model\_rma} và nghỉ ở \texttt{model\_mw}. \\
+        \addlinespace[2pt]
+        \texttt{test\_covertype\_and\_\allowbreak heterogeneous\_depths\_\allowbreak parity} & Chạy trên dữ liệu thực UCI Covertype với phân bố độ sâu cây lệch (\texttt{heterogeneous}). & Khớp tuyệt đối mã MD5 giữa \texttt{model\_static}, \texttt{model\_rma}, \texttt{model\_mw} và \texttt{hybrid\_2d}. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}

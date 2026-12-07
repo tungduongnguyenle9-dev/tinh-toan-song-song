@@ -1,4 +1,4 @@
-\chapter{THIẾT KẾ KIẾN TRÚC 2D-HistRF (\texttt{mpi4py} VÀ \texttt{Numba})}
+\chapter{THIẾT KẾ KIẾN TRÚC 2D-HistRF (\texorpdfstring{\texttt{mpi4py}}{mpi4py} VÀ \texorpdfstring{\texttt{Numba}}{Numba})}
 \label{chap:kien_truc_de_xuat}
 
 Chương này trình bày thiết kế hệ thống \textbf{2D-HistRF} (\textit{Two-Dimensional Histogram Random Forest}) trên \texttt{mpi4py}~\cite{dalcin2011mpi4py} và \texttt{Numba}~\cite{lam2015numba}. Mục tiêu của kiến trúc là gộp cả ba mô thức song song (\textit{Model-Parallel}, \textit{Data-Parallel}, \textit{2D-Hybrid}) vào cùng một khung thực thi thống nhất, đồng thời đảm bảo độ chính xác từng bit (\textit{bit-exact parity}) giữa mọi cấu hình tiến trình và luồng.
@@ -9,12 +9,14 @@ Chương này trình bày thiết kế hệ thống \textbf{2D-HistRF} (\textit{
 
 Như đã phân tích ở Chương~1, \textit{Model-Parallel} gần như không giao tiếp lúc huấn luyện nhưng tốn RAM $O(ND)$, còn \textit{Data-Parallel} chia nhỏ RAM xuống $O(ND/P)$ nhưng chịu tải \texttt{Allreduce} qua tất cả $P$ rank. Để kết hợp ưu điểm của cả hai, \textbf{2D-HistRF} sắp xếp $P$ tiến trình MPI thành một lưới chữ nhật $P = P_{\text{ens}} \times P_{\text{data}}$ kết hợp $T$ luồng \texttt{Numba} trong từng rank ($W = P \cdot T$ luồng tính toán tổng).
 
-\subsection{Tách bộ giao tiếp bằng \texttt{comm.Split}}
+\subsection{Tách bộ giao tiếp bằng \texorpdfstring{\texttt{comm.Split}}{comm.Split}}
 
 Mỗi tiến trình có chỉ số $\texttt{rank} \in \{0, \dots, P-1\}$ được ánh xạ theo hàng sang tọa độ $(e, d) = (\texttt{ens\_id}, \texttt{data\_id})$:
 \begin{equation}
-\texttt{ens\_id} = \left\lfloor \frac{\texttt{rank}}{P_{\text{data}}} \right\rfloor \in \{0, \dots, P_{\text{ens}}-1\}, \qquad
-\texttt{data\_id} = \texttt{rank} \bmod P_{\text{data}} \in \{0, \dots, P_{\text{data}}-1\}.
+\begin{aligned}
+\texttt{ens\_id} &= \left\lfloor \frac{\texttt{rank}}{P_{\text{data}}} \right\rfloor \in \{0, \dots, P_{\text{ens}}-1\}, \\
+\texttt{data\_id} &= \texttt{rank} \bmod P_{\text{data}} \in \{0, \dots, P_{\text{data}}-1\}.
+\end{aligned}
 \end{equation}
 Từ \texttt{MPI.COMM\_WORLD}, hàm điều phối gọi \texttt{comm.Split} tạo hai bộ giao tiếp trực giao:
 \begin{itemize}
@@ -51,7 +53,7 @@ Chỉ bằng cặp tham số $(P_{\text{ens}}, P_{\text{data}})$, hệ thống v
 
 \subsection{Luồng dữ liệu phân tán và tổng hợp dự đoán hai chiều}
 
-Với dữ liệu tổng hợp (\texttt{synthetic}), hàm \texttt{generate\_synthetic\_shard} chia dữ liệu thành các khối $10\,000$ mẫu dùng hạt giống riêng \texttt{SeedSequence([seed, blk\_id])}, giúp từng rank tự sinh đúng lát cắt của mình mà không cần gửi dữ liệu qua mạng. Với dữ liệu thực UCI Covertype (\texttt{covtype}), hàm \texttt{\_scatter\_covertype\_\allowbreak to\_grid} cho Rank~0 đọc tệp nén, rải ngang dọc hàng $\texttt{ens\_id} = 0$ bằng \texttt{data\_comm.Scatterv}, giải phóng ngay bản sao gốc rồi phát tán theo cột qua \texttt{ens\_comm.Bcast}.
+Với dữ liệu tổng hợp (\texttt{synthetic}), hàm \texttt{generate\_\allowbreak synthetic\_\allowbreak shard} chia dữ liệu thành các khối $10\,000$ mẫu dùng hạt giống riêng \texttt{SeedSequence([seed, blk\_id])}, giúp từng rank tự sinh đúng lát cắt của mình mà không cần gửi dữ liệu qua mạng. Với dữ liệu thực UCI Covertype (\texttt{covtype}), hàm \texttt{\_scatter\_\allowbreak covertype\_\allowbreak to\_grid} cho Rank~0 đọc tệp nén, rải ngang dọc hàng $\texttt{ens\_id} = 0$ bằng \texttt{data\_comm.\allowbreak Scatterv}, giải phóng ngay bản sao gốc rồi phát tán theo cột qua \texttt{ens\_comm.\allowbreak Bcast}.
 
 Khi suy luận trên lát kiểm thử cục bộ ($\approx N_{\text{test}}/P_{\text{data}}$ hàng), hệ thống gộp kết quả qua hai bước trực giao:
 \begin{enumerate}
@@ -210,7 +212,7 @@ Trước khi bấm giờ, mọi tiến trình đều gọi \texttt{warmup\_numba
     };
 \end{tikzpicture}%
 }
-\caption{Kiến trúc lưới tiến trình hai chiều $P_{\text{ens}} \times P_{\text{data}}$ của \textbf{2D-HistRF}: phân mảnh dữ liệu theo cột \texttt{ens\_comm}, huấn luyện đồng bộ histogram theo hàng \texttt{data\_comm}, tổng hợp xác suất \texttt{ens\_comm.Reduce(MPI.SUM)} và thu thập kết quả \texttt{data\_comm.Gatherv} về \texttt{Rank 0}.}
+\caption[Kiến trúc lưới tiến trình hai chiều $P_{\text{ens}} \times P_{\text{data}}$ của 2D-HistRF]{Kiến trúc lưới tiến trình hai chiều $P_{\text{ens}} \times P_{\text{data}}$ của \textbf{2D-HistRF}: phân mảnh dữ liệu theo cột \texttt{ens\_comm}, huấn luyện đồng bộ histogram theo hàng \texttt{data\_comm}, tổng hợp xác suất \texttt{ens\_comm.Reduce(MPI.SUM)} và thu thập kết quả \texttt{data\_comm.Gatherv} về \texttt{Rank 0}.}
 \label{fig:arch_2d_histrf}
 \end{figure}
 
@@ -218,13 +220,13 @@ Trước khi bấm giờ, mọi tiến trình đều gọi \texttt{warmup\_numba
 \section{Tiền xử lý lượng tử hóa phân vị phân tán}
 \label{sec:quantile_binning}
 
-Mô-đun \texttt{src/data\_pipeline.py} nén dữ liệu số thực \texttt{float32} (4 byte) thành số nguyên \texttt{uint8} (1 byte, hỗ trợ $B \in [2, 256]$). Nếu mỗi tiến trình tự ước lượng phân vị trên lát cắt cục bộ của mình, ranh giới ngăn (\texttt{edges}) giữa các rank sẽ khác nhau và làm sai lệch mô hình so với bản tuần tự. Hàm \texttt{distributed\_quantile\_binning} khắc phục điều này qua 4 bước bên trong \texttt{data\_comm}:
+Mô-đun \texttt{src/data\_pipeline.py} nén dữ liệu số thực \texttt{float32} (4 byte) thành số nguyên \texttt{uint8} (1 byte, hỗ trợ $B \in [2, 256]$). Nếu mỗi tiến trình tự ước lượng phân vị trên lát cắt cục bộ của mình, ranh giới ngăn (\texttt{edges}) giữa các rank sẽ khác nhau và làm sai lệch mô hình so với bản tuần tự. Hàm \texttt{distributed\_\allowbreak quantile\_\allowbreak binning} khắc phục điều này qua 4 bước bên trong \texttt{data\_comm}:
 
 \begin{enumerate}
-    \item \textbf{Rút trích phác thảo chung ($S_{\text{sk}} = 32\,768$):} Mọi rank sinh cùng một tập chỉ số phác thảo đã sắp xếp tăng dần bằng \texttt{np.random.default\_rng(seed).choice(..., replace=False)}, rồi dùng tìm kiếm nhị phân chọn đúng các hàng nằm trong đoạn $[\texttt{row\_start}, \texttt{row\_end})$ cục bộ.
-    \item \textbf{Chuyển vị cột qua \texttt{MPI.Alltoallv} và tính phân vị song song:} Tập $D$ đặc trưng được chia đều cho $P_{\text{data}}$ tiến trình ($\approx D/P_{\text{data}}$ cột/rank). Vì ma trận phác thảo được chuyển vị sang $(D, n_{\text{loc}})$ liên tiếp trong bộ nhớ, một lời gọi \texttt{comm.Alltoallv(..., MPI.FLOAT)} đưa trọn từng nhóm cột về các rank phụ trách. Mỗi rank tính phân vị \texttt{np.unique(np.quantile(...).astype(np.float32))}, điền vào bảng \texttt{edges\_sub} (đệm phần thừa bằng $+\infty$) và ghi nhận số ngăn thực tế $\texttt{eff\_bins}[f] = m + 1$. Trên các cột nhị phân như dữ liệu đất của Covertype, \texttt{eff\_bins[f]} tự động rút gọn còn $2$.
+    \item \textbf{Rút trích phác thảo chung ($S_{\text{sk}} = 32\,768$):} Mọi rank sinh cùng một tập chỉ số phác thảo đã sắp xếp tăng dần bằng \texttt{np.random.\allowbreak default\_rng(seed).\allowbreak choice(..., replace=False)}, rồi dùng tìm kiếm nhị phân chọn đúng các hàng nằm trong đoạn $[\texttt{row\_start}, \texttt{row\_end})$ cục bộ.
+    \item \textbf{Chuyển vị cột qua \texttt{MPI.Alltoallv} và tính phân vị song song:} Tập $D$ đặc trưng được chia đều cho $P_{\text{data}}$ tiến trình ($\approx D/P_{\text{data}}$ cột/rank). Vì ma trận phác thảo được chuyển vị sang $(D, n_{\text{loc}})$ liên tiếp trong bộ nhớ, một lời gọi \texttt{comm.Alltoallv(..., MPI.FLOAT)} đưa trọn từng nhóm cột về các rank phụ trách. Mỗi rank tính phân vị bằng \texttt{np.unique(\allowbreak np.quantile(...).\allowbreak astype(np.float32))}, điền vào bảng \texttt{edges\_sub} (đệm phần thừa bằng $+\infty$) và ghi nhận số ngăn thực tế $\texttt{eff\_bins}[f] = m + 1$. Trên các cột nhị phân như dữ liệu đất của Covertype, \texttt{eff\_bins[f]} tự động rút gọn còn $2$.
     \item \textbf{Đồng bộ bảng ngưỡng bằng \texttt{MPI.Allgatherv}:} Thu thập \texttt{edges} ($(D, B-1)$ \texttt{float32}) và \texttt{eff\_bins} (\texttt{int32}) tới mọi rank trong \texttt{data\_comm} (chưa tới $55\,\text{KB}$ với $D=54, B=256$).
-    \item \textbf{Lượng tử hóa song song đa luồng \texttt{Numba}:} Mỗi rank chuyển lát huấn luyện thành ma trận \textbf{Feature-Major} $(D, N_{\text{loc}})$ qua \texttt{quantize\_feature\_major} (song song theo \texttt{prange(D)}) và chuyển lát kiểm thử thành \textbf{Row-Major} $(N_{\text{te,loc}}, D)$ qua \texttt{quantize\_row\_major} (song song theo \texttt{prange(N\_te)}).
+    \item \textbf{Lượng tử hóa song song đa luồng \texttt{Numba}:} Mỗi rank chuyển lát huấn luyện thành ma trận \textbf{Feature-Major} $(D, N_{\text{loc}})$ qua \texttt{quantize\_\allowbreak feature\_\allowbreak major} (song song theo \texttt{prange(D)}) và chuyển lát kiểm thử thành \textbf{Row-Major} $(N_{\text{te,loc}}, D)$ qua \texttt{quantize\_\allowbreak row\_\allowbreak major} (song song theo \texttt{prange(N\_te)}).
 \end{enumerate}
 
 Do ghép dữ liệu sau \texttt{Alltoallv} giữ nguyên thứ tự phần tử như bản tuần tự, \texttt{edges}, \texttt{eff\_bins} và toàn bộ ma trận \texttt{uint8} đạt trùng khớp tuyệt đối (\textit{bit-exact}) với $P = 1$.
@@ -250,13 +252,13 @@ Khi phân tách nút, thuật toán Hoare đổi chỗ đồng thời cả 3 ph�
 \begin{equation}
 \texttt{hist[x\_row[idx[i]], y\_perm[i]] += np.int32(w\_arr[i])},
 \end{equation}
-đọc \texttt{y\_perm[i]}, \texttt{w\_arr[i]} tuần tự hoàn toàn theo cache dòng, chỉ còn duy nhất một truy cập gián tiếp \texttt{x\_row[idx[i]]} (1 byte) trên hàng liên tiếp của \texttt{X\_binned\_T}. Ngoài ra, \texttt{eff\_bins[f]} bỏ qua cột hằng số và thu hẹp vòng xóa/quét histogram từ $256$ xuống $2$ trên đặc trưng nhị phân (giảm $128\times$ chi phí), còn bộ đếm lớp nút con được truyền thẳng qua ngăn xếp DFS hoặc mảng BFS không cần quét lại \texttt{y\_perm}.
+đọc \texttt{y\_perm[i]}, \texttt{w\_arr[i]} tuần tự hoàn toàn theo dòng cache (\textit{cache line}), chỉ còn duy nhất một truy cập gián tiếp \texttt{x\_row[idx[i]]} (1 byte) trên hàng liên tiếp của \texttt{X\_binned\_T}. Ngoài ra, \texttt{eff\_bins[f]} bỏ qua cột hằng số và thu hẹp vòng xóa/quét histogram từ $256$ xuống $2$ trên đặc trưng nhị phân (giảm $128\times$ chi phí), còn bộ đếm lớp nút con được truyền thẳng qua ngăn xếp DFS hoặc mảng BFS không cần quét lại \texttt{y\_perm}.
 
-\subsection{Định danh Heap \texttt{cid} và tiêu chuẩn phân tách IEEE-754 \texttt{float64}}
+\subsection{Định danh Heap \texorpdfstring{\texttt{cid}}{cid} và tiêu chuẩn phân tách IEEE-754 \texorpdfstring{\texttt{float64}}{float64}}
 
 Để cây duyệt DFS (ở nhánh \texttt{model\_*}) và cây duyệt BFS (ở nhánh \texttt{data\_allreduce}, \texttt{hybrid\_2d}) luôn chọn cùng một phép chia tại mọi nút, hệ thống áp dụng hai quy tắc bất biến:
 \begin{itemize}
-    \item \textbf{Định danh Heap chuẩn tắc (\texttt{cid}, \texttt{uint64})}: Gốc có $\texttt{cid} = 1$, con trái $2\cdot\texttt{cid}$, con phải $2\cdot\texttt{cid}+1$. Hàm \texttt{\_sample\_node\_features} khởi tạo PRNG từ $\texttt{tree\_seed} \oplus (\texttt{\_splitmix64}(\texttt{cid}) \times \texttt{0xBF58476D1CE4E5B9})$ nên tập $m_{\text{try}}$ đặc trưng ứng viên tại mọi nút luôn cố định, bất kể thứ tự duyệt DFS hay BFS.
+    \item \textbf{Định danh Heap chuẩn tắc (\texttt{cid}, \texttt{uint64})}: Gốc có $\texttt{cid} = 1$, con trái $2\cdot\texttt{cid}$, con phải $2\cdot\texttt{cid}+1$. Hàm \texttt{\_sample\_\allowbreak node\_\allowbreak features} khởi tạo bộ sinh số ngẫu nhiên từ $\texttt{tree\_seed} \oplus (\texttt{\_splitmix64}(\texttt{cid}) \times \texttt{0xBF58476D1CE4E5B9})$ nên tập $m_{\text{try}}$ đặc trưng ứng viên tại mọi nút luôn cố định, bất kể thứ tự duyệt DFS hay BFS.
     \item \textbf{Tính điểm \texttt{float64} và ngưỡng ổn định $10^{-12}$}: Bộ đếm $(L_c, R_c)$ lưu bằng số nguyên \texttt{int32}, còn điểm Gini tại nút đánh giá trên \texttt{float64}:
     \begin{equation}
     \texttt{score} = \frac{\sum_{c=0}^{K-1} (\texttt{float64}(L_c))^2}{\texttt{float64}(n_L)} + \frac{\sum_{c=0}^{K-1} (\texttt{float64}(R_c))^2}{\texttt{float64}(n_R)},
@@ -278,8 +280,8 @@ Khi các cây có độ sâu lệch nhau (\texttt{heterogeneous}), chia tĩnh t�
 \caption{So sánh các cơ chế điều phối cây trong nhánh Model-Parallel ($P_{\text{data}} = 1$).}
 \label{tab:model_sched_comp}
 \small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lccp{3.8cm}p{4.6cm}@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}lccYY@{}}
 \toprule
 \textbf{Kiến trúc} & \textbf{Worker} & \textbf{Cân bằng động} & \textbf{Chi phí điều phối} & \textbf{Hạn chế chính} \\
 \midrule
@@ -287,16 +289,16 @@ Khi các cây có độ sâu lệch nhau (\texttt{heterogeneous}), chia tĩnh t�
 \texttt{model\_mw} & $P - 1$ & Có (\texttt{chunk\_size}) & Giao tiếp 2 phía \texttt{ANY\_SOURCE} & Lãng phí Rank 0 ($1/P$ tài nguyên) + nghẽn điều phối \\
 \texttt{model\_rma} & $P$ ($100\%$) & Có (\texttt{chunk\_size}) & 1 thao tác RMA \texttt{Fetch\_and\_op} & Cần hỗ trợ passive-target MPI-3 RMA \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-\subsection{Huấn luyện Batched Level-Wise \texttt{MPI.Allreduce}}
+\subsection{Huấn luyện Batched Level-Wise \texorpdfstring{\texttt{MPI.Allreduce}}{MPI.Allreduce}}
 
-Để giảm số lần đồng bộ mạng trong \texttt{data\_allreduce} và \texttt{hybrid\_2d}, hàm \texttt{train\_forest\_data\_parallel} gom tối đa $B = 16$ cây một lô, duyệt theo từng tầng và thực thi qua $6$ bước: (1) \textbf{lọc nút dừng cục bộ} bằng \texttt{\_filter\_frontier\_nodes} (nút thuần, chạm độ sâu tối đa hoặc nhỏ hơn \texttt{min\_samples\_split} tự chuyển thành lá không cần giao tiếp); (2) cắt mặt trận thành từng vòng tối đa $\texttt{max\_frontier} = 256$ nút để không vượt quá cache L3; (3) đóng gói độ dời bộ đệm nén đúng theo \texttt{eff\_bins[f]}; (4) tích lũy không khóa bằng \texttt{prange(F * m\_try)} vào mảng phẳng \texttt{local\_buf}; (5) gom một lần duy nhất qua \texttt{data\_comm.Allreduce(MPI.SUM)}; và (6) đánh giá phân tách cùng phân hoạch Hoare song song theo \texttt{prange(F)}.
+Để giảm số lần đồng bộ mạng trong \texttt{data\_allreduce} và \texttt{hybrid\_2d}, hàm \texttt{train\_forest\_\allowbreak data\_parallel} gom tối đa $B_{\text{tree}} = 16$ cây một lô, duyệt theo từng tầng và thực thi qua $6$ bước: (1) \textbf{lọc nút dừng cục bộ} bằng \texttt{\_filter\_\allowbreak frontier\_nodes} (nút thuần, chạm độ sâu tối đa hoặc nhỏ hơn \texttt{min\_samples\_\allowbreak split} tự chuyển thành lá không cần giao tiếp); (2) cắt mặt trận thành từng vòng tối đa $\texttt{max\_frontier} = 256$ nút để không vượt quá cache L3; (3) đóng gói độ dời bộ đệm nén đúng theo \texttt{eff\_bins[f]}; (4) tích lũy không khóa bằng \texttt{prange(F * m\_try)} vào mảng phẳng \texttt{local\_buf}; (5) gom một lần duy nhất qua \texttt{data\_comm.\allowbreak Allreduce(MPI.SUM)}; và (6) đánh giá phân tách cùng phân hoạch Hoare song song theo \texttt{prange(F)}.
 
-\subsection{Cấu trúc CSR nén và suy luận Cache-Blocked (\texttt{block\_size = 512})}
+\subsection{Cấu trúc CSR nén và suy luận Cache-Blocked (\texorpdfstring{\texttt{block\_size = 512}}{block\_size = 512})}
 
-Sau mỗi lô cây, \texttt{pack\_csr\_from\_batches} nén cây thành 6 mảng CSR phẳng (\texttt{tree\_offsets}, \texttt{csr\_feat}, \texttt{csr\_thresh}, \texttt{csr\_left}, \texttt{csr\_right}, \texttt{csr\_probs}), chỉ tốn $13 + 4K$ byte mỗi nút ($41\,\text{byte}$ khi $K=7$, $45\,\text{byte}$ khi $K=8$). Nhờ đó, mỗi cây nằm gọn trong cache L1/L2. Khi suy luận, các hàm \texttt{predict\_proba\_blocked\_seq}/\texttt{par} duyệt $N_{\text{te,loc}}$ mẫu theo khối $512$ mẫu ở vòng ngoài (song song qua \texttt{prange(n\_blocks)}), rồi cho cả $512$ mẫu đi hết qua từng cây $t$ ở vòng trong để giữ cây $t$ nóng trong cache L1/L2 (minh họa ở Hình~\ref{fig:allreduce_pipeline}).
+Sau mỗi lô cây, \texttt{pack\_csr\_\allowbreak from\_batches} nén cây thành 6 mảng CSR phẳng (\texttt{tree\_offsets}, \texttt{csr\_feat}, \texttt{csr\_thresh}, \texttt{csr\_left}, \texttt{csr\_right}, \texttt{csr\_probs}), chỉ tốn $13 + 4K$ byte mỗi nút ($41\,\text{byte}$ khi $K=7$, $45\,\text{byte}$ khi $K=8$). Nhờ đó, mỗi cây nằm gọn trong cache L1/L2. Khi suy luận, các hàm \texttt{predict\_proba\_\allowbreak blocked\_seq}/\texttt{par} duyệt $N_{\text{te,loc}}$ mẫu theo khối $512$ mẫu ở vòng ngoài (song song qua \texttt{prange(n\_blocks)}), rồi cho cả $512$ mẫu đi hết qua từng cây $t$ ở vòng trong để giữ cây $t$ nóng trong cache L1/L2 (minh họa ở Hình~\ref{fig:allreduce_pipeline}).
 
 \begin{figure}[htbp]
 \centering
@@ -304,7 +306,7 @@ Sau mỗi lô cây, \texttt{pack\_csr\_from\_batches} nén cây thành 6 mảng 
 \begin{tikzpicture}[font=\sffamily]
     \draw[draw=tealmain!75, fill=slatebg!45, rounded corners=6pt, line width=1.0pt] (0.0, 0.0) rectangle (10.1, 11.4);
     \node[tealmain, font=\small\bfseries] at (5.05, 10.95) {(a) Huấn luyện \texttt{Data-Parallel}: Batched Level-Wise \texttt{Allreduce}};
-    \node[font=\scriptsize] at (5.05, 10.48) {Lô $B = 16$ cây $\cdot$ Giới hạn vòng biên $\texttt{max\_frontier} = 256$};
+    \node[font=\scriptsize] at (5.05, 10.48) {Lô $B_{\text{tree}} = 16$ cây $\cdot$ Giới hạn vòng biên $\texttt{max\_frontier} = 256$};
 
     \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=7.2cm, minimum height=0.92cm, align=center, line width=0.8pt] (s1) at (4.3, 9.50) {
         \textbf{\footnotesize 1. Lọc nút dừng cục bộ (\texttt{\_filter\_frontier\_nodes})}\\
@@ -425,29 +427,29 @@ Sau mỗi lô cây, \texttt{pack\_csr\_from\_batches} nén cây thành 6 mảng 
     \draw[->, >=latex, thick, emeraldmain] (17.97, 1.95) -- (17.97, 1.68);
 \end{tikzpicture}%
 }
-\caption{Cơ chế huấn luyện và suy luận của \textbf{2D-HistRF}: (a) Batched Level-Wise \texttt{MPI.Allreduce} với bộ đệm nén theo \texttt{eff\_bins[f]}; (b) Nén CSR và suy luận \textit{Cache-Blocked Tree-Outer} khối $512$ mẫu.}
+\caption[Cơ chế huấn luyện Batched Allreduce và suy luận Cache-Blocked CSR của 2D-HistRF]{Cơ chế huấn luyện và suy luận của \textbf{2D-HistRF}: (a) Batched Level-Wise \texttt{MPI.Allreduce} với bộ đệm nén theo \texttt{eff\_bins[f]}; (b) Nén CSR và suy luận \textit{Cache-Blocked Tree-Outer} khối $512$ mẫu.}
 \label{fig:allreduce_pipeline}
 \end{figure}
 
-\subsection{Ba chiến lược phân phối dữ liệu (\texttt{Bcast}, \texttt{MPI-3 SHM}, \texttt{Sharded})}
+\subsection{Ba chiến lược phân phối dữ liệu (\texorpdfstring{\texttt{Bcast}, \texttt{MPI-3 SHM}, \texttt{Sharded}}{Bcast, MPI-3 SHM, Sharded})}
 
-Bảng~\ref{tab:data_dist_modes} tóm tắt ba cách quản lý bộ nhớ dữ liệu trong \texttt{src/rf\_engine.py}. Ở chế độ \texttt{distribute\_model\_shm}, chỉ tiến trình đại diện \texttt{shm\_rank == 0} trên mỗi máy cấp phát cửa sổ dùng chung qua \texttt{MPI.Win.Allocate\_shared} và nhận dữ liệu một lần qua \texttt{leader\_comm.Bcast}; các tiến trình còn lại trên cùng nút trỏ thẳng vào vùng RAM vật lý đó thông qua \texttt{Shared\_query(0)}, tránh nhân bản bộ nhớ theo $P$.
+Bảng~\ref{tab:data_dist_modes} tóm tắt ba cách quản lý bộ nhớ dữ liệu trong \texttt{src/rf\_engine.py}. Ở chế độ \texttt{distribute\_\allowbreak model\_shm}, chỉ tiến trình đại diện \texttt{shm\_rank == 0} trên mỗi máy cấp phát cửa sổ dùng chung qua \texttt{MPI.Win.\allowbreak Allocate\_shared} và nhận dữ liệu một lần qua \texttt{leader\_comm.\allowbreak Bcast}; các tiến trình còn lại trên cùng nút trỏ thẳng vào vùng RAM vật lý đó thông qua \texttt{Shared\_query(0)}, tránh nhân bản bộ nhớ theo $P$.
 
 \begin{table}[htbp]
 \centering
 \caption{So sánh ba chiến lược phân phối dữ liệu trên hệ thống đa tiến trình.}
 \label{tab:data_dist_modes}
 \small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lp{4.2cm}p{3.5cm}p{4.0cm}@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}lYYY@{}}
 \toprule
-\textbf{Chiến lược} & \textbf{Giao tiếp phân phối} & \textbf{Bản sao / Node} & \textbf{Phù hợp cho} \\
+\textbf{Chiến lược} & \textbf{Giao tiếp phân phối} & \textbf{Bản sao dữ liệu} & \textbf{Phù hợp cho} \\
 \midrule
-\texttt{distribute\_model\_bcast} & \texttt{comm.Bcast} toàn cục & $P_{\text{node}}$ bản sao rời nhau & Model-Parallel không dùng SHM \\
-\texttt{distribute\_model\_shm} & \texttt{Split\_type} + \texttt{leader\_comm.Bcast} & \textbf{1 bản sao chung / Node} & Model-Parallel đa nhân trên node \\
-Horizontal Sharding & \texttt{Scatterv} + \texttt{ens\_comm.Bcast} & $P_{\text{ens}} / P_{\text{node}}$ lát $1/P_{\text{data}}$ & Tập dữ liệu vượt RAM đơn node \\
+\texttt{distribute\_model\_bcast} & \texttt{comm.Bcast} toàn cục & $P_{\text{node}}$ bản sao rời / node & Model-Parallel không dùng SHM \\
+\texttt{distribute\_model\_shm} & \texttt{Split\_type} + \texttt{leader\_comm.Bcast} & \textbf{1 bản sao chung / node} & Model-Parallel đa nhân trên node \\
+Horizontal Sharding & \texttt{Scatterv} + \texttt{ens\_comm.Bcast} & 1 lát $1/P_{\text{data}}$ mỗi rank & Tập dữ liệu vượt RAM đơn node \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 % =====================================================================
@@ -474,9 +476,12 @@ Gọi $N$ là số mẫu huấn luyện, $N_{\text{test}}$ là số mẫu kiểm
     \end{equation}
     trong đó $\Lambda_{\text{imb}} \ge 1$ là hệ số mất cân bằng tải. Lưu ý số hạng đánh giá ngưỡng $c_{\text{eval}} N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K$ không giảm theo $P_{\text{data}}$ (mọi rank đều tự quét biểu đồ toàn cục), đóng vai trò phần tuần tự theo Amdahl dọc trục $P_{\text{data}}$, nhưng giảm tuyến tính theo $P_{\text{ens}} T$.
 
-    \item \textbf{Chi phí truyền thông \texttt{MPI.Allreduce} $T_{\text{comm\_allreduce}}$:} Gọi $R_{\text{rounds}}$ là tổng số lượt \texttt{Allreduce} across các vòng mặt trận:
+    \item \textbf{Chi phí truyền thông \texttt{MPI.Allreduce} $T_{\text{comm\_allreduce}}$:} Gọi $R_{\text{rounds}}$ là tổng số lượt \texttt{Allreduce} qua tất cả các vòng mặt trận:
     \begin{equation}
-    T_{\text{comm\_allreduce}}(P_{\text{data}}) = 2 R_{\text{rounds}} \alpha \log_2 P_{\text{data}} + 2 \frac{P_{\text{data}} - 1}{P_{\text{data}}} \beta \left( 4 \frac{M}{P_{\text{ens}}} N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K \right).
+    \begin{aligned}
+    T_{\text{comm\_allreduce}}(P_{\text{data}}) &= 2 R_{\text{rounds}} \alpha \log_2 P_{\text{data}} \\
+    &\quad + 2 \frac{P_{\text{data}} - 1}{P_{\text{data}}} \beta \left( 4 \frac{M}{P_{\text{ens}}} N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K \right).
+    \end{aligned}
     \label{eq:allreduce_comm}
     \end{equation}
     Ở tầng sâu $\ell$, số mẫu trung bình tại nút chỉ còn $\approx \eta N / 2^\ell$. Khi vượt qua ngưỡng chuyển pha:
