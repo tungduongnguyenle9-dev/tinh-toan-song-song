@@ -1,4 +1,4 @@
 """
-Parallel Random Forest Training for Large-Scale Classification
-using Python (mpi4py + Numba).
+2D-HistRF: Hybrid 2D Parallel Random Forest Training & Inference
+using Python (mpi4py + Numba LLVM JIT).
 """

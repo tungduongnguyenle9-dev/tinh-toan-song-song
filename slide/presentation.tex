@@ -1,786 +1,799 @@
-\documentclass[aspectratio=169, 10pt]{beamer}
-
-% =========================================================================
-% MINIMALIST BEIGE & NAVY THEME (16:9 XeLaTeX BEAMER)
-% Background: #F3EBE1 (Warm Cream Beige)
-% Typography & Elements: #262E5B (Deep Indigo Navy)
-% Signature: Right-edge vertical Navy bar with rounded inner corners
-% =========================================================================
-
-\usetheme{default}
-\setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{headline}{}
-\setbeamertemplate{footline}{}
+% !TEX program = xelatex
+\documentclass[aspectratio=169,10pt]{beamer}
 
 \usepackage{fontspec}
-\IfFontExistsTF{Segoe UI}{%
-    \setsansfont{Segoe UI}%
-    \setmainfont{Segoe UI}%
-}{%
-    \setsansfont{DejaVu Sans}%
-    \setmainfont{DejaVu Sans}%
-}
-\IfFontExistsTF{Consolas}{%
-    \setmonofont{Consolas}[Scale=0.86]%
-}{%
-    \setmonofont{DejaVu Sans Mono}[Scale=0.84]%
-}
+\setsansfont{Helvetica Neue}
+\setmonofont{Menlo}
 
-\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{multirow}
-\usepackage{array}
-\usepackage{amsmath,amssymb}
-\usepackage{xcolor}
-\usepackage{tikz}
-\usetikzlibrary{calc,positioning,shapes.geometric,arrows.meta}
-
-% --- COLOR PALETTE ---
-\definecolor{bgBeige}{RGB}{243, 235, 225}     % #F3EBE1 - Warm Beige Canvas
-\definecolor{navyMain}{RGB}{38, 46, 91}       % #262E5B - Deep Indigo Navy
-\definecolor{navyMuted}{RGB}{85, 95, 140}     % Muted Navy for metadata
-\definecolor{boxBg}{RGB}{230, 221, 208}       % #E6DDD0 - Tinted card bg
-\definecolor{accentRed}{RGB}{185, 28, 28}     % Alert crimson
-\definecolor{accentGreen}{RGB}{22, 118, 68}   % Forest green
-\definecolor{accentOrange}{RGB}{194, 88, 12}  % Burnt orange
-
-\setbeamercolor{background canvas}{bg=bgBeige}
-\setbeamercolor{normal text}{fg=navyMain}
-\setbeamercolor{structure}{fg=navyMain}
-\setbeamercolor{itemize item}{fg=navyMain}
-\setbeamercolor{itemize subitem}{fg=navyMuted}
-
-% Margins so content never touches the right navy bar
-\setbeamersize{text margin left=0.9cm, text margin right=1.65cm}
-
-% Prevent ugly hyphenation across slide headings and cards
-\hyphenpenalty=10000
-\exhyphenpenalty=10000
-
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\newcolumntype{C}{>{\centering\arraybackslash}X}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
 
-% --- SIGNATURE BACKGROUND WITH RIGHT NAVY ACCENT BAR ---
-\setbeamertemplate{background}{%
-    \begin{tikzpicture}[remember picture,overlay]
-        \fill[bgBeige] (current page.south west) rectangle (current page.north east);
-        \fill[navyMain, rounded corners=16pt]
-            ($(current page.north east)+(-1.0cm, 0)$) rectangle ($(current page.south east)+(1.0cm, 0)$);
-    \end{tikzpicture}%
+% --- Palette: Deep Slate Teal + Warm Amber + Emerald on Clean Canvas ---
+\definecolor{TealMain}{HTML}{0F4C5C}
+\definecolor{TealDark}{HTML}{082F49}
+\definecolor{TealLight}{HTML}{E6F4F7}
+\definecolor{AmberAccent}{HTML}{D97706}
+\definecolor{AmberLight}{HTML}{FEF3C7}
+\definecolor{EmeraldMain}{HTML}{0D9488}
+\definecolor{EmeraldLight}{HTML}{CCFBF1}
+\definecolor{CrimsonWarn}{HTML}{B91C1C}
+\definecolor{CrimsonLight}{HTML}{FEE2E2}
+\definecolor{SlateDark}{HTML}{1E293B}
+\definecolor{SlateMuted}{HTML}{475569}
+\definecolor{CanvasBg}{HTML}{F8FAFC}
+\definecolor{BorderGray}{HTML}{CBD5E1}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.55cm, text margin right=0.55cm}
+\setbeamercolor{background canvas}{bg=CanvasBg}
+\setbeamercolor{normal text}{fg=SlateDark}
+\setbeamercolor{structure}{fg=TealMain}
+\setbeamercolor{frametitle}{fg=white,bg=TealMain}
+\setbeamercolor{itemize item}{fg=AmberAccent}
+\setbeamercolor{itemize subitem}{fg=EmeraldMain}
+
+% Full-bleed edge-to-edge Custom Frame Title Bar (zero horizontal overfull)
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[TealMain] (current page.north west) rectangle ([yshift=-1.18cm]current page.north east);
+    \fill[AmberAccent] ([yshift=-1.18cm]current page.north west) rectangle ([yshift=-1.26cm]current page.north east);
+    \node[anchor=west,text=white,font=\large\bfseries] at ([xshift=0.55cm,yshift=-0.50cm]current page.north west) {\insertframetitle};
+    \ifx\insertframesubtitle\@empty\else
+      \node[anchor=west,text=TealLight,font=\scriptsize] at ([xshift=0.55cm,yshift=-0.92cm]current page.north west) {\insertframesubtitle};
+    \fi
+  \end{tikzpicture}%
+  \vspace*{1.12cm}%
 }
 
-% --- CUSTOM HEADER & FOOTER ---
-\newcommand{\slideheader}[2]{%
-    \par\vspace*{-0.22cm}%
-    {\fontsize{7.2pt}{8.5pt}\selectfont \textbf{\color{navyMuted}\MakeUppercase{#1}}}\par\vspace{0.02cm}%
-    {\fontsize{12.4pt}{14.5pt}\selectfont \textbf{\color{navyMain}\MakeUppercase{#2}}}\par\vspace{0.12cm}%
+% Full-bleed Custom Footer with slide number / 22
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[BorderGray,line width=0.5pt] ([xshift=0.55cm,yshift=0.55cm]current page.south west) -- ([xshift=-0.55cm,yshift=0.55cm]current page.south east);
+    \node[anchor=west,text=SlateMuted,font=\scriptsize] at ([xshift=0.55cm,yshift=0.28cm]current page.south west) {\textbf{2D-HistRF (\texttt{mpi4py} + \texttt{Numba})} \quad$\vert$\quad Tính toán Song song -- ĐHKHTN ĐHQGHN};
+    \node[anchor=east,text=TealMain,font=\scriptsize\bfseries] at ([xshift=-0.55cm,yshift=0.28cm]current page.south east) {\insertframenumber{} / \inserttotalframenumber};
+  \end{tikzpicture}%
+  \vspace*{0.52cm}%
 }
 
-\newcommand{\slidefooter}{%
-    \begin{tikzpicture}[remember picture,overlay]
-        \node[anchor=south west] at ($(current page.south west)+(0.9cm, 0.22cm)$) {%
-            \textcolor{navyMuted}{\fontsize{6.8pt}{8pt}\selectfont \textit{Tính toán Song song (TTSS)} — Parallel Random Forest (\texttt{mpi4py} + \texttt{Numba})}%
-        };
-        \node[anchor=south east] at ($(current page.south east)+(-1.32cm, 0.22cm)$) {%
-            \textcolor{navyMuted}{\fontsize{8.2pt}{9.5pt}\selectfont \textbf{\insertframenumber\,/\,\inserttotalframenumber}}%
-        };
-    \end{tikzpicture}%
-}
-
-% --- UI COMPONENT MACROS ---
-\newcommand{\pillbox}[2][]{%
-    \begin{tikzpicture}
-        \node[
-            draw=navyMain,
-            rounded corners=10pt,
-            line width=1.1pt,
-            inner xsep=11pt,
-            inner ysep=3.5pt,
-            text=navyMain,
-            #1
-        ] {\textbf{#2}};
-    \end{tikzpicture}%
-}
-
-\newcommand{\calloutbox}[3][\linewidth]{%
-    \begin{tikzpicture}
-        \node[
-            fill=boxBg,
-            draw=navyMain,
-            line width=0.8pt,
-            rounded corners=4pt,
-            inner xsep=6.5pt,
-            inner ysep=4.5pt,
-            text width=\dimexpr#1-15pt\relax,
-            align=left
-        ] {\raggedright%
-            {\fontsize{8.2pt}{10pt}\selectfont \textbf{\color{navyMain}#2}}\par\vspace{0.04cm}%
-            {\fontsize{7.4pt}{9.4pt}\selectfont \color{navyMain}#3}%
-        };
-    \end{tikzpicture}%
-}
-
-\newcommand{\kpicard}[5][\linewidth]{%
-    \begin{tikzpicture}
-        \node[
-            fill=boxBg,
-            draw=#2,
-            line width=1.0pt,
-            rounded corners=5pt,
-            inner xsep=6pt,
-            inner ysep=4.5pt,
-            text width=\dimexpr#1-14pt\relax,
-            align=center
-        ] {%
-            {\fontsize{15pt}{17pt}\selectfont \textbf{\color{#2}#3}}\\[0.04cm]
-            {\fontsize{8.0pt}{9.5pt}\selectfont \textbf{\color{navyMain}#4}}\\[0.03cm]
-            {\fontsize{7.0pt}{8.5pt}\selectfont \color{navyMuted}#5}%
-        };
-    \end{tikzpicture}%
-}
-
-\newcommand{\framedfig}[2][height=3.85cm]{%
-    \begin{tikzpicture}
-        \node[
-            fill=white,
-            draw=navyMain!30,
-            line width=0.7pt,
-            rounded corners=4pt,
-            inner sep=2.5pt
-        ] {\includegraphics[#1,keepaspectratio]{#2}};
-    \end{tikzpicture}%
+% Helper Card Command
+\newcommand{\cardbox}[3][TealMain]{%
+  \begin{tikzpicture}
+    \node[draw=#1!65,fill=white,rounded corners=4pt,inner sep=6pt,text width=\dimexpr#2-14pt\relax,align=left,line width=0.8pt] {%
+      #3
+    };
+  \end{tikzpicture}%
 }
 
 \begin{document}
 
-% ==================== SLIDE 1: TRANG TIÊU ĐỀ ====================
-\begin{frame}[plain, c]
+% =====================================================================
+% SLIDE 1: TITLE SLIDE
+% =====================================================================
+\begin{frame}[plain]
 \begin{tikzpicture}[remember picture,overlay]
-    % Top institutional bar with HUS logo
-    \node[anchor=north west] at ($(current page.north west)+(0.9cm, -0.45cm)$) {%
-        \begin{minipage}[c]{1.25cm}
-            \includegraphics[height=1.20cm]{../bao_cao/images/hus-logo.png}%
-        \end{minipage}%
-        \hspace{0.22cm}%
-        \begin{minipage}[c]{11.5cm}
-            {\fontsize{8.5pt}{10.5pt}\selectfont \textbf{\color{navyMain} ĐẠI HỌC QUỐC GIA HÀ NỘI}}\\[0.04cm]
-            {\fontsize{8.5pt}{10.5pt}\selectfont \textbf{\color{navyMain} TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN • KHOA TOÁN - CƠ - TIN HỌC}}
-        \end{minipage}%
-    };
-
-    % Main title block (positioned cleanly in middle band)
-    \node[anchor=north west, text width=13.4cm] at ($(current page.north west)+(0.9cm, -2.05cm)$) {%
-        \raggedright
-        {\fontsize{14.8pt}{18.5pt}\selectfont \textbf{\color{navyMain} SONG SONG HÓA HUẤN LUYỆN RANDOM FOREST}}\\[0.08cm]
-        {\fontsize{14.8pt}{18.5pt}\selectfont \textbf{\color{navyMain} CHO PHÂN LOẠI QUY MÔ LỚN BẰNG PYTHON}}\\[0.30cm]
-        \pillbox{\fontsize{9.8pt}{11.5pt}\selectfont Kiến trúc Song song Lai: \texttt{mpi4py} + \texttt{Numba} LLVM JIT}\\[0.26cm]
-        {\fontsize{8.2pt}{10.5pt}\selectfont \color{navyMuted}\textit{Parallelizing Random Forest Training for Large-Scale Classification using Python (mpi4py and Numba)}}
-    };
-
-    % Presenter & course metadata at bottom-left
-    \node[anchor=south west, align=left, text width=13.2cm] at ($(current page.south west)+(0.9cm, 0.45cm)$) {%
-        {\fontsize{8.6pt}{11pt}\selectfont \color{navyMain}\textbf{Học phần:} Tính toán Song song (TTSS) \quad•\quad \textbf{GVHD:} TS. Mạc Đăng Trường}\\[0.08cm]
-        {\fontsize{8.2pt}{10.8pt}\selectfont \color{navyMuted}\textbf{Nhóm sinh viên (K68A5 KHDL):} \textbf{Nguyễn Hữu Quyết} (23001554) • \textbf{Nguyễn Lê Tùng Dương} (23001512) • \textbf{Đặng Phương Nam} (23001539)}\\[0.06cm]
-        {\fontsize{7.8pt}{9.8pt}\selectfont \color{navyMuted}Hà Nội — Năm 2026}
-    };
+  \fill[TealMain] (current page.north west) rectangle ([yshift=-1.82cm]current page.north east);
+  \fill[AmberAccent] ([yshift=-1.82cm]current page.north west) rectangle ([yshift=-1.92cm]current page.north east);
+  \node[anchor=west,text=TealLight,font=\small\bfseries] at ([xshift=0.55cm,yshift=-0.58cm]current page.north west) {ĐẠI HỌC QUỐC GIA HÀ NỘI $\cdot$ TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN};
+  \node[anchor=west,text=white,font=\small] at ([xshift=0.55cm,yshift=-1.18cm]current page.north west) {Môn học: \textbf{Tính toán Song song} $\cdot$ Báo cáo Đồ án Chuyên đề};
+  \node[anchor=east] at ([xshift=-0.55cm,yshift=-0.91cm]current page.north east) {\includegraphics[height=1.35cm]{../bao_cao/images/hus-logo.png}};
 \end{tikzpicture}
-\end{frame}
 
-% ==================== SLIDE 2: NỘI DUNG TRÌNH BÀY ====================
-\begin{frame}[plain, t]
-\slideheader{Tổng quan bài thuyết trình}{Nội Dung Trình Bày}
+\vspace*{1.85cm}
+{\Large\bfseries\color{TealDark} Song song hóa huấn luyện Random Forest cho bài toán\\phân loại quy mô lớn bằng Python (\texttt{mpi4py} và \texttt{Numba})}\\[0.20cm]
+{\small\color{EmeraldMain}\bfseries Kiến trúc mới đề xuất: 2D-HistRF (\textit{2D Hybrid Grid $\cdot$ Lock-Free MPI-3 RMA $\cdot$ CSR Cache-Blocked})}
 
+\vspace{0.25cm}
 \begin{columns}[T]
-\begin{column}{0.485\textwidth}
-\begin{tikzpicture}
-    \node[fill=boxBg, draw=navyMain, rounded corners=7pt, line width=0.95pt, inner xsep=9pt, inner ysep=6pt, text width=\dimexpr\linewidth-20pt\relax, minimum height=2.38cm, align=left] {%
-        \raggedright
-        {\fontsize{9.6pt}{11.5pt}\selectfont \textbf{\color{navyMain} 01. Bối cảnh \& Nghiên cứu liên quan}}\\[0.08cm]
-        {\fontsize{7.6pt}{9.8pt}\selectfont \color{navyMuted}
-        • Nút thắt CART \& rào cản GIL trong Python\\
-        • Lượng tử hóa Histogram \& dạng tối ưu Gini\\
-        • 3 công trình tham khảo \& 4 khoảng trống}
-    };
-\end{tikzpicture}
-
-\vspace{0.14cm}
-\begin{tikzpicture}
-    \node[fill=boxBg, draw=navyMain, rounded corners=7pt, line width=0.95pt, inner xsep=9pt, inner ysep=6pt, text width=\dimexpr\linewidth-20pt\relax, minimum height=2.38cm, align=left] {%
-        \raggedright
-        {\fontsize{9.6pt}{11.5pt}\selectfont \textbf{\color{navyMain} 03. Thực nghiệm \& Khám phá HPC}}\\[0.08cm]
-        {\fontsize{7.6pt}{9.8pt}\selectfont \color{navyMuted}
-        • Đối chứng Python thuần, \texttt{sklearn} \& MD5\\
-        • Strong/Weak Scaling \& vách L3 Cache (6\,MB)\\
-        • Ma trận lai $P\times T$, Oversubscription \& SHM}
-    };
-\end{tikzpicture}
-\end{column}
-
-\begin{column}{0.485\textwidth}
-\begin{tikzpicture}
-    \node[fill=boxBg, draw=navyMain, rounded corners=7pt, line width=0.95pt, inner xsep=9pt, inner ysep=6pt, text width=\dimexpr\linewidth-20pt\relax, minimum height=2.38cm, align=left] {%
-        \raggedright
-        {\fontsize{9.6pt}{11.5pt}\selectfont \textbf{\color{navyMain} 02. Kiến trúc Lai (\texttt{mpi4py} + \texttt{Numba})}}\\[0.08cm]
-        {\fontsize{7.6pt}{9.8pt}\selectfont \color{navyMuted}
-        • Bố cục Feature-Major \texttt{uint8} \& mảng SoA\\
-        • Phân hoạch tại chỗ, DFS lặp \& \texttt{SplitMix64}\\
-        • MPI-3 Shared Memory \& \texttt{MPI.Reduce} Voting}
-    };
-\end{tikzpicture}
-
-\vspace{0.14cm}
-\begin{tikzpicture}
-    \node[fill=boxBg, draw=navyMain, rounded corners=7pt, line width=0.95pt, inner xsep=9pt, inner ysep=6pt, text width=\dimexpr\linewidth-20pt\relax, minimum height=2.38cm, align=left] {%
-        \raggedright
-        {\fontsize{9.6pt}{11.5pt}\selectfont \textbf{\color{navyMain} 04. Kết luận \& Hướng phát triển}}\\[0.08cm]
-        {\fontsize{7.6pt}{9.8pt}\selectfont \color{navyMuted}
-        • Tổng kết 4 đóng góp định lượng thực tế\\
-        • Giới hạn đơn nút \& độ phân giải $B=64$\\
-        • Cụm đa nút, $B=256$ Subtraction \& GPU CUDA}
-    };
-\end{tikzpicture}
-\end{column}
+  \begin{column}{0.48\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\footnotesize\bfseries\color{TealMain} Nhóm sinh viên thực hiện:}\\[4pt]
+      {\footnotesize $\bullet$ \textbf{Nguyễn Văn Duy} --- MSV: 23001850}\\
+      {\footnotesize $\bullet$ \textbf{Nguyễn Thị Hồng Ánh} --- MSV: 23001831}\\
+      {\footnotesize $\bullet$ \textbf{Nguyễn Ngọc Thành} --- MSV: 23001937}\\[5pt]
+      {\footnotesize\textbf{Giảng viên hướng dẫn:} \color{AmberAccent}TS. Mạc Đăng Trường}
+    }
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \cardbox[EmeraldMain]{\linewidth}{%
+      {\footnotesize\bfseries\color{EmeraldMain} Dấu ấn thực nghiệm đạt được:}\\[4pt]
+      {\footnotesize $\checkmark$ Nhanh hơn \textbf{6,73$\times$--15,83$\times$} so với \texttt{scikit-learn}}\\
+      {\footnotesize $\checkmark$ \textbf{Bit-Exact MD5 Parity} trên cả 5 kiến trúc MPI}\\
+      {\footnotesize $\checkmark$ Mở rộng yếu lên tới \textbf{2 triệu mẫu} trong \textbf{3,55\,s}}\\
+      {\footnotesize $\checkmark$ Hoàn tất \textbf{5/5 ca kiểm thử \texttt{pytest}} tự động}
+    }
+  \end{column}
 \end{columns}
-
-\slidefooter
 \end{frame}
 
-% ==================== SLIDE 3: BÀI TOÁN & NÚT THẮT HIỆU NĂNG ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 1 • Cơ sở Lý thuyết}{Bài Toán \& Nút Thắt Hiệu Năng Trong Python}
-
+% =====================================================================
+% SLIDE 2: AGENDA & 3-PRESENTER SPLIT
+% =====================================================================
+\begin{frame}{Lộ trình Trình bày (20--25 phút $\cdot$ 3 Thành viên)}
+\framesubtitle{Tổng quan đồ án}
 \begin{columns}[T]
-\begin{column}{0.485\textwidth}
-    \calloutbox{Random Forest \& Nút thắt CART cổ điển}{%
-        \begin{itemize}\setlength{\itemsep}{2pt}\setlength{\leftmargin}{9pt}
-            \item Tập hợp $M$ cây CART độc lập nhờ \textbf{Bagging} ($63{,}2\%$ mẫu riêng/cây) và \textbf{Random Subspace} ($m_{\text{try}}=\lfloor\sqrt{D}\rfloor$).
-            \item Suy luận bằng \textbf{Soft Voting}: $\hat{y} = \arg\max_c \frac{1}{M}\sum_{t=1}^{M}\mathbf{p}_t(\mathbf{x})$.
-            \item CART truyền thống phải sắp xếp lại mẫu tại mọi nút: độ phức tạp $\mathbf{O(M\sqrt{D}N\log^2 N)}$.
-        \end{itemize}
+  \begin{column}{0.315\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Phần 1 (Slide 1--6)}\\
+      {\footnotesize\color{AmberAccent}\bfseries Thành viên 1 ($\sim$7 phút)}\\[4pt]
+      \textbf{\footnotesize Bài toán \& Lõi \texttt{Numba}}\\[3pt]
+      {\scriptsize
+      $\bullet$ 5 nút thắt của RF truyền thống\\
+      $\bullet$ Lượng tử hóa phân tán \texttt{Alltoallv}\\
+      $\bullet$ Lấy mẫu \textit{Weighted Poisson(1)}\\
+      $\bullet$ Đồng phân hoạch \texttt{(idx, w, y)}\\
+      $\bullet$ Nén CSR \& Suy luận Block-512}
     }
-
-    \vspace{0.16cm}
-    \calloutbox{Hai rào cản cố hữu của Python}{%
-        \begin{itemize}\setlength{\itemsep}{2pt}\setlength{\leftmargin}{9pt}
-            \item \textbf{Chi phí thông dịch:} Vòng lặp Python chậm hơn mã máy C/LLVM hàng chục lần.
-            \item \textbf{Khóa GIL (\textit{Global Interpreter Lock}):} Ngăn đa luồng CPU thật sự trên cùng một tiến trình.
-        \end{itemize}
+  \end{column}
+  \begin{column}{0.315\textwidth}
+    \cardbox[EmeraldMain]{\linewidth}{%
+      {\small\bfseries\color{EmeraldMain} Phần 2 (Slide 7--13)}\\
+      {\footnotesize\color{AmberAccent}\bfseries Thành viên 2 ($\sim$7 phút)}\\[4pt]
+      \textbf{\footnotesize Kiến trúc 2D-HistRF \& HPC}\\[3pt]
+      {\scriptsize
+      $\bullet$ Lưới 2D $P_{\text{ens}} \times P_{\text{data}}$\\
+      $\bullet$ Lock-Free \texttt{MPI-3 RMA} vs MW/Static\\
+      $\bullet$ Batched Level-Wise \texttt{Allreduce}\\
+      $\bullet$ \texttt{MPI-3 SHM} vs Sharding\\
+      $\bullet$ Amdahl, Gustafson, Hockney \& \texttt{pytest}}
     }
-\end{column}
-
-\begin{column}{0.485\textwidth}
-    \calloutbox{Dạng tối ưu đại số Gini Proxy}{%
-        Cực đại hóa độ giảm bất thuần $\Delta G(f,\tau)$ tương đương cực đại hóa hàm đại diện dương (loại bỏ sai số phép trừ):
-        \vspace{-0.1cm}
-        \[
-            \Phi(f,\tau) = \frac{\sum_{c=0}^{K-1} L_c^2}{n_L} + \frac{\sum_{c=0}^{K-1} R_c^2}{n_R} > \frac{\sum_{c=0}^{K-1} n_c^2}{n}.
-        \]
+  \end{column}
+  \begin{column}{0.315\textwidth}
+    \cardbox[AmberAccent]{\linewidth}{%
+      {\small\bfseries\color{AmberAccent} Phần 3 (Slide 14--22)}\\
+      {\footnotesize\color{TealMain}\bfseries Thành viên 3 ($\sim$8 phút)}\\[4pt]
+      \textbf{\footnotesize Thực nghiệm \& Kết luận}\\[3pt]
+      {\scriptsize
+      $\bullet$ Thiết lập trên i9-9880H (8C/16T)\\
+      $\bullet$ Exp 1: Ablation \& vs \texttt{sklearn}\\
+      $\bullet$ Exp 2--3: Strong \& Weak Scaling\\
+      $\bullet$ Exp 4: Lưới 2D \& Oversubscription\\
+      $\bullet$ Exp 5--6: RMA LIF, SHM, Binning}
     }
-
-    \vspace{0.14cm}
-    \calloutbox{Lượng tử hóa Histogram ($B=64$ ngăn \texttt{uint8})}{%
-        \begin{itemize}\setlength{\itemsep}{2pt}\setlength{\leftmargin}{9pt}
-            \item Rời rạc hóa đặc trưng liên tục $\to$ \texttt{uint8}: \textbf{giảm 4--8$\times$ RAM}.
-            \item Duyệt tuyến tính 1 lượt tích lũy $H[b,c]$ ($64\times 7\times 4\text{B} \approx 1{,}8\text{ KB}$, nằm trọn trong \textbf{L1 Cache}) rồi quét tiền tố.
-            \item Độ phức tạp mỗi nút giảm từ $O(n\log n) \to \mathbf{O(n + BK)}$.
-        \end{itemize}
-    }
-\end{column}
-\end{columns}
-
-\slidefooter
-\end{frame}
-
-% ==================== SLIDE 4: TỔNG QUAN NGHIÊN CỨU & KHOẢNG TRỐNG ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 1 • Tổng quan Tài liệu}{Nghiên Cứu Liên Quan \& Khoảng Trống Nghiên Cứu}
-
-{\fontsize{7.3pt}{9.1pt}\selectfont
-\begin{tabularx}{\textwidth}{>{\bfseries}p{2.95cm} p{2.7cm} Y}
-    \toprule
-    Công trình & Hạ tầng / Phương pháp & Đóng góp chính \& Điểm giới hạn \\
-    \midrule
-    Wang et al. (2018) \newline \textit{DistForest} (HPCC) & Siêu máy tính đa nút không đồng nhất & Giải quyết nghẽn bộ nhớ cho dữ liệu nhiều chiều và cân bằng tải cụm siêu máy tính; chưa khai thác Python/Numba. \\
-    \addlinespace[0.08cm]
-    Allam et al. (2023) \newline (IEEE ICDABI) & MPI phân tán cây & Phân tách các cây độc lập lên nhiều MPI ranks để rút ngắn thời gian dựng rừng; chỉ dừng ở quy mô MPI thuần. \\
-    \addlinespace[0.08cm]
-    \textbf{Kassymbek \& Rakhimzhanova (2023)} (\texttt{435.pdf}) & MPI trên i7-10750H (6C/12T), hồi quy 100k--400k & So sánh LR vs. RF bằng \texttt{MPI\_Bcast}/\texttt{Reduce}: RF đạt $\mathbf{5{,}92\times}$ ($NP=8$, 400k mẫu, $11{,}30\text{s}\to 1{,}91\text{s}$). Chưa xét Classification, Accuracy, RNG hay tối ưu bộ nhớ. \\
-    \bottomrule
-\end{tabularx}
-}
-
-\vspace{0.14cm}
-\calloutbox{4 Khoảng trống Nghiên cứu được giải quyết trong Đề tài}{%
-    \begin{minipage}[t]{0.485\linewidth}
-        \raggedright{\fontsize{7.3pt}{9.2pt}\selectfont
-        \textbf{1. Phân loại quy mô lớn \& Tất định:} Mở rộng sang phân loại đa lớp (tới 800k + UCI Covertype 581k), kiểm chứng Accuracy/F1 \& \textbf{MD5 bit-exact}.\\[0.08cm]
-        \textbf{2. Tối ưu lõi Python bằng \texttt{Numba} LLVM:} Histogram Splitting + \texttt{uint8} Feature-Major + SoA, thoát khỏi Python interpreter \& GIL.}
-    \end{minipage}\hfill
-    \begin{minipage}[t]{0.485\linewidth}
-        \raggedright{\fontsize{7.3pt}{9.2pt}\selectfont
-        \textbf{3. Tránh nhân bản RAM khi \texttt{Bcast}:} Áp dụng \textbf{MPI-3 Shared Memory} + bỏ phiếu \texttt{MPI.Reduce} không truyền cấu trúc cây.\\[0.08cm]
-        \textbf{4. Thực nghiệm HPC toàn diện:} Strong \& Weak Scaling, ma trận lai $P\times T$, định lượng bẫy \textbf{Oversubscription} và \textbf{Static/Dynamic}.}
-    \end{minipage}
-}
-
-\slidefooter
-\end{frame}
-
-% ==================== SLIDE 5: KIẾN TRÚC SONG SONG LAI HAI TẦNG ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 2 • Thiết kế Kiến trúc}{Kiến Trúc Song Song Lai Hai Tầng (\texttt{mpi4py} + \texttt{Numba})}
-
-\centering
-\resizebox{!}{5.95cm}{%
-\begin{tikzpicture}[
-    node distance=0.30cm and 0.35cm,
-    box/.style={rectangle, draw=navyMain, thick, rounded corners=4pt, fill=boxBg, text centered, font=\footnotesize, minimum height=0.68cm, inner sep=4.5pt},
-    shm/.style={rectangle, draw=accentOrange, thick, dashed, rounded corners=4pt, fill=white!65!bgBeige, text centered, font=\footnotesize, inner sep=4.5pt},
-    worker/.style={rectangle, draw=accentGreen, thick, rounded corners=4pt, fill=white!75!bgBeige, text centered, font=\scriptsize, inner sep=4pt},
-    arr/.style={-{Latex[length=2.1mm]}, thick, color=navyMain}
-]
-    \node[box, text width=12.4cm] (prep) {%
-        \textbf{Tầng 0 — Tiền xử lý trên Rank 0:} Nạp $(X, y)$ $\rightarrow$ Tính ngưỡng phân vị (\textit{Quantile Binning}) \\
-        $\rightarrow$ Lượng tử hóa thành ma trận \textbf{Feature-Major} $X_{\text{bin}}^T \in \{0,\dots,B-1\}^{D \times N}$ (\texttt{uint8}, giảm 4--8$\times$ RAM)
-    };
-
-    \node[shm, below=0.28cm of prep, text width=12.4cm] (dist) {%
-        \textbf{Tầng Phân phối Dữ liệu (\texttt{mpi4py}):} Chế độ \texttt{SHM} dùng \texttt{MPI.Win.Allocate\_shared} (Zero-copy, 1 bản sao/nút) \\
-        hoặc Chế độ \texttt{Bcast} dùng \texttt{comm.Bcast} chữ hoa (Buffer Protocol không \texttt{pickle}) + \texttt{SeedSequence} ($M$ hạt giống)
-    };
-
-    \node[worker, below left=0.38cm and -3.9cm of dist, text width=3.7cm] (r0) {%
-        \textbf{\color{accentGreen}MPI Rank 0} \\
-        Nhận $m_0$ hạt giống cây \\
-        \rule{3.3cm}{0.3pt}\\
-        \textbf{Numba JIT (LLVM)} ($T$ luồng)\\
-        L1-Cache Histogram • Cây SoA
-    };
-    \node[worker, right=0.45cm of r0, text width=3.7cm] (r1) {%
-        \textbf{\color{accentGreen}MPI Rank 1} \\
-        Nhận $m_1$ hạt giống cây \\
-        \rule{3.3cm}{0.3pt}\\
-        \textbf{Numba JIT (LLVM)} ($T$ luồng)\\
-        L1-Cache Histogram • Cây SoA
-    };
-    \node[worker, right=0.45cm of r1, text width=3.7cm] (rp) {%
-        \textbf{\color{accentGreen}MPI Rank $P-1$} \\
-        Nhận $m_{P-1}$ hạt giống cây \\
-        \rule{3.3cm}{0.3pt}\\
-        \textbf{Numba JIT (LLVM)} ($T$ luồng)\\
-        L1-Cache Histogram • Cây SoA
-    };
-
-    \node[box, below=0.34cm of r1, text width=12.4cm, fill=white!55!bgBeige] (inf) {%
-        \textbf{Suy luận cục bộ \& Bỏ phiếu mềm phân tán:} Mỗi Rank tính tổng xác suất $\mathbf{P}^{(r)} \in \mathbb{R}^{N_{\text{test}} \times K}$ \\
-        $\rightarrow$ \texttt{comm.Reduce($\mathbf{P}^{(r)}$, $\mathbf{P}_{\text{global}}$, op=MPI.SUM, root=0)} \quad (\textbf{Không truyền cấu trúc cây!})
-    };
-
-    \node[box, below=0.28cm of inf, text width=9.8cm, draw=accentGreen, fill=white!80!bgBeige] (out) {%
-        \textbf{Đầu ra Rank 0:} $\hat{y}_i = \arg\max_c P_{\text{global}}[i, c]$ \quad (Băng thông cố định $8N_{\text{test}}K \approx 3{,}2\,\text{MB}$)
-    };
-
-    \draw[arr] (prep) -- (dist);
-    \draw[arr] (dist.south) -- ++(0,-0.14) -| (r0.north);
-    \draw[arr] (dist.south) -- (r1.north);
-    \draw[arr] (dist.south) -- ++(0,-0.14) -| (rp.north);
-    \draw[arr] (r0.south) -- ++(0,-0.14) -| ([xshift=-3.8cm]inf.north);
-    \draw[arr] (r1.south) -- (inf.north);
-    \draw[arr] (rp.south) -- ++(0,-0.14) -| ([xshift=3.8cm]inf.north);
-    \draw[arr] (inf) -- (out);
-\end{tikzpicture}%
-}
-
-\slidefooter
-\end{frame}
-
-% ==================== SLIDE 6: TỐI ƯU BỘ NHỚ & LÕI NUMBA ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 2 \& 3 • Tối ưu Cấp phần cứng}{Bộ Nhớ \texttt{Feature-Major}, Mảng Phẳng \texttt{SoA} \& \texttt{SplitMix64}}
-
-\begin{columns}[T]
-\begin{column}{0.485\textwidth}
-    \calloutbox{1. Bố cục Feature-Major $(D \times N)$ \texttt{uint8}}{%
-        \begin{itemize}\setlength{\itemsep}{1.5pt}\setlength{\leftmargin}{9pt}
-            \item Mỗi đặc trưng $f$ nằm liền kề trong RAM (1 byte/mẫu) $\to$ tối ưu \textbf{Spatial Locality} \& Hardware Prefetcher khi quét \texttt{X\_binned\_T[f, idx[i]]}.
-            \item Tập kiểm thử giữ chuẩn \textbf{Row-Major} $(N_{\text{test}}\times D)$ để tăng tốc duyệt cây.
-        \end{itemize}
-    }
-
-    \vspace{0.16cm}
-    \calloutbox{2. Phân hoạch tại chỗ \& DFS giới hạn ngăn xếp}{%
-        \begin{itemize}\setlength{\itemsep}{1.5pt}\setlength{\leftmargin}{9pt}
-            \item \textbf{In-place Two-Pointer:} Hoán đổi chỉ số trên \texttt{idx[start:end]} tại chỗ $\to$ \textbf{0 cấp phát động} ở từng nút.
-            \item \textbf{Iterative DFS Stack:} Đẩy nút con lớn hơn trước $\to$ chiều sâu ngăn xếp $\le h_{\max}+2$.
-        \end{itemize}
-    }
-\end{column}
-
-\begin{column}{0.485\textwidth}
-    \calloutbox{3. Lưu trữ cây mảng phẳng \texttt{SoA}}{%
-        Loại bỏ hoàn toàn \texttt{class Node} (con trỏ đệ quy \& GIL). Toàn bộ rừng gọn trong 5 mảng NumPy liên tục:
-        \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-            \item \texttt{feat[t,u]} (\texttt{int32}), \texttt{thresh[t,u]} (\texttt{uint8})
-            \item \texttt{left[t,u]}, \texttt{right[t,u]} (\texttt{int32})
-            \item \texttt{probs[t,u,c]} (\texttt{float32})
-        \end{itemize}
-    }
-
-    \vspace{0.16cm}
-    \calloutbox{4. Bộ sinh ngẫu nhiên song song tất định}{%
-        \begin{itemize}\setlength{\itemsep}{1.5pt}\setlength{\leftmargin}{9pt}
-            \item \texttt{SeedSequence(seed).spawn(M)} tạo $M$ hạt giống \texttt{uint64} độc lập thống kê theo chỉ số cây $t$.
-            \item Hạt nhân thuần hàm \textbf{SplitMix64} chạy không khóa trong \texttt{Numba} $\to$ \textbf{khớp từng bit (MD5)} ở mọi $P, T$!
-        \end{itemize}
-    }
-\end{column}
-\end{columns}
-
-\slidefooter
-\end{frame}
-
-% ==================== SLIDE 7: PHÂN PHỐI MPI-3, HYBRID & LẬP LỊCH ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 2 \& 3 • Thiết kế Song song}{Phân Phối MPI-3, Biến Thể Hybrid \& Lập Lịch Tác Vụ}
-
-\begin{columns}[T]
-\begin{column}{0.32\textwidth}
-    \begin{tikzpicture}
-        \node[fill=boxBg, draw=navyMain, line width=0.8pt, rounded corners=4pt,
-              inner xsep=6.5pt, inner ysep=5pt, text width=\dimexpr\linewidth-15pt\relax,
-              minimum height=4.45cm, align=left] {%
-            \raggedright
-            {\fontsize{8.2pt}{10pt}\selectfont \textbf{\color{navyMain} Phân phối Dữ liệu}}\par\vspace{0.08cm}
-            {\fontsize{7.4pt}{9.5pt}\selectfont \color{navyMain}
-            \textbf{Zero-copy \texttt{comm.Bcast}:}\\
-            Truyền trực tiếp buffer NumPy không qua \texttt{pickle}, nhưng nhân bản RAM gấp $P$ lần trên cùng máy.\\[0.14cm]
-            \textbf{MPI-3 Shared Memory:}\\
-            \texttt{Split\_type(SHARED)} + \texttt{Win.Allocate\_shared} $\to$ \textbf{1 bản sao/nút} + \texttt{leader\_comm} hỗ trợ đa nút!}
-        };
-    \end{tikzpicture}
-\end{column}
-
-\begin{column}{0.32\textwidth}
-    \begin{tikzpicture}
-        \node[fill=boxBg, draw=navyMain, line width=0.8pt, rounded corners=4pt,
-              inner xsep=6.5pt, inner ysep=5pt, text width=\dimexpr\linewidth-15pt\relax,
-              minimum height=4.45cm, align=left] {%
-            \raggedright
-            {\fontsize{8.2pt}{10pt}\selectfont \textbf{\color{navyMain} Biến thể Song song Lai}}\par\vspace{0.08cm}
-            {\fontsize{7.4pt}{9.5pt}\selectfont \color{navyMain}
-            \textbf{Hybrid-A (Hạt thô -- Tree):}\\
-            \texttt{prange(local\_n\_trees)} trong mỗi rank. Các luồng ghi vào hàng riêng \texttt{forest\_*[t]}, \textbf{0 barrier đồng bộ}.\\[0.14cm]
-            \textbf{Hybrid-B (Hạt mịn -- Feat):}\\
-            Song song $m_{\text{try}}$ đặc trưng tại nút lớn ($n_{\text{node}} \ge 2048$) dùng \texttt{hist\_3d[k,b,c]}.}
-        };
-    \end{tikzpicture}
-\end{column}
-
-\begin{column}{0.32\textwidth}
-    \begin{tikzpicture}
-        \node[fill=boxBg, draw=navyMain, line width=0.8pt, rounded corners=4pt,
-              inner xsep=6.5pt, inner ysep=5pt, text width=\dimexpr\linewidth-15pt\relax,
-              minimum height=4.45cm, align=left] {%
-            \raggedright
-            {\fontsize{8.2pt}{10pt}\selectfont \textbf{\color{navyMain} Lập lịch Tác vụ}}\par\vspace{0.08cm}
-            {\fontsize{7.4pt}{9.5pt}\selectfont \color{navyMain}
-            \textbf{Lập lịch Tĩnh (\texttt{static}):}\\
-            Chia đều $\lfloor M/P\rfloor$ hoặc $\lceil M/P\rceil$ cây cho mọi rank. Chi phí điều phối = 0; tận dụng cả $P$ rank.\\[0.14cm]
-            \textbf{Lập lịch Động (\texttt{dynamic}):}\\
-            Master (Rank 0) cấp lô nhỏ (\texttt{chunk=2}) qua \texttt{ANY\_SOURCE} tới $P-1$ Workers triệt tiêu \textit{straggler}.}
-        };
-    \end{tikzpicture}
-\end{column}
+  \end{column}
 \end{columns}
 
 \vspace{0.18cm}
-\calloutbox{Kiểm soát chống Oversubscription \& Chuẩn đo lường}{%
-    Bắt buộc giữ $P \times T \le N_{\text{logical}}$ qua \texttt{NUMBA\_NUM\_THREADS=$T$}, \texttt{set\_num\_threads($T$)}, ép \texttt{OMP/MKL/OPENBLAS\_NUM\_THREADS=1}, và tách riêng pha \textbf{JIT Warm-up} trước \texttt{MPI.Wtime()}.
+\begin{center}
+\cardbox[TealDark]{0.96\linewidth}{%
+  \centering\footnotesize\textbf{Cam kết khoa học:} Toàn bộ mã nguồn không gán cứng đường dẫn (\texttt{pathlib.Path}); mọi con số trong báo cáo và slide được đo đạc thực tế trên cùng phần cứng và truy xuất trực tiếp từ \texttt{results/benchmark\_results.json}.
 }
-
-\slidefooter
+\end{center}
 \end{frame}
 
-% ==================== SLIDE 8: MÔI TRƯỜNG & TĂNG TỐC BIÊN DỊCH JIT ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 4 • Thực nghiệm 1a}{Môi Trường, Chuẩn Đo HPC \& Tăng Tốc Biên Dịch JIT}
-
+% =====================================================================
+% SLIDE 3: PROBLEM & 5 HPC BOTTLENECKS (P1)
+% =====================================================================
+\begin{frame}{Đặt vấn đề: Giới hạn của Random Forest Truyền thống}
+\framesubtitle{Phần 1 $\cdot$ Bài toán \& Lõi Numba}
 \begin{columns}[T]
-\begin{column}{0.485\textwidth}
-    \calloutbox{Cấu hình Phần cứng \& Bộ dữ liệu}{%
-        \begin{itemize}\setlength{\itemsep}{1.5pt}\setlength{\leftmargin}{9pt}
-            \item \textbf{CPU:} Intel Core i3-10100F @ 3,60\,GHz (4 nhân vật lý / 8 luồng HT, \textbf{6\,MB L3 Cache}).
-            \item \textbf{RAM \& OS:} 16\,GB DDR4, Windows 64-bit, MS-MPI 10.1, \texttt{mpi4py 4.1.2}, \texttt{Numba 0.68.1}.
-            \item \textbf{Synthetic:} Hỗn hợp Gaussian phi tuyến (20D, 5C), $N \in \{100\text{k}, 200\text{k}, 400\text{k}, 800\text{k}\}$.
-            \item \textbf{UCI Covertype:} $581{,}012$ mẫu thực tế, 54D, 7C.
-        \end{itemize}
+  \begin{column}{0.47\textwidth}
+    \cardbox[CrimsonWarn]{\linewidth}{%
+      {\small\bfseries\color{CrimsonWarn} Thách thức thuật toán \& ngôn ngữ}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{Chi phí sắp xếp lặp lại:} CART chuẩn phải sort trên $\sqrt{D}$ cột ở mọi nút $\Rightarrow O(M\sqrt{D}\,N \log^2 N)$.\\[4pt]
+      $\bullet$ \textbf{Khóa GIL \& vòng lặp Python:} Đa luồng Python chuẩn không thể chạy song song trên đa nhân.\\[4pt]
+      $\bullet$ \textbf{Truy cập ngẫu nhiên:} Đọc \texttt{y[idx[i]]} gây \textit{cache miss} liên tục ở dữ liệu hàng triệu dòng.}
     }
-\end{column}
-
-\begin{column}{0.485\textwidth}
-    \calloutbox{3 Nguyên tắc Chuẩn mực HPC}{%
-        \begin{itemize}\setlength{\itemsep}{1.5pt}\setlength{\leftmargin}{9pt}
-            \item \textbf{Không dùng Speedup ảo:} Lấy mốc chuẩn $T_1 = \text{Numba } (1\times 1)$ đã biên dịch, không lấy Python thuần làm mẫu số.
-            \item \textbf{Tách thời gian JIT Warm-up:} Biên dịch trước barrier \texttt{MPI.Wtime()}.
-            \item \textbf{Trung vị \& Kiểm tra MD5:} Chạy lặp 2--3 lần lấy trung vị, đối chiếu mã băm MD5 vector dự đoán.
-        \end{itemize}
+  \end{column}
+  \begin{column}{0.50\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} 5 Nút thắt khi song song 1D MPI đơn thuần}\\[4pt]
+      {\footnotesize
+      \textbf{1. Nhân bản RAM (\texttt{MPI.Bcast}):} Tổng bộ nhớ tăng theo $O(P)$ bản sao.\\[3pt]
+      \textbf{2. Lãng phí Rank 0 (Master--Worker):} Mất $1/P$ CPU ($25\%$ tại $P=4$).\\[3pt]
+      \textbf{3. Tiền xử lý tuần tự:} Tính phân vị ở Rank~0 chặn tăng tốc Amdahl.\\[3pt]
+      \textbf{4. Suy luận theo mẫu:} Mỗi mẫu nhảy qua cả $M$ cây $\Rightarrow$ văng L1/L2 cache.\\[3pt]
+      \textbf{5. Mất cân bằng \& giới hạn RAM:} Chia tĩnh lệch khi cây sâu khác nhau; không chạy được nếu $N >$ RAM 1 máy.}
     }
-\end{column}
+  \end{column}
 \end{columns}
-
-\vspace{0.16cm}
-{\fontsize{8.0pt}{9.8pt}\selectfont \textbf{\color{navyMain} Thực nghiệm 1a — Đối chứng \texttt{Pure Python} vs. \texttt{Numba JIT (1×1)} ($N_{\text{train}}=20\text{k}$, 8 cây, $h_{\max}=10$):}}\\[0.08cm]
-\begin{columns}[T]
-    \begin{column}{0.32\textwidth}
-        \kpicard{accentGreen}{87,08$\times$}{Tăng tốc Huấn luyện}{\texttt{2,9694\,s} $\rightarrow$ \texttt{0,0341\,s}}
-    \end{column}
-    \begin{column}{0.32\textwidth}
-        \kpicard{navyMain}{39,47$\times$}{Tăng tốc Suy luận}{\texttt{0,1263\,s} $\rightarrow$ \texttt{0,0032\,s}}
-    \end{column}
-    \begin{column}{0.32\textwidth}
-        \kpicard{accentOrange}{96,42\%}{Độ chính xác tương đương}{Python thuần: 96,46\% (4\,MB RAM)}
-    \end{column}
-\end{columns}
-
-\slidefooter
 \end{frame}
 
-% ==================== SLIDE 9: SO SÁNH VỚI SCIKIT-LEARN ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 4 • Thực nghiệm 1b}{Đối Chứng \texttt{scikit-learn} \& Kiểm Chứng Tất Định MD5}
-
-\centering
-\framedfig[height=3.55cm]{../bao_cao/images/fig_vs_sklearn.png}
-
-\vspace{0.10cm}
+% =====================================================================
+% SLIDE 4: DISTRIBUTED QUANTILE BINNING + POISSON(1) (P1)
+% =====================================================================
+\begin{frame}{Lượng tử hóa Phân vị Phân tán \& Weighted Poisson(1)}
+\framesubtitle{Phần 1 $\cdot$ Bài toán \& Lõi Numba}
 \begin{columns}[T]
-\begin{column}{0.485\textwidth}
-    \calloutbox{Synthetic 400k (20D, 5C, $h_{\max}=12$, 64 cây)}{%
-        \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-            \item \textbf{Hybrid-A ($2\times 4$):} Tổng \textbf{5,54\,s} (gồm 0,18\,s binning) $\to$ nhanh gấp \textbf{7,5$\times$} \texttt{sklearn} 8 luồng (41,73\,s) \& gần \textbf{30$\times$} 1 nhân (165,60\,s).
-            \item Acc \textbf{98,01\%} (vs. 97,95\%); MD5: \texttt{d7ce259a5824}.
-        \end{itemize}
+  \begin{column}{0.48\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} 1. Phân vị phân tán (\texttt{MPI.Alltoallv})}\\[4pt]
+      {\footnotesize
+      $\bullet$ Nén \texttt{float32} (4\,B) $\to$ \texttt{uint8} (1\,B), tối đa $B=256$ ngăn ($4\times$ RAM).\\[3pt]
+      $\bullet$ \textbf{4 bước:} (1) Chọn cùng tập phác thảo $32{,}768$ chỉ số $\to$ (2) \texttt{Alltoallv} chia đều $D$ cột để tính phân vị song song $\to$ (3) \texttt{Allgatherv} gom \texttt{edges} ($<55$\,KB) $\to$ (4) \texttt{Numba prange} lượng tử hóa.\\[3pt]
+      $\bullet$ \textbf{Kết quả:} Cho bảng \texttt{edges} \textbf{giống từng bit} bản tuần tự $P=1$.\\[3pt]
+      $\bullet$ \textbf{Fast path \texttt{eff\_bins[f]}:} Cột nhị phân rút còn $2$ ngăn $\Rightarrow$ giảm \textbf{$128\times$} kích thước histogram ($B=256$).}
     }
-\end{column}
-
-\begin{column}{0.485\textwidth}
-    \calloutbox{UCI Covertype 581k (54D, 7C, $h_{\max}=14$)}{%
-        \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-            \item \textbf{Hybrid-A ($4\times 2$):} Tổng \textbf{23,66\,s} $\to$ nhanh gấp \textbf{2,41$\times$} \texttt{sklearn} 8 luồng (57,11\,s) \& \textbf{2,12$\times$} 4 nhân (50,21\,s).
-            \item Acc $77{,}19\%$ vs. $80{,}71\%$ ($B=64$, \textit{Elevation}); MD5: \texttt{8e2931528555}.
-        \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \cardbox[EmeraldMain]{\linewidth}{%
+      {\small\bfseries\color{EmeraldMain} 2. Weighted Poisson(1) Bootstrap}\\[4pt]
+      {\footnotesize
+      Thay vì rút $N$ chỉ mục có hoàn lại toàn cục:\\[3pt]
+      $\displaystyle W_{t,i} \sim \mathrm{Binomial}\!\left(N,\frac{1}{N}\right) \xrightarrow{N\to\infty} \mathrm{Poisson}(1)$\\[4pt]
+      $\bullet$ Ánh xạ phi trạng thái \texttt{gid -> uint8} bằng hàm trộn \texttt{\_splitmix64} và nghịch đảo CDF 64-bit.\\[3pt]
+      $\bullet$ \textbf{Nén $36{,}8\%$ mẫu gốc:} Vì $\Pr(W=0)=e^{-1}$, chỉ giữ $\approx 63{,}2\%$ mẫu hoạt động.\\[3pt]
+      $\bullet$ \textbf{Bất biến lát cắt:} \textit{Model-Parallel} và \textit{Data-Parallel} (mảnh $N/P$) luôn tái tạo cùng tập bootstrap không tốn 1 bit truyền thông!}
     }
-\end{column}
+  \end{column}
 \end{columns}
-
-\slidefooter
 \end{frame}
 
-% ==================== SLIDE 10: STRONG SCALING & VÁCH L3 CACHE ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 4 • Thực nghiệm 2}{Strong Scaling \& Hiện Tượng Vách Bộ Nhớ Đệm L3 (6\,MB)}
-
-\centering
-\framedfig[height=3.80cm]{../bao_cao/images/fig_strong_scaling.png}
-
-\vspace{0.12cm}
+% =====================================================================
+% SLIDE 5: NUMBA CORE + CO-PARTITIONING + SUBTRACTION + DETERMINISM (P1)
+% =====================================================================
+\begin{frame}{Tối ưu Lõi \texttt{Numba} JIT: Co-Partitioning \& Trừ biểu đồ}
+\framesubtitle{Phần 1 $\cdot$ Bài toán \& Lõi Numba}
 \begin{columns}[T]
-\begin{column}{0.32\textwidth}
-    \calloutbox{Vùng L3-Resident ($\le 200\text{k}$)}{%
-        $1{,}6$--$3{,}2\text{ MB}$ gọn trong 6\,MB L3:\\
-        • 100k: $\mathbf{4{,}03\times}$ ($1{,}85\text{s}\to 0{,}46\text{s}$)\\
-        • 200k: $\mathbf{3{,}65\times}$ ($4{,}90\text{s}\to 1{,}35\text{s}$)
+  \begin{column}{0.52\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Tối ưu truy cập bộ nhớ đệm CPU}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{Bố cục Feature-Major \texttt{(D, N)}:} Mỗi đặc trưng \texttt{x\_row} nằm liên tiếp 1 byte/mẫu.\\[3pt]
+      $\bullet$ \textbf{Đồng phân hoạch \texttt{(idx, w\_arr, y\_perm)}:} Hoare đổi chỗ cả 3 mảng lúc chia nút $\Rightarrow$ vòng lặp nóng đọc \texttt{w\_arr[i]}, \texttt{y\_perm[i]} \textbf{tuần tự 100\%}:
+      \texttt{hist[x\_row[idx[i]], y\_perm[i]] += w\_arr[i]}\\[3pt]
+      $\bullet$ \textbf{Zero-recount child counts:} Đẩy thẳng tổng lớp nút con trái/phải qua ngăn xếp DFS và mảng BFS.\\[3pt]
+      $\bullet$ \textbf{Trừ biểu đồ (\texttt{bytree}):} $\mathbf{H}_{\text{large}} = \mathbf{H}_{\text{parent}} - \mathbf{H}_{\text{small}}$ giảm $\approx 50\%$ quét mẫu (đối chứng với \texttt{bynode} chuẩn).}
     }
-\end{column}
-
-\begin{column}{0.32\textwidth}
-    \calloutbox{Vùng Memory-Bound ($\ge 400\text{k}$)}{%
-        $X_{\text{bin}}^T + P\times\text{idx}$ vượt 6\,MB L3 $\to$ nghẽn băng thông DDR4 tại $P=4$ (800k: $2{,}04\times$; Covertype: $1{,}65\times$, giống \texttt{sklearn} $1{,}55\times$).
+  \end{column}
+  \begin{column}{0.44\textwidth}
+    \cardbox[AmberAccent]{\linewidth}{%
+      {\small\bfseries\color{AmberAccent} Bảo toàn Tất định DFS $\equiv$ BFS}\\[4pt]
+      {\footnotesize
+      Làm sao cây dựng theo DFS (\texttt{Model}) và BFS (\texttt{Data/2D}) giống hệt từng nút?\\[3pt]
+      \textbf{1. Mã nút Heap \texttt{cid} (\texttt{uint64}):}\\
+      Gốc $= 1$, trái $= 2\cdot\text{cid}$, phải $= 2\cdot\text{cid}+1$. PRNG rút $m_{\text{try}}$ cột phụ thuộc duy nhất $(\texttt{tree\_seed}, \texttt{cid})$.\\[3pt]
+      \textbf{2. Tích lũy \texttt{int32} + Gini \texttt{float64}:}\\
+      Cộng nguyên chính xác trên MPI; chấm điểm Gini trên IEEE-754 \texttt{float64} với ngưỡng \texttt{score > best + 1e-12}.\\[3pt]
+      \textbf{3. Suy luận ổn định:}\\
+      \texttt{argmax(round(proba, 11))}.}
     }
-\end{column}
-
-\begin{column}{0.32\textwidth}
-    \calloutbox{Suy luận Siêu tuyến tính}{%
-        Giữ cây cục bộ + \texttt{MPI.Reduce}:\\
-        • Covertype: $\mathbf{10{,}43\times}$ ($3{,}72\text{s}\to 0{,}36\text{s}$)\\
-        • Syn-800k: $\mathbf{10{,}15\times}$ ($6{,}45\text{s}\to 0{,}64\text{s}$)\\
-        (chi phí \texttt{Reduce} $\le 74\,\text{ms}$)
-    }
-\end{column}
+  \end{column}
 \end{columns}
-
-\slidefooter
 \end{frame}
 
-% ==================== SLIDE 11: WEAK SCALING ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 4 • Thực nghiệm 3}{Mở Rộng Yếu (Weak Scaling — Định Luật Gustafson)}
-
-\centering
-\framedfig[height=3.45cm]{../bao_cao/images/fig_weak_scaling.png}
-
-\vspace{0.10cm}
+% =====================================================================
+% SLIDE 6: COMPACT CSR + CACHE-BLOCKED INFERENCE (P1)
+% =====================================================================
+\begin{frame}{Đóng gói CSR Nén \& Suy luận Cache-Blocked (512 mẫu)}
+\framesubtitle{Phần 1 $\cdot$ Bài toán \& Lõi Numba}
 \begin{columns}[T]
-\begin{column}{0.485\textwidth}
-    \calloutbox{(a) Tree Weak Scaling ($N=200\text{k}$, $16$ cây/rank)}{%
-        \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-            \item $P=1 \to 4$ nhân ($16 \to 64$ cây): $1{,}61\,\text{s} \to 2{,}06\,\text{s}$ ($E_{\text{weak}} = \mathbf{78{,}3\%}$, Scaled Speedup $\mathbf{3{,}13\times}$).
-            \item Tại $P=8$ (128 cây, HT): giảm còn $34{,}1\%$ ($4{,}72\,\text{s}$) do 2 luồng logic chia sẻ 1 nhân vật lý.
-        \end{itemize}
+  \begin{column}{0.48\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Biểu diễn rừng CSR chỉ $13 + 4K$ bytes/nút}\\[4pt]
+      {\footnotesize
+      $\bullet$ Bản \texttt{Naive} cấp phát cứng $2^{h_{\max}+1}-1$ nút/cây $\Rightarrow$ tốn \textbf{82,0\,MB} cho 64 cây ($h_{\max}=14$).\\[4pt]
+      $\bullet$ \texttt{pack\_csr\_from\_batches} cắt bỏ mọi nút thừa thành 6 mảng phẳng: \texttt{tree\_offsets}, \texttt{csr\_feat}, \texttt{csr\_thresh (uint8)}, \texttt{csr\_left}, \texttt{csr\_right}, \texttt{csr\_probs}.\\[4pt]
+      $\bullet$ Chỉ còn \textbf{41\,B/nút} ($K=7$) $\Rightarrow$ toàn rừng thu gọn về \textbf{4,67\,MB} (\textbf{giảm 17,54$\times$}), từng cây nằm gọn trong cache L1/L2!}
     }
-\end{column}
-
-\begin{column}{0.485\textwidth}
-    \calloutbox{(b) Data Weak Scaling (32 cây, $100\text{k}$ mẫu/rank)}{%
-        \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-            \item Thời gian tăng phi tuyến $1{,}20 \to 2{,}42 \to 5{,}62 \to 24{,}70\,\text{s}$ ($E_{\text{weak}} = 4{,}9\%$).
-            \item Nguyên nhân kép: số nút/cây tăng gấp đôi ($2{,}553 \to 5{,}017$) \& tập làm việc vượt 6\,MB L3 xuống DRAM.
-        \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \cardbox[EmeraldMain]{\linewidth}{%
+      {\small\bfseries\color{EmeraldMain} Đảo vòng lặp: Tree-Outer Cache-Blocked}\\[4pt]
+      {\footnotesize
+      \textbf{Cách cũ:} \texttt{sample} (ngoài) $\to$ \texttt{tree} (trong) $\Rightarrow$ đẩy cây khỏi L1/L2 sau mỗi mẫu.\\[4pt]
+      \textbf{2D-HistRF:} \texttt{prange(n\_blocks)} (512 mẫu) $\to$ \texttt{for t} $\to$ 512 mẫu:\\
+      $\bullet$ Cây $t$ ở yên trong L1/L2 cho cả 512 mẫu ($\approx 27{,}6$\,KB lát mẫu + $32{,}8$\,KB buffer).\\[4pt]
+      $\bullet$ Tăng tốc suy luận \textbf{2,50$\times$} vs CSR không chia khối.\\[4pt]
+      $\bullet$ Kết thúc bằng \texttt{ens\_comm.Reduce(SUM)} + \texttt{data\_comm.Gatherv(\texttt{uint8})}.}
     }
-\end{column}
+  \end{column}
 \end{columns}
-
-\slidefooter
 \end{frame}
 
-% ==================== SLIDE 12: MA TRẬN HYBRID & BẪY OVERSUBSCRIPTION ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 4 • Thực nghiệm 4}{Ma Trận Song Song Lai ($P \times T$) \& Bẫy Quá Tải Luồng}
+% =====================================================================
+% SLIDE 7: 2D PROCESS GRID ARCHITECTURE (P2)
+% =====================================================================
+\begin{frame}{Kiến trúc Tổng thể: Lưới Tiến trình 2D ($P = P_{\text{ens}} \times P_{\text{data}}$)}
+\framesubtitle{Phần 2 $\cdot$ Kiến trúc 2D-HistRF \& HPC}
+\begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+    \begin{center}
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[font=\sffamily]
+      \draw[draw=AmberAccent,fill=AmberLight!35,dashed,rounded corners=4pt] (0.2,0.2) rectangle (2.6,4.85);
+      \draw[draw=AmberAccent,fill=AmberLight!35,dashed,rounded corners=4pt] (3.2,0.2) rectangle (5.6,4.85);
+      \draw[draw=AmberAccent,fill=AmberLight!35,dashed,rounded corners=4pt] (6.2,0.2) rectangle (8.6,4.85);
+      \node[text=AmberAccent,font=\scriptsize\bfseries] at (1.4,4.55) {Shard $d=0$};
+      \node[text=AmberAccent,font=\scriptsize\bfseries] at (4.4,4.55) {Shard $d=1$};
+      \node[text=AmberAccent,font=\scriptsize\bfseries] at (7.4,4.55) {Shard $P_{\text{data}}-1$};
 
-\centering
-\framedfig[height=3.70cm]{../bao_cao/images/fig_hybrid_oversub.png}
+      \draw[draw=TealMain,fill=TealLight!50,rounded corners=4pt] (-0.1,2.85) rectangle (8.9,3.95);
+      \draw[draw=TealMain,fill=TealLight!50,rounded corners=4pt] (-0.1,1.50) rectangle (8.9,2.60);
+      \draw[draw=TealMain,fill=TealLight!50,rounded corners=4pt] (-0.1,0.30) rectangle (8.9,1.25);
 
-\vspace{0.10cm}
-\calloutbox{3 Phát hiện Kiến trúc Quan trọng (Synthetic 400k, 64 cây, khớp MD5 \texttt{d7ce259a5824})}{%
-    \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-        \item \textbf{Hybrid-A ($2\times 2$) cân bằng tốc độ -- RAM:} Đạt $\mathbf{6{,}79\,\text{s}}$ ($2{,}51\times$), sát Pure MPI $4\times 1$ ($6{,}62\,\text{s}$, $2{,}57\times$) nhưng \textbf{giảm 47,4\% RAM riêng} ($264\,\text{MB}$ vs. $502\,\text{MB}$).
-        \item \textbf{Hạt thô (Hybrid-A) áp đảo hạt mịn (Hybrid-B):} Hybrid-A nhanh gấp $\mathbf{1{,}51\times}$ ($2\times 2$) và $\mathbf{1{,}71\times}$ ($4\times 2$) do không bị barrier đồng bộ tại hàng nghìn nút.
-        \item \textbf{\color{accentRed}Bẫy Oversubscription ($P\times T > 8$):} Quá tải luồng làm hiệu năng lao dốc — $4\times 4$ chậm \textbf{41\%}, $4\times 8$ chậm \textbf{47\%}, $8\times 4$ chậm tới \textbf{87\%} ($12{,}36\,\text{s}$, $992\,\text{MB}$ RAM)!
-    \end{itemize}
+      \node[draw=EmeraldMain,fill=EmeraldMain!20,rounded corners=2pt,minimum width=1.9cm,minimum height=0.75cm,font=\scriptsize,align=center,line width=1pt] at (1.4,3.4) {\textbf{R0} $(0,0)$\\Root};
+      \node[draw=TealMain,fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=0.75cm,font=\scriptsize] at (4.4,3.4) {\textbf{R1} $(0,1)$};
+      \node[draw=TealMain,fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=0.75cm,font=\scriptsize] at (7.4,3.4) {$(0,P_d{-}1)$};
+
+      \node[draw=TealMain,fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=0.75cm,font=\scriptsize] at (1.4,2.05) {$(1,0)$};
+      \node[draw=TealMain,fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=0.75cm,font=\scriptsize] at (4.4,2.05) {$(1,1)$};
+      \node[draw=TealMain,fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=0.75cm,font=\scriptsize] at (7.4,2.05) {$(1,P_d{-}1)$};
+
+      \node[draw=TealMain,fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=0.65cm,font=\scriptsize] at (1.4,0.78) {$(P_e{-}1,0)$};
+      \node[draw=TealMain,fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=0.65cm,font=\scriptsize] at (4.4,0.78) {$(P_e{-}1,1)$};
+      \node[draw=TealMain,fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=0.65cm,font=\scriptsize] at (7.4,0.78) {\textbf{R}$(P{-}1)$};
+
+      \node[text=TealMain,font=\scriptsize\bfseries,anchor=west] at (9.05,3.4) {\texttt{data\_comm} ($e=0$)};
+      \node[text=TealMain,font=\scriptsize\bfseries,anchor=west] at (9.05,2.05) {\texttt{Allreduce(SUM)}};
+      \node[text=TealMain,font=\scriptsize\bfseries,anchor=west] at (9.05,0.78) {$e=P_{\text{ens}}-1$};
+
+      \draw[->,>=latex,thick,AmberAccent] (2.4,1.25) -- (2.4,1.50);
+      \draw[->,>=latex,thick,AmberAccent] (2.4,2.60) -- (2.4,2.85);
+      \draw[->,>=latex,thick,EmeraldMain] (7.4,3.8) -- (7.4,4.16) -- (1.4,4.16) -- (1.4,3.8);
+      \node[fill=white,draw=EmeraldMain,rounded corners=2pt,inner sep=2pt,font=\tiny\bfseries,text=EmeraldMain] at (4.4,4.16) {\texttt{Gatherv} $\to$ Rank 0};
+    \end{tikzpicture}%
+    }
+    \end{center}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Thống nhất 5 kiến trúc bằng \texttt{comm.Split}}\\[4pt]
+      {\footnotesize
+      $\bullet$ \texttt{data\_comm}: đồng bộ phân vị + \texttt{Allreduce} trong nhóm $P_{\text{data}}$ tiến trình.\\[3pt]
+      $\bullet$ \texttt{ens\_comm}: giữ cùng mảnh dữ liệu, chia $M/P_{\text{ens}}$ cây, gộp xác suất qua \texttt{Reduce}.\\[4pt]
+      \textbf{Ánh xạ các mô thức:}\\
+      $\triangleright$ $P_{\text{data}}=1$: \textbf{Model-Parallel} (\texttt{static}, \texttt{mw}, \texttt{rma})\\
+      $\triangleright$ $P_{\text{ens}}=1$: \textbf{Data-Parallel} (\texttt{data\_allreduce})\\
+      $\triangleright$ $P_{\text{ens}}>1, P_{\text{data}}>1$: \textbf{2D-Hybrid} (\texttt{hybrid\_2d})\\[3pt]
+      Kết hợp $T$ luồng \texttt{Numba} nội bộ $\Rightarrow W = P_{\text{ens}} \times P_{\text{data}} \times T$.}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 8: MODEL PARALLEL & LOCK-FREE MPI-3 RMA (P2)
+% =====================================================================
+\begin{frame}{Mô hình 1: Song song theo Mô hình \& Lock-Free \texttt{MPI-3 RMA}}
+\framesubtitle{Phần 2 $\cdot$ Kiến trúc 2D-HistRF \& HPC}
+\begin{table}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{} l c c p{3.6cm} Y @{}}
+\toprule
+\textbf{Kiến trúc} & \textbf{Worker} & \textbf{Động} & \textbf{Cơ chế điều phối} & \textbf{Điểm mạnh / Yếu} \\
+\midrule
+\texttt{model\_static} & $P$ (100\%) & Không & Chia đều $M/P$ cây lúc đầu & Chi phí 0; $\mathrm{LIF}$ tăng mạnh khi cây lệch sâu \\
+\texttt{model\_mw} & $P - 1$ & Có & 2 phía \texttt{MPI.ANY\_SOURCE} & Cân bằng tốt; \textbf{lãng phí $1/P$ CPU ở Rank 0} \\
+\textbf{\texttt{model\_rma}} & \textbf{$P$ (100\%)} & \textbf{Có} & \textbf{1 phía \texttt{Fetch\_and\_op}} & \textbf{Không tốn Master + tự kéo lô chống lệch tải} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\vspace{0.05cm}
+\begin{columns}[T]
+  \begin{column}{0.52\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\footnotesize\bfseries\color{TealMain} Cơ chế Hồ tác vụ 1 phía (\texttt{src/rf\_engine.py})}\\[3pt]
+      {\scriptsize
+      1. Rank~0 cấp phát đúng \textbf{8 byte} bộ đếm nguyên tử \texttt{MPI.Win.Allocate}.\\
+      2. Mọi rank (\textbf{gồm cả Rank~0}) khóa chia sẻ thụ động (\texttt{LOCK\_SHARED}), gọi \texttt{Fetch\_and\_op(MPI.SUM)} để lấy chỉ số \texttt{tid\_s} rồi \texttt{Flush/Unlock}.\\
+      3. Cuối cùng gọi \texttt{merge\_csr\_forests} nối các cụm cây CSR.}
+    }
+  \end{column}
+  \begin{column}{0.44\textwidth}
+    \cardbox[EmeraldMain]{\linewidth}{%
+      {\footnotesize\bfseries\color{EmeraldMain} Khi nào \texttt{model\_rma} vượt trội?}\\[3pt]
+      {\scriptsize
+      $\bullet$ Không có giao tiếp trong suốt lúc phát triển cây.\\[3pt]
+      $\bullet$ Khi các cây có độ sâu chênh lệch (\texttt{heterogeneous}), độ lệch tải $\mathrm{LIF}$ giảm từ $1{,}42$ (Static) xuống còn $\mathbf{1{,}07}$, nhanh hơn Master--Worker tới \textbf{1,49$\times$} ($P=4$).}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 9: DATA-PARALLEL BATCHED LEVEL-WISE ALLREDUCE & HYBRID 2D (P2)
+% =====================================================================
+\begin{frame}{Mô hình 2 \& 3: Batched Level-Wise \texttt{Allreduce} \& Hybrid 2D}
+\framesubtitle{Phần 2 $\cdot$ Kiến trúc 2D-HistRF \& HPC}
+\begin{columns}[T]
+  \begin{column}{0.54\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} 6 Bước vòng mặt trận (\texttt{kernels\_numba.py})}\\[3pt]
+      {\footnotesize
+      Gom $B \le 16$ cây một lô, duyệt BFS từng tầng tránh gửi $F$ tin lẻ:\\[2pt]
+      \textbf{1. Lọc nút dừng tại chỗ (\texttt{\_filter\_frontier\_nodes}):} Nút thuần, nhỏ hơn \texttt{min\_split} hay chạm sâu tối đa tự ra lá $\to$ không truyền MPI.\\[1pt]
+      \textbf{2. Cắt lát \texttt{max\_frontier} $= 256$:} Giữ bộ đệm gọn trong cache L3.\\[1pt]
+      \textbf{3. Đóng gói nén theo \texttt{eff\_bins[f]}:} Không cấp phát ngăn rỗng.\\[1pt]
+      \textbf{4. Tích lũy phẳng không khóa \texttt{prange(F * m\_try)}.}\\[1pt]
+      \textbf{5. Gom đúng 1 lần \texttt{data\_comm.Allreduce(MPI.SUM)}.}\\[1pt]
+      \textbf{6. Đánh giá Gini \texttt{float64} + phân hoạch Hoare song song.}}
+    }
+  \end{column}
+  \begin{column}{0.43\textwidth}
+    \cardbox[AmberAccent]{\linewidth}{%
+      {\small\bfseries\color{AmberAccent} Lợi thế toán học của 2D-Hybrid}\\[3pt]
+      {\footnotesize
+      So với Data-Parallel 1D ($1 \times P$):\\[3pt]
+      $\bullet$ Chia đôi áp lực mạng: mỗi hàng xử lý $M/P_{\text{ens}}$ cây qua $P_{\text{data}}$ rank $\Rightarrow$ độ sâu tập thể giảm từ $\log_2 P$ xuống $\log_2 P_{\text{data}}$.\\[3pt]
+      $\bullet$ \textbf{Tổng lưu lượng \texttt{Allreduce} giảm $P_{\text{ens}}\times$}.\\[3pt]
+      $\bullet$ Khi kết hợp \texttt{numba\_threads} $T > 1$ (\texttt{4x2x2}), khai thác thêm \texttt{prange} trên lát $N/P_{\text{data}}$ mà không mở rộng miền \texttt{Allreduce}.}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 10: DATA DISTRIBUTION STRATEGIES (P2)
+% =====================================================================
+\begin{frame}{Phân phối Dữ liệu: \texttt{Bcast}, \texttt{MPI-3 SHM} \& \texttt{Sharding}}
+\framesubtitle{Phần 2 $\cdot$ Kiến trúc 2D-HistRF \& HPC}
+\begin{table}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{} p{2.1cm} p{3.9cm} p{2.7cm} Y @{}}
+\toprule
+\textbf{Chiến lược} & \textbf{Cơ chế MPI} & \textbf{Bản sao / Nút} & \textbf{Ý nghĩa HPC} \\
+\midrule
+\texttt{Bcast} & \texttt{comm.Bcast} mảng NumPy & $P_{\text{node}}$ bản rời nhau & Đơn giản nhưng nhân bản RAM $P\times$ \\
+\textbf{\texttt{MPI-3 SHM}} & \texttt{Split\_type} + \texttt{Allocate\_shared} & \textbf{1 bản vật lý} & Rank~0/node cấp phát; rank khác trỏ \texttt{Shared\_query(0)} \\
+\textbf{\texttt{Sharding}} & \texttt{Scatterv} + \texttt{ens\_comm.Bcast} & $P_{\text{ens}}/P_{\text{node}}$ lát $1/P_{\text{data}}$ & Xử lý $N$ vượt quá RAM một máy \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\vspace{0.05cm}
+\begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\footnotesize\bfseries\color{TealMain} Sẵn sàng cho cụm đa nút (\texttt{leader\_comm})}\\[3pt]
+      {\scriptsize
+      \texttt{distribute\_model\_shm} tách \texttt{shm\_comm} (cùng máy) và \texttt{leader\_comm} (liên máy): chỉ gửi mạng đúng $1$ lần tới mỗi nút vật lý trước khi chia sẻ RAM nội bộ.}
+    }
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \cardbox[AmberAccent]{\linewidth}{%
+      {\footnotesize\bfseries\color{AmberAccent} Giới hạn tiến trình Python đa nhân}\\[3pt]
+      {\scriptsize
+      Mỗi tiến trình \texttt{mpiexec} vẫn mang $\approx 134\,\text{MB}$ USS nền (thư viện LLVM/Numba/NumPy). Vì thế với $N \le 1\text{M}$, \texttt{Pure Numba} hoặc \texttt{Hybrid 2x1x4} cực kỳ tiết kiệm RAM.}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 11: HPC THEORY — AMDAHL, GUSTAFSON, HOCKNEY, CROSSOVER (P2)
+% =====================================================================
+\begin{frame}{Nền tảng Lý thuyết HPC: Amdahl, Gustafson \& Hockney}
+\framesubtitle{Phần 2 $\cdot$ Kiến trúc 2D-HistRF \& HPC}
+\begin{columns}[T]
+  \begin{column}{0.47\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Thước đo \& Định luật mở rộng}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{Speedup \& Efficiency:} $S(p) = \dfrac{T_{\text{seq}}}{T(p)}, \; E(p) = \dfrac{S(p)}{p}$\\[4pt]
+      $\bullet$ \textbf{Load Imbalance:} $\mathrm{LIF} = \dfrac{T_{\max}}{\bar{T}} \ge 1$\\[4pt]
+      $\bullet$ \textbf{Amdahl (Strong):} $S \le \dfrac{1}{s + (1-s)/p}$\\
+      {\scriptsize (bị chặn bởi lượng tử hóa tuần tự \& quét ngưỡng)}\\
+      $\bullet$ \textbf{Gustafson (Weak):} $S = p - s(p-1)$\\
+      $\bullet$ \textbf{Quá đăng ký:} Phải giữ $P \times T \le N_{\text{logical}}$ ($16$).}
+    }
+  \end{column}
+  \begin{column}{0.49\textwidth}
+    \cardbox[CrimsonWarn]{\linewidth}{%
+      {\small\bfseries\color{CrimsonWarn} Mô hình Hockney \& Ngưỡng chuyển pha}\\[4pt]
+      {\footnotesize
+      Chi phí đồng bộ \texttt{Allreduce} theo cây nhị thức:
+      \[
+      T_{\text{AR}} \approx 2 R_{\text{rounds}}\,\alpha \log_2 P_{\text{data}} + 2\beta\,\frac{4 M N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K}{P_{\text{ens}}}
+      \]
+      \textbf{Điều kiện nghẽn tầng sâu $\ell$:}
+      \[
+      \bar{B}_{\text{eff}} \cdot K \;>\; \frac{\eta N}{2^\ell \, P_{\text{data}}}
+      \]
+      $\triangleright$ \textbf{Synthetic dày ($\bar{B}_{\text{eff}}=64$):} ở tầng sâu, kích thước histogram lớn hơn số mẫu cục bộ $\Rightarrow$ \texttt{Allreduce} chi phối.\\
+      $\triangleright$ \textbf{Covertype thưa ($\texttt{eff\_bins}=2$):} chỉ $14$ ô \texttt{int32}; \texttt{hybrid\_2d} đẩy lùi điểm nghẽn đi $\log_2 P_{\text{ens}}$ tầng.}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 12: CODEBASE PORTABILITY & OPEN MPI ENVIRONMENT CONTROL (P2)
+% =====================================================================
+\begin{frame}{Hiện thực Khả chuyển \& Kiểm soát Hạ tầng Open MPI 5}
+\framesubtitle{Phần 2 $\cdot$ Kiến trúc 2D-HistRF \& HPC}
+\begin{columns}[T]
+  \begin{column}{0.53\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Tổ chức mô-đun khả chuyển trong \texttt{src/}}\\[4pt]
+      {\footnotesize
+      Zero hardcoded paths qua \texttt{pathlib.Path(\_\_file\_\_).resolve()}:\\[3pt]
+      $\bullet$ \texttt{data\_pipeline.py}: sinh lát cắt xác định, phân vị phân tán.\\
+      $\bullet$ \texttt{kernels\_numba.py}: các hàm \texttt{@njit} Poisson(1), DFS/BFS, CSR.\\
+      $\bullet$ \texttt{rf\_engine.py}: điều phối lưới 2D, MPI-3 SHM/RMA, đo \texttt{psutil}.\\
+      $\bullet$ \texttt{test\_correctness.py}: bộ 5 ca kiểm thử \texttt{pytest}.\\
+      $\bullet$ \texttt{run\_benchmarks.py}: chạy tự động Exp 1--6 + checkpoint.\\
+      $\bullet$ \texttt{plot\_figures.py}: kết xuất tự động 6 biểu đồ 300 DPI.}
+    }
+  \end{column}
+  \begin{column}{0.44\textwidth}
+    \cardbox[AmberAccent]{\linewidth}{%
+      {\small\bfseries\color{AmberAccent} Khắc phục hạ tầng \& 3 kỷ luật đo HPC}\\[4pt]
+      {\footnotesize
+      \textbf{1. Open MPI 5.0.11 vs MPICH 5.0.2:} Phát hiện MPICH dùng \texttt{ch4:ofi/libfabric} trên macOS bị nghẽn tập thể nặng từ $P \ge 7$. Chuyển sang Open MPI + \texttt{mpi\_yield\_when\_idle=1} xử lý triệt để tới $P=16$.\\[4pt]
+      \textbf{2. Tách JIT Warmup:} Biên dịch trước trên tập $128\times 6$ trước khi đo \texttt{MPI.Wtime}.\\[4pt]
+      \textbf{3. Ghim luồng \& Trung vị:} Ép \texttt{OMP=MKL=OPENBLAS=1}, lặp $3$--$5$ lần lấy trung vị.}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 13: CORRECTNESS & UNIVERSAL BIT-EXACT MD5 PARITY (P2)
+% =====================================================================
+\begin{frame}{Kiểm chứng Đúng đắn: 5/5 \texttt{pytest} \& Bit-Exact MD5 Parity}
+\framesubtitle{Phần 2 $\cdot$ Kiến trúc 2D-HistRF \& HPC}
+\begin{columns}[T]
+  \begin{column}{0.50\textwidth}
+    \cardbox[EmeraldMain]{\linewidth}{%
+      {\footnotesize\bfseries\color{EmeraldMain} \texttt{pytest -v src/test\_correctness.py}: 5/5 PASSED (120,64\,s)}\\[3pt]
+      {\scriptsize
+      \textbf{1. \texttt{test\_sharded\_synthetic\_data\_exact}:} Ghép 4 lát cắt lệch khớp bit 100\% bản sinh đơn.\\[2pt]
+      \textbf{2. \texttt{test\_histogram\_subtraction\_exactness}:} Phép trừ \texttt{bytree} khớp 6 mảng CSR; sai số xác suất $< 10^{-12}$.\\[2pt]
+      \textbf{3. \texttt{test\_nbins\_validation}:} Chặn \texttt{n\_bins > 256} an toàn.\\[2pt]
+      \textbf{4. \texttt{test\_universal\_bit\_exact\_md5\_...}:} Chạy 9 cấu hình \texttt{mpiexec} qua 5 kiến trúc đều cho cùng MD5; xác nhận Rank~0 tính ở \texttt{model\_rma} nhưng nghỉ ở \texttt{model\_mw}.\\[2pt]
+      \textbf{5. \texttt{test\_covertype\_and\_heterogeneous\_...}:} Khớp MD5 tuyệt đối trên Covertype độ sâu lệch.}
+    }
+  \end{column}
+  \begin{column}{0.47\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\footnotesize\bfseries\color{TealMain} Bằng chứng MD5 trong toàn bộ Benchmark}\\[4pt]
+      {\scriptsize
+      \begin{tabular}{@{} l l l @{}}
+      \toprule
+      \textbf{Thực nghiệm} & \textbf{Cấu hình} & \textbf{MD5 chung} \\
+      \midrule
+      Exp 2 Covertype & 15 ($P=1..16$) & \texttt{3e05536ac22a} \\
+      Exp 2 Syn 1M & 15 ($P=1..16$) & \texttt{e8c72af16ff4} \\
+      Exp 4 Grid 2D & 19 ($W=1..64$) & \texttt{e8c72af16ff4} \\
+      Exp 5 Hetero & 6 ($P=4, 8$) & \texttt{749ae42d5fa4} \\
+      Exp 1a Sub & 2 (Dir vs Sub) & \texttt{5458f0bf15f8} \\
+      \bottomrule
+      \end{tabular}\\[6pt]
+      Mọi chế độ $1\times 1$, $8\times 1$, $1\times 16$, $4\times 2\times 2$ hay $8\times 1\times 8$ đều ra \textbf{cùng một dự đoán duy nhất}.}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 14: EXPERIMENTAL SETUP (P3)
+% =====================================================================
+\begin{frame}{Thiết lập Thực nghiệm Trên Phần cứng Đa nhân Thực tế}
+\framesubtitle{Phần 3 $\cdot$ Thực nghiệm \& Kết luận}
+\begin{columns}[T]
+  \begin{column}{0.46\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Hệ thống \& Ngăn xếp đo lường}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{CPU:} Intel Core i9-9880H @ 2,30\,GHz\\
+      \quad (\textbf{8 nhân vật lý / 16 luồng logic}).\\[4pt]
+      $\bullet$ \textbf{RAM / OS:} 32,0\,GB RAM, macOS~26.7.\\[4pt]
+      $\bullet$ \textbf{Môi trường:} Python 3.11.18, Open MPI 5.0.11, \texttt{mpi4py 4.1.2}, \texttt{Numba 0.68.1}, \texttt{scikit-learn 1.9.1}.\\[4pt]
+      $\bullet$ \textbf{Tổng thời lượng chạy 6 thực nghiệm:} $\approx 105$ phút (chạy cô lập, đo USS/RSS từng tiến trình bằng \texttt{psutil}).}
+    }
+  \end{column}
+  \begin{column}{0.51\textwidth}
+    \cardbox[AmberAccent]{\linewidth}{%
+      {\small\bfseries\color{AmberAccent} Hai tập dữ liệu \& Sáu câu hỏi thực nghiệm}\\[4pt]
+      {\footnotesize
+      \textbf{Tập dữ liệu:} (1) \textbf{UCI Covertype} ($581{,}012$ mẫu, $D=54$, $K=7$, nhiều cột nhị phân thưa); (2) \textbf{Synthetic} ($1\text{M}$--$2\text{M}$ mẫu, $D=32$, $K=8$, đặc dày liên tục).\\[4pt]
+      \textbf{Exp 1:} Tách lớp tối ưu Numba/CSR \& So sánh \texttt{scikit-learn}.\\
+      \textbf{Exp 2:} Strong Scaling ($P=1..16$) qua 3 mô hình song song.\\
+      \textbf{Exp 3:} Weak Scaling (Gustafson) tới 128 cây / 2 triệu mẫu.\\
+      \textbf{Exp 4:} Ma trận lưới 2D $P_{\text{ens}}\times P_{\text{data}}\times T$ \& Quá đăng ký.\\
+      \textbf{Exp 5:} Static vs Master--Worker vs MPI-3 RMA ($\mathrm{LIF}$).\\
+      \textbf{Exp 6:} Dấu chân USS (\texttt{Bcast} vs \texttt{SHM}) \& Binning \texttt{Alltoallv}.}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 15: EXP 1a & 1b — ABLATION & VS SCIKIT-LEARN (P3)
+% =====================================================================
+\begin{frame}{Thực nghiệm 1: Tách lớp Lõi \& Đối sánh \texttt{scikit-learn}}
+\framesubtitle{Phần 3 $\cdot$ Thực nghiệm \& Kết luận}
+\begin{columns}[c]
+  \begin{column}{0.66\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{../bao_cao/images/fig_ablation_sklearn.png}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Kết quả chính (64 cây, $d=14$)}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{Ablation lõi:} $31{,}46 \to 16{,}43\,\text{s}$ (\textbf{1,91$\times$} đơn nhân); Trừ biểu đồ \texttt{bytree} đạt \textbf{2,47$\times$} ($21{,}02 \to 8{,}52\,\text{s}$).\\[3pt]
+      $\bullet$ \textbf{CSR Block-512:} RAM giảm \textbf{17,54$\times$} ($82{,}0 \to 4{,}67\,\text{MB}$); suy luận nhanh hơn \textbf{2,50$\times$}.\\[3pt]
+      $\bullet$ \textbf{vs \texttt{sklearn n\_jobs=8}:} Nhanh hơn \textbf{6,73$\times$}--\textbf{7,71$\times$} trên Covertype và \textbf{15,83$\times$} ($7{,}54\,\text{s}$ vs $119{,}37\,\text{s}$) trên Synthetic $1\text{M}$ ($B=256$, acc $0{,}9491$ vs $0{,}9501$).}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 16: EXP 2 — STRONG SCALING ACROSS 3 PARADIGMS (P3)
+% =====================================================================
+\begin{frame}{Thực nghiệm 2: Strong Scaling \& Truyền thông \texttt{Allreduce}}
+\framesubtitle{Phần 3 $\cdot$ Thực nghiệm \& Kết luận}
+\begin{columns}[c]
+  \begin{column}{0.66\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{../bao_cao/images/fig_paradigms_strong.png}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Xác thực mô hình Hockney}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{\texttt{model\_rma}:} Mở rộng đến \textbf{7,23$\times$} ($2{,}46\,\text{s}$) trên Covertype ($P=16$) và đỉnh \textbf{4,59$\times$} ($3{,}67\,\text{s}$) trên Synthetic $1\text{M}$ ($P=12$).\\[3pt]
+      $\bullet$ \textbf{Data dày vs thưa:} Trên Syn $1\text{M}$ $P=16$, \texttt{Allreduce} vọt lên $12{,}52\,\text{s}$ (\textbf{60,3\%} tổng thời gian)!\\[3pt]
+      $\bullet$ \textbf{\texttt{hybrid\_2d 4x2} cứu nghẽn:} Cắt \texttt{Allreduce} đi \textbf{6,0$\times$} trên Syn $1\text{M}$ ($4{,}37 \to 0{,}73\,\text{s}$), nhanh gần gấp $2\times$ \texttt{data\_allreduce 1x8}, suy luận nhanh nhất ($0{,}105\,\text{s}$).}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 17: EXP 3 — WEAK SCALING (GUSTAFSON) (P3)
+% =====================================================================
+\begin{frame}{Thực nghiệm 3: Weak Scaling theo Gustafson (đến 2M mẫu)}
+\framesubtitle{Phần 3 $\cdot$ Thực nghiệm \& Kết luận}
+\begin{columns}[c]
+  \begin{column}{0.67\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.71\textheight,keepaspectratio]{../bao_cao/images/fig_weak_scaling.png}
+  \end{column}
+  \begin{column}{0.31\textwidth}
+    \cardbox[EmeraldMain]{\linewidth}{%
+      {\small\bfseries\color{EmeraldMain} Tải cố định / Tiến trình}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{Ensemble Weak ($M=16P$):}\\
+      Hiệu suất giữ ở \textbf{99,8\%} ($P=2$) và \textbf{108,4\%} ($P=4$, $2{,}23\,\text{s}$); tại $P=8$ ($128$ cây) đạt \textbf{72,8\%} ($S_{\text{Gust}}=5{,}82\times$).\\[5pt]
+      $\bullet$ \textbf{Data Weak ($N=250\text{k}\cdot P$):}\\
+      Đạt \textbf{88,1\%} ở $1\text{M}$ mẫu ($2{,}15\,\text{s}$); mở rộng tới \textbf{2 triệu mẫu} ở $P=8$ trong \textbf{3,55\,s} (giao tiếp $0{,}64\,\text{s}$, $E=53{,}4\%$, $S_{\text{Gust}}=4{,}27\times$).}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 18: EXP 4 — 2D GRID PARETO & OVERSUBSCRIPTION (P3)
+% =====================================================================
+\begin{frame}{Thực nghiệm 4: Lưới $P_{\text{ens}} \times P_{\text{data}} \times T$ \& Quá đăng ký}
+\framesubtitle{Phần 3 $\cdot$ Thực nghiệm \& Kết luận}
+\begin{columns}[c]
+  \begin{column}{0.67\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{../bao_cao/images/fig_2d_hybrid_oversub.png}
+  \end{column}
+  \begin{column}{0.31\textwidth}
+    \cardbox[CrimsonWarn]{\linewidth}{%
+      {\small\bfseries\color{CrimsonWarn} 19 Cấu hình (MD5=\texttt{e8c72af16ff4})}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{Pure Numba \texttt{1x1x8}:} \textbf{5,61$\times$} ($2{,}82\,\text{s}$) chỉ tốn \textbf{222\,MB USS}.\\[3pt]
+      $\bullet$ \textbf{Hybrid 1D \texttt{2x1x4}:} Đạt \textbf{5,36$\times$} ($2{,}95\,\text{s}$) bằng \texttt{8x1x1} nhưng tốn \textbf{340\,MB vs 1\,273\,MB} (ít hơn \textbf{3,74$\times$} RAM!).\\[3pt]
+      $\bullet$ \textbf{2D+T \texttt{4x2x2}:} \textbf{3,16$\times$} ($5{,}00\,\text{s}$), nhanh gần gấp $2\times$ \texttt{1x8x1} ($9{,}85\,\text{s}$).\\[3pt]
+      $\bullet$ \textbf{Oversub \texttt{8x1x8} (64w):} $6{,}17\times$, tốn $1\,300\,\text{MB}$, hiệu suất/luồng tụt xuống \textbf{9,6\%}.}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 19: EXP 5 — RMA SCHEDULING & LIF (P3)
+% =====================================================================
+\begin{frame}{Thực nghiệm 5: Cân bằng tải Động với Lock-Free \texttt{MPI-3 RMA}}
+\framesubtitle{Phần 3 $\cdot$ Thực nghiệm \& Kết luận}
+\begin{columns}[c]
+  \begin{column}{0.67\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.71\textheight,keepaspectratio]{../bao_cao/images/fig_rma_scheduling.png}
+  \end{column}
+  \begin{column}{0.31\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Covertype 64 cây (Độ sâu lệch)}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{Static chia đều số cây} nhưng khi độ sâu lệch, $\mathrm{LIF}$ vọt lên \textbf{1,23} ($P=4$) và \textbf{1,42} ($P=8$ -- chờ rỗi $42{,}4\%$).\\[4pt]
+      $\bullet$ \textbf{Master--Worker:} $\mathrm{LIF}$ đẹp ($1{,}01$--$1{,}06$) nhưng mất Rank~0 ($21\%$ chậm hơn ở $P=4$ uniform).\\[4pt]
+      $\bullet$ \textbf{Lock-Free RMA} giữ $\mathrm{LIF}=1{,}03$--$1{,}08$ và dùng $100\%$ nhân: nhanh hơn Static \textbf{1,44$\times$} ($P=8$: $1{,}30$ vs $1{,}86\,\text{s}$) \& hơn MW \textbf{1,49$\times$} ($P=4$).}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 20: EXP 6 — MEMORY FOOTPRINT & BINNING SCALING (P3)
+% =====================================================================
+\begin{frame}{Thực nghiệm 6: Tiết kiệm RAM SHM \& Tăng tốc Lượng tử hóa}
+\framesubtitle{Phần 3 $\cdot$ Thực nghiệm \& Kết luận}
+\begin{columns}[c]
+  \begin{column}{0.67\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.71\textheight,keepaspectratio]{../bao_cao/images/fig_memory_pipeline.png}
+  \end{column}
+  \begin{column}{0.31\textwidth}
+    \cardbox[EmeraldMain]{\linewidth}{%
+      {\small\bfseries\color{EmeraldMain} Giảm USS \& Phá điểm nghẽn Binning}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{MPI-3 SHM ($P=8$):} Giảm tổng USS từ $1\,324{,}7 \to 1\,077{,}7\,\text{MB}$ trên Syn $1\text{M}$ (\textbf{$-247$\,MB / $-18{,}6\%$}) và $-248{,}9$\,MB (\textbf{$-18{,}8\%$}) trên Covertype; $\approx 134$\,MB/rank là nền runtime Python+LLVM.\\[4pt]
+      $\bullet$ \textbf{Alltoallv Binning ($B=256$):} Tăng tốc \textbf{6,78$\times$} trên Syn $1\text{M}$ ($2{,}27 \to 0{,}335\,\text{s}$, \textbf{84,8\%} hiệu suất) \& \textbf{4,29$\times$} trên Covertype ($0{,}725 \to 0{,}169\,\text{s}$).}
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 21: CONFIGURATION DECISION GUIDE (P3)
+% =====================================================================
+\begin{frame}{Khuyến nghị Lựa chọn Cấu hình 2D-HistRF Theo Bài toán}
+\framesubtitle{Phần 3 $\cdot$ Thực nghiệm \& Kết luận}
+\begin{table}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{} p{3.9cm} p{2.5cm} p{2.9cm} Y @{}}
+\toprule
+\textbf{Kịch bản dữ liệu \& phần cứng} & \textbf{Kiến trúc chọn} & \textbf{Lưới khuyến nghị} & \textbf{Lý do định lượng} \\
+\midrule
+Dữ liệu vừa RAM, 1 nút đa nhân & \texttt{model\_static}/\texttt{rma} & $1\times 1\times T$ hoặc $2\times 1\times 4$ & Không tốn giao tiếp học; tiết kiệm tới $5{,}7\times$ USS (dùng chung 1 runtime). \\
+\addlinespace[3pt]
+Cây độ sâu lệch / dừng sớm & \texttt{model\_rma} + \texttt{shm} & $P\times 1\times 1$ ($P\le N_{\text{phys}}$) & Kéo $\mathrm{LIF}$ từ $1{,}42 \to 1{,}07$; nhanh hơn Static $1{,}44\times$ \& dùng $100\%$ CPU. \\
+\addlinespace[3pt]
+$N$ vượt RAM 1 máy, cột thưa & \texttt{data\_allreduce} & $1\times P\times 1$ & Chia RAM $1/P$; nén \texttt{eff\_bins[f]} giữ thông điệp \texttt{Allreduce} nhỏ. \\
+\addlinespace[3pt]
+$N$ vượt RAM, đặc trưng dày & \texttt{hybrid\_2d} & $P_{\text{ens}}\times P_{\text{data}}\times T$ (\texttt{4x2x2}) & Cắt lưu lượng \texttt{Allreduce} đi $6\times$; nhanh gần $2\times$ Data-Parallel 1D. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\vspace{0.05cm}
+\begin{center}
+\cardbox[AmberAccent]{0.96\linewidth}{%
+  \centering\footnotesize\textbf{Nguyên tắc vàng trên đa nhân:} Luôn khống chế $P_{\text{ens}} \cdot P_{\text{data}} \cdot T \le N_{\text{logical}}$ (tốt nhất quanh $N_{\text{physical}} = 8$) và bật \texttt{OMP=MKL=OPENBLAS=1}.
 }
-
-\slidefooter
+\end{center}
 \end{frame}
 
-% ==================== SLIDE 13: MPI-3 SHARED MEMORY VS BCAST ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 4 • Thực nghiệm 5a}{Bộ Nhớ \texttt{MPI-3 Shared Memory} vs. \texttt{MPI.Bcast}}
-
-\centering
-\framedfig[height=3.80cm]{../bao_cao/images/fig_memory_shm.png}
-
-\vspace{0.12cm}
+% =====================================================================
+% SLIDE 22: CONCLUSIONS, LIMITATIONS, FUTURE WORK & Q&A (P3)
+% =====================================================================
+\begin{frame}{Kết luận, Hạn chế \& Hướng Phát triển}
+\framesubtitle{Phần 3 $\cdot$ Thực nghiệm \& Kết luận}
 \begin{columns}[T]
-\begin{column}{0.485\textwidth}
-    \calloutbox{UCI Covertype 581k ($P=8$ tiến trình)}{%
-        \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-            \item \textbf{Tiết kiệm RAM riêng:} Giảm $1{,}192{,}8 \to 941{,}7\,\text{MB}$ $\to$ tiết kiệm đúng $\mathbf{251{,}1\,\text{MB}}$ ($= 7 \times 35{,}8\,\text{MB}$ bản sao dữ liệu).
-            \item \textbf{Thời gian phân phối:} Nhanh hơn $\mathbf{2{,}83\times}$ ($230{,}4\,\text{ms} \to 81{,}3\,\text{ms}$).
-        \end{itemize}
+  \begin{column}{0.48\textwidth}
+    \cardbox[TealMain]{\linewidth}{%
+      {\small\bfseries\color{TealMain} Đóng góp cốt lõi của 2D-HistRF}\\[4pt]
+      {\footnotesize
+      $\checkmark$ Lõi \texttt{Numba} (Poisson(1) + đồng phân hoạch + \texttt{eff\_bins} + CSR Block-512) vượt \texttt{scikit-learn} tới \textbf{7,71$\times$}--\textbf{15,83$\times$}.\\[3pt]
+      $\checkmark$ Thống nhất 3 mô thức trong lưới 2D; \texttt{Alltoallv} binning đạt \textbf{6,78$\times$}; \texttt{MPI-3 RMA} đạt \textbf{1,44$\times$} khi cây lệch.\\[3pt]
+      $\checkmark$ \textbf{Bit-Exact MD5 Parity} trên mọi cấu hình (5/5 \texttt{pytest} PASS); mở rộng tới \textbf{2M mẫu} trong $3{,}55\,\text{s}$.}
     }
-\end{column}
-
-\begin{column}{0.485\textwidth}
-    \calloutbox{Synthetic 800k ($P=8$) \& Ý nghĩa kiến trúc}{%
-        \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-            \item \textbf{Synthetic 800k:} Tiết kiệm $\mathbf{137{,}9\,\text{MB}}$ USS; phân phối nhanh hơn $\mathbf{4{,}79\times}$ ($120{,}8\,\text{ms} \to 25{,}2\,\text{ms}$).
-            \item Phần nền $\sim 118\,\text{MB}$/rank là Python + LLVM runtime $\to$ khẳng định lợi ích của mô hình lai giảm $P$.
-        \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \cardbox[CrimsonWarn]{\linewidth}{%
+      {\small\bfseries\color{CrimsonWarn} Hạn chế \& Hướng phát triển}\\[4pt]
+      {\footnotesize
+      $\bullet$ \textbf{Hạn chế:} \texttt{Allreduce} nghẽn tầng sâu ở dữ liệu đặc dày; băng thông RAM 1 máy bão hòa sau 8 nhân; lượng tử hóa 256 mức giảm nhẹ acc trên Covertype ($0{,}774$ vs $0{,}807$); trừ biểu đồ chỉ dùng với \texttt{bytree}.\\[4pt]
+      $\bullet$ \textbf{Tương lai:} Chạy cụm đa nút (\texttt{leader\_comm} qua InfiniBand), gom nút con thích nghi ở tầng sâu (\textit{Subtree Gathering}), và đưa nhân \texttt{prange(F*m\_try)} lên \textbf{Numba CUDA + NCCL}.}
     }
-\end{column}
+  \end{column}
 \end{columns}
 
-\slidefooter
-\end{frame}
-
-% ==================== SLIDE 14: PROFILING & LẬP LỊCH TĨNH VS ĐỘNG ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 4 • Thực nghiệm 5b}{Phân Rã Đường Ống (Profiling) \& Lập Lịch Tĩnh vs. Động}
-
-\centering
-\framedfig[height=3.55cm]{../bao_cao/images/fig_profiling_sched.png}
-
-\vspace{0.10cm}
-\begin{columns}[T]
-\begin{column}{0.485\textwidth}
-    \calloutbox{(a) Phân rã Pipeline (UCI Covertype 581k)}{%
-        \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-            \item \textbf{Huấn luyện cây:} Chiếm \textbf{92\%--97\%} tổng thời gian ($36{,}34\,\text{s} / 37{,}81\,\text{s} = 96{,}1\%$ ở $P=4$).
-            \item \textbf{Binning (Rank 0):} $\sim 2\%$ ($0{,}64$--$1{,}02\,\text{s}$); \textbf{SHM:} $<0{,}2\%$.
-            \item Phần tuần tự Amdahl cực thấp ($\mathbf{f < 0{,}03}$).
-        \end{itemize}
-    }
-\end{column}
-
-\begin{column}{0.485\textwidth}
-    \calloutbox{(b) Lập lịch Tĩnh vs. Động Master-Worker}{%
-        \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-            \item \textbf{4 Workers ($P=5$ Dynamic vs. $P=4$ Static):} Động nhanh hơn $\mathbf{7{,}0\%}$ ($25{,}71\,\text{s}$ vs. $27{,}66\,\text{s}$, $\mathrm{LIF}=1{,}008$).
-            \item \textbf{Ở $P=8$:} Động hạ $\mathrm{LIF}$ từ $\mathbf{1{,}198 \to 1{,}044}$ ($[10,10,10,8,10,8,8]$), hiệu quả cao trên cụm lớn ($P \ge 16$).
-        \end{itemize}
-    }
-\end{column}
-\end{columns}
-
-\slidefooter
-\end{frame}
-
-% ==================== SLIDE 15: KẾT LUẬN, HẠN CHẾ & HƯỚNG PHÁT TRIỂN ====================
-\begin{frame}[plain, t]
-\slideheader{Chương 5 • Tổng kết}{Kết Luận, Hạn Chế \& Hướng Phát Triển}
-
-\begin{columns}[T]
-\begin{column}{0.485\textwidth}
-    \calloutbox{4 Đóng góp Đạt được}{%
-        \begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\leftmargin}{11pt}
-            \item \textbf{Tốc độ lõi \& Vượt \texttt{sklearn}:} JIT tăng tốc $\mathbf{87{,}08\times}$ so với Python thuần; Hybrid-A nhanh hơn \texttt{sklearn} 8 luồng $\mathbf{7{,}5\times}$ (400k) và $\mathbf{2{,}41\times}$ (Covertype 581k).
-            \item \textbf{Kiến trúc lai tất định:} MD5 khớp tuyệt đối 100\% trên mọi cấu hình $(P, T)$.
-            \item \textbf{MPI-3 SHM \& Reduce Voting:} Tiết kiệm $251{,}1\,\text{MB}$ RAM; suy luận tăng tốc $\mathbf{10{,}43\times}$.
-            \item \textbf{Giải mã quy luật HPC:} Chứng minh vách 6\,MB L3 Cache \& bẫy Oversubscription ($-87\%$).
-        \end{enumerate}
-    }
-\end{column}
-
-\begin{column}{0.485\textwidth}
-    \calloutbox{Hạn chế Hiện tại}{%
-        \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\leftmargin}{9pt}
-            \item Thực nghiệm mới chạy trên 1 nút 4 nhân/8 luồng.
-            \item Độ phân giải $B=64$ giảm $3{,}52\%$ Acc trên Covertype; bước Binning vẫn tập trung tại Rank 0.
-        \end{itemize}
-    }
-
-    \vspace{0.15cm}
-    \calloutbox{4 Hướng Phát triển}{%
-        \begin{enumerate}\setlength{\itemsep}{1.5pt}\setlength{\leftmargin}{11pt}
-            \item Thử nghiệm cụm đa nút (sẵn \texttt{leader\_comm}) + \textit{Distributed Quantile Sketch}.
-            \item Tăng $\mathbf{B=256}$ (vẫn \texttt{uint8}) + \textit{Histogram Subtraction Trick} (giảm 50\% truy cập bộ nhớ).
-            \item Tăng tốc GPU bằng \texttt{Numba CUDA} + CUDA-aware MPI.
-            \item Đóng gói chuẩn \texttt{scikit-learn} API + HDF5/Parquet.
-        \end{enumerate}
-    }
-\end{column}
-\end{columns}
-
-\slidefooter
-\end{frame}
-
-% ==================== SLIDE 16: CẢM ƠN & Q&A ====================
-\begin{frame}[plain, c]
-\begin{tikzpicture}[remember picture,overlay]
-    \node[anchor=west, text width=12.8cm] at ($(current page.west)+(0.9cm, 0.55cm)$) {%
-        {\fontsize{25pt}{30pt}\selectfont \textbf{\color{navyMain} CẢM ƠN THẦY VÀ CÁC BẠN}}\\[0.08cm]
-        {\fontsize{25pt}{30pt}\selectfont \textbf{\color{navyMain} ĐÃ LẮNG NGHE!}}\\[0.38cm]
-        \pillbox{\fontsize{11pt}{13pt}\selectfont Phần Trao Đổi \& Hỏi Đáp (Q\&A)}
-    };
-
-    \node[anchor=south west, align=left, text width=13.0cm] at ($(current page.south west)+(0.9cm, 0.60cm)$) {%
-        {\fontsize{9pt}{12pt}\selectfont \textbf{\color{navyMain} Nhóm thực hiện (Lớp K68A5 Khoa học dữ liệu):}} \\
-        {\fontsize{8.5pt}{11.5pt}\selectfont \color{navyMuted} Nguyễn Hữu Quyết (23001554) • Nguyễn Lê Tùng Dương (23001512) • Đặng Phương Nam (23001539)}\\[0.14cm]
-        {\fontsize{8.5pt}{11pt}\selectfont \color{navyMain} \textbf{GVHD:} TS. Mạc Đăng Trường \quad•\quad \textbf{Học phần:} Tính toán Song song (TTSS)}\\[0.08cm]
-        {\fontsize{7.8pt}{10pt}\selectfont \color{navyMuted} Mã nguồn thực nghiệm, bộ benchmark và toàn văn báo cáo: \texttt{D:\textbackslash Tính toán song song\textbackslash}}
-    };
-\end{tikzpicture}
+\vspace{0.30cm}
+\begin{center}
+{\Large\bfseries\color{TealMain} Trân trọng cảm ơn Thầy và các bạn đã lắng nghe!}\\[3pt]
+{\small\color{AmberAccent}\bfseries Kính mời Thầy và lớp đặt câu hỏi thảo luận (Q\&A)}
+\end{center}
 \end{frame}
 
 \end{document}

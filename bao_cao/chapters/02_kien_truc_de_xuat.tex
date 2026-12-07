@@ -1,191 +1,498 @@
-\chapter{THIẾT KẾ KIẾN TRÚC SONG SONG LAI (\texttt{mpi4py} VÀ \texttt{Numba})}
+\chapter{THIẾT KẾ KIẾN TRÚC 2D-HistRF (\texttt{mpi4py} VÀ \texttt{Numba})}
+\label{chap:kien_truc_de_xuat}
 
-\section{Kiến trúc tổng thể hai tầng}
+Chương này trình bày thiết kế hệ thống \textbf{2D-HistRF} (\textit{Two-Dimensional Histogram Random Forest}) trên \texttt{mpi4py}~\cite{dalcin2011mpi4py} và \texttt{Numba}~\cite{lam2015numba}. Mục tiêu của kiến trúc là gộp cả ba mô thức song song (\textit{Model-Parallel}, \textit{Data-Parallel}, \textit{2D-Hybrid}) vào cùng một khung thực thi thống nhất, đồng thời đảm bảo độ chính xác từng bit (\textit{bit-exact parity}) giữa mọi cấu hình tiến trình và luồng.
 
-Để khai thác tối đa năng lực tính toán của hệ thống đa nhân/đa nút trong khi vẫn viết toàn bộ mã nguồn bằng ngôn ngữ Python, chúng tôi thiết kế một kiến trúc song song phân cấp hai tầng kết hợp giữa \texttt{mpi4py} và \texttt{Numba} như minh họa ở Hình~\ref{fig:hybrid_arch}.
+% =====================================================================
+\section{Tổng quan kiến trúc lưới tiến trình hai chiều (2D Process Grid)}
+\label{sec:tong_quan_2d_grid}
 
-\begin{figure}[htbp]
-    \centering
-    \resizebox{\textwidth}{!}{%
-    \begin{tikzpicture}[
-        node distance=0.55cm and 0.45cm,
-        box/.style={rectangle, draw=husblue, thick, rounded corners=3pt, fill=huslight, text centered, font=\footnotesize, minimum height=0.85cm, inner sep=5pt},
-        shm/.style={rectangle, draw=husorange, thick, dashed, rounded corners=4pt, fill=orange!8, text centered, font=\footnotesize, inner sep=6pt},
-        worker/.style={rectangle, draw=husgreen, thick, rounded corners=3pt, fill=green!7, text centered, font=\scriptsize, inner sep=4pt},
-        arr/.style={-{Latex[length=2.2mm]}, thick, color=black!75}
-    ]
-        % Top: Rank 0 Preprocessing
-        \node[box, text width=11.8cm] (prep) {
-            \textbf{Tầng 0 -- Tiền xử lý trên Rank 0:} Nạp dữ liệu $(X, y)$ $\rightarrow$ Tính ngưỡng phân vị (\textit{Quantile Binning}) \\
-            $\rightarrow$ Lượng tử hóa thành ma trận \textbf{Feature-Major} $X_{\text{bin}}^T \in \{0,\dots,B-1\}^{D \times N}$ (\texttt{uint8}, giảm 4--8$\times$ RAM)
-        };
+Như đã phân tích ở Chương~1, \textit{Model-Parallel} gần như không giao tiếp lúc huấn luyện nhưng tốn RAM $O(ND)$, còn \textit{Data-Parallel} chia nhỏ RAM xuống $O(ND/P)$ nhưng chịu tải \texttt{Allreduce} qua tất cả $P$ rank. Để kết hợp ưu điểm của cả hai, \textbf{2D-HistRF} sắp xếp $P$ tiến trình MPI thành một lưới chữ nhật $P = P_{\text{ens}} \times P_{\text{data}}$ kết hợp $T$ luồng \texttt{Numba} trong từng rank ($W = P \cdot T$ luồng tính toán tổng).
 
-        % Distribution layer
-        \node[shm, below=0.55cm of prep, text width=11.8cm] (dist) {
-            \textbf{Tầng Phân phối Dữ liệu (\texttt{mpi4py}):} Chế độ \texttt{SHM} dùng \texttt{MPI.Win.Allocate\_shared} (Zero-copy, 1 bản sao/nút) \\
-            hoặc Chế độ \texttt{Bcast} dùng \texttt{comm.Bcast} chữ hoa (Buffer Protocol không qua \texttt{pickle}) + \texttt{SeedSequence} ($M$ hạt giống)
-        };
+\subsection{Tách bộ giao tiếp bằng \texttt{comm.Split}}
 
-        % MPI Ranks
-        \node[worker, below left=0.75cm and -3.7cm of dist, text width=3.55cm] (r0) {
-            \textbf{MPI Rank 0} \\
-            Nhận $m_0$ hạt giống cây \\
-            \rule{3.2cm}{0.3pt}\\
-            \textbf{Numba JIT (LLVM)}\\
-            $T$ luồng \texttt{prange}\\
-            L1-Cache Histogram\\
-            Lưu cây mảng phẳng SoA
-        };
-        \node[worker, right=0.45cm of r0, text width=3.55cm] (r1) {
-            \textbf{MPI Rank 1} \\
-            Nhận $m_1$ hạt giống cây \\
-            \rule{3.2cm}{0.3pt}\\
-            \textbf{Numba JIT (LLVM)}\\
-            $T$ luồng \texttt{prange}\\
-            L1-Cache Histogram\\
-            Lưu cây mảng phẳng SoA
-        };
-        \node[worker, right=0.45cm of r1, text width=3.55cm] (rp) {
-            \textbf{MPI Rank $P-1$} \\
-            Nhận $m_{P-1}$ hạt giống cây \\
-            \rule{3.2cm}{0.3pt}\\
-            \textbf{Numba JIT (LLVM)}\\
-            $T$ luồng \texttt{prange}\\
-            L1-Cache Histogram\\
-            Lưu cây mảng phẳng SoA
-        };
-
-        % Local inference
-        \node[box, below=0.6cm of r1, text width=11.8cm, fill=blue!5] (inf) {
-            \textbf{Suy luận cục bộ \& Bỏ phiếu mềm phân tán:} Mỗi Rank tính tổng xác suất cục bộ $\mathbf{P}^{(r)} \in \mathbb{R}^{N_{\text{test}} \times K}$ \\
-            $\rightarrow$ \texttt{comm.Reduce($\mathbf{P}^{(r)}$, $\mathbf{P}_{\text{global}}$, op=MPI.SUM, root=0)} (Không truyền cấu trúc cây!)
-        };
-
-        % Output
-        \node[box, below=0.5cm of inf, text width=8.2cm, fill=green!10, draw=husgreen] (out) {
-            \textbf{Kết quả tại Rank 0:} $\hat{y}_i = \arg\max_c P_{\text{global}}[i, c]$ (Độ chính xác, Macro-F1, Checksum tất định)
-        };
-
-        % Arrows
-        \draw[arr] (prep) -- (dist);
-        \draw[arr] (dist.south) -- ++(0,-0.25) -| (r0.north);
-        \draw[arr] (dist.south) -- (r1.north);
-        \draw[arr] (dist.south) -- ++(0,-0.25) -| (rp.north);
-        \draw[arr] (r0.south) -- ++(0,-0.22) -| ([xshift=-3.6cm]inf.north);
-        \draw[arr] (r1.south) -- (inf.north);
-        \draw[arr] (rp.south) -- ++(0,-0.22) -| ([xshift=3.6cm]inf.north);
-        \draw[arr] (inf) -- (out);
-    \end{tikzpicture}%
-    }
-    \caption{Kiến trúc song song lai hai tầng \texttt{mpi4py} + \texttt{Numba} cho huấn luyện và suy luận Random Forest quy mô lớn.}
-    \label{fig:hybrid_arch}
-\end{figure}
-
-Luồng thực thi tổng thể gồm 5 giai đoạn rõ ràng: (1) Lượng tử hóa dữ liệu thành biểu diễn Feature-Major \texttt{uint8}; (2) Phân phối dữ liệu không sao chép qua MPI-3 Shared Memory hoặc Zero-copy \texttt{Bcast}; (3) Phân bổ hạt giống cây tất định và huấn luyện song song ở hai tầng MPI $\times$ Numba; (4) Suy luận cục bộ trên tập kiểm thử; và (5) Cộng dồn ma trận xác suất bỏ phiếu mềm qua \texttt{MPI.Reduce}.
-
-\section{Tối ưu hóa bố cục bộ nhớ: Feature-Major và Structure of Arrays}
-
-Trong tính toán hiệu năng cao, tốc độ của thuật toán xây dựng cây thường bị giới hạn bởi băng thông bộ nhớ (\textit{memory-bound}) hơn là tốc độ tính toán số học. Chúng tôi áp dụng hai kỹ thuật tối ưu bố cục dữ liệu cốt lõi (Hình~\ref{fig:memory_layout}):
-
-\begin{enumerate}[label=\textbf{\arabic*.}]
-    \item \textbf{Chuyển vị Feature-Major $(D, N)$ cho tập huấn luyện:} Trong vòng lặp xây dựng biểu đồ tần suất tại một nút, thuật toán xét từng đặc trưng ứng viên $f$ cố định và duyệt qua tập chỉ số mẫu $i \in \text{idx}[\text{start}:\text{end}]$. Nếu lưu theo chuẩn hàng (\textit{Row-Major} $(N, D)$), hai mẫu liên tiếp của cùng đặc trưng $f$ nằm cách nhau một bước nhảy (\textit{stride}) bằng $D$ byte, kéo nhiều đặc trưng không dùng tới vào dòng cache (\textit{cache line}). Ngược lại, khi lưu ở dạng \textbf{Feature-Major} $(D, N)$ kiểu \texttt{uint8}, toàn bộ $N$ giá trị của đặc trưng $f$ nằm liền kề liên tục trong RAM, tăng mạnh tỷ lệ trúng bộ nhớ đệm (\textit{spatial locality}) và giúp bộ nạp trước phần cứng (\textit{hardware prefetcher}) hoạt động hiệu quả. Riêng đối với tập kiểm thử $X_{\text{test}}$, thuật toán duyệt từng mẫu qua nhiều đặc trưng khác nhau nên vẫn giữ bố cục \textbf{Row-Major} $(N_{\text{test}}, D)$ để tối ưu tốc độ suy luận.
-    \item \textbf{Lưu trữ cây dạng mảng phẳng (Structure of Arrays -- SoA):} Thay vì biểu diễn mỗi nút bằng một đối tượng Python (\texttt{class Node}) với con trỏ đệ quy (gây phân mảnh bộ nhớ Heap, chi phí cấp phát đối tượng và không tương thích với chế độ \texttt{nopython} của \texttt{Numba}), toàn bộ $M_{\text{local}}$ cây trên mỗi tiến trình được lưu gọn trong 5 mảng NumPy liên tục:
-    \begin{itemize}
-        \item \texttt{forest\_feat[$t, u$]} (\texttt{int32}): chỉ số đặc trưng phân tách tại nút $u$ của cây $t$ (bằng $-1$ nếu là nút lá);
-        \item \texttt{forest\_thresh[$t, u$]} (\texttt{uint8}): chỉ số ngăn cắt tối ưu $b^* \in [0, B-2]$;
-        \item \texttt{forest\_left[$t, u$]}, \texttt{forest\_right[$t, u$]} (\texttt{int32}): chỉ số nút con trái và phải;
-        \item \texttt{forest\_probs[$t, u, c$]} (\texttt{float32}): phân bố xác suất lớp tại nút lá.
-    \end{itemize}
-\end{enumerate}
-
-\begin{figure}[htbp]
-    \centering
-    \resizebox{\textwidth}{!}{%
-    \begin{tikzpicture}[
-        cell/.style={rectangle, draw=black!70, minimum width=0.85cm, minimum height=0.52cm, font=\scriptsize, inner sep=1pt},
-        lbl/.style={font=\footnotesize\bfseries}
-    ]
-        % Left: Row-Major vs Feature-Major
-        \node[lbl, anchor=west] at (0, 2.3) {(a) Ma trận huấn luyện Feature-Major $(D \times N)$ kiểu \texttt{uint8}};
-        \foreach \r/\fname in {0/$f_0$, 1/$f_1$, 2/$f_2$} {
-            \node[font=\scriptsize\bfseries] at (-0.45, 1.55 - \r*0.62) {\fname};
-            \foreach \c in {0,...,5} {
-                \pgfmathsetmacro{\shade}{15 + \r*12}
-                \node[cell, fill=blue!\shade] at (0.35 + \c*0.85, 1.55 - \r*0.62) {$b_{\r,\c}$};
-            }
-            \node[font=\scriptsize] at (5.65, 1.55 - \r*0.62) {$\cdots$};
-        }
-        \draw[-{Latex[length=2mm]}, thick, color=husblue] (0.0, 1.95) -- (5.2, 1.95) node[midway, above, font=\scriptsize] {Truy cập liên tục trong 1 dòng Cache (1 byte/mẫu)};
-
-        % Right: SoA Tree Arrays
-        \node[lbl, anchor=west] at (6.8, 2.3) {(b) Biểu diễn cây mảng phẳng SoA};
-        \foreach \idx/\arrname/\vals in {
-            0/\texttt{feat}/{$3$, $7$, $-1$, $1$, $-1$},
-            1/\texttt{thresh}/{$28$, $41$, $0$, $15$, $0$},
-            2/\texttt{left}/{$1$, $3$, $-1$, $5$, $-1$},
-            3/\texttt{right}/{$2$, $4$, $-1$, $6$, $-1$}
-        } {
-            \node[font=\scriptsize\ttfamily, anchor=east] at (8.15, 1.65 - \idx*0.58) {\arrname};
-            \foreach \v [count=\k from 0] in \vals {
-                \node[cell, minimum width=0.72cm, minimum height=0.45cm, fill=green!10] at (8.55 + \k*0.72, 1.65 - \idx*0.58) {\v};
-            }
-        }
-        \node[font=\scriptsize, anchor=north] at (10.0, -0.45) {Chỉ số nút $u = 0, 1, 2, 3, 4 \dots$ (Không con trỏ, không GIL)};
-    \end{tikzpicture}%
-    }
-    \caption{Tối ưu hóa bố cục bộ nhớ: (a) ma trận đặc trưng Feature-Major 1 byte và (b) lưu trữ cây dạng mảng phẳng SoA.}
-    \label{fig:memory_layout}
-\end{figure}
-
-\section{Thuật toán lõi CART trong \texttt{Numba} và Phân hoạch tại chỗ}
-
-Để triệt tiêu hoàn toàn chi phí cấp phát bộ nhớ động (\texttt{malloc}/\texttt{free}) ở từng nút và tránh tràn ngăn xếp đệ quy bên trong hàm biên dịch \texttt{Numba}, thuật toán dựng cây đơn \texttt{\_train\_single\_tree\_into} được thiết kế theo 4 kỹ thuật chính:
-\begin{enumerate}[label=\textbf{\arabic*.}]
-    \item \textbf{Phân hoạch chỉ số tại chỗ (\textit{In-place Two-Pointer Partitioning}):} Toàn bộ chỉ số mẫu bootstrap lưu trong một mảng duy nhất \texttt{idx[0:N]} (\texttt{int32}). Mỗi nút chỉ quản lý một lát cắt liên tiếp \texttt{idx[start:end]}. Sau khi tìm được $(f^*, b^*)$, hai con trỏ \texttt{lo = start} và \texttt{hi = end - 1} chạy ngược chiều nhau để hoán đổi mẫu nhỏ hơn hoặc bằng $b^*$ về đầu và lớn hơn $b^*$ về cuối lát cắt trong đúng $O(n_{\text{node}})$ phép toán mà không cần cấp phát bất kỳ mảng tạm nào.
-    \item \textbf{Duyệt sâu lặp có giới hạn ngăn xếp (\textit{Bounded-Stack Iterative DFS}):} Dùng ngăn xếp tĩnh kích thước cố định \texttt{max\_depth + 4}. Sau khi tách nút, nút con có kích thước lớn hơn luôn được đẩy vào ngăn xếp trước và nút con nhỏ hơn được xử lý trước, đảm bảo độ sâu ngăn xếp không bao giờ vượt quá \texttt{max\_depth + 1}.
-    \item \textbf{Sinh số ngẫu nhiên song song tất định (\textit{Deterministic Parallel RNG}):} Một lỗi phổ biến khi song song hóa Random Forest là khởi tạo cùng một hạt giống trên mọi tiến trình, khiến các rank sinh ra các cây trùng lặp hoàn toàn. Trong kiến trúc của chúng tôi, mảng $M$ hạt giống độc lập thống kê \texttt{uint64} được sinh một lần duy nhất bằng \texttt{SeedSequence(seed).spawn(M)} của \texttt{NumPy} theo chỉ số cây $t \in \{0, \dots, M-1\}$. Bên trong hạt nhân \texttt{Numba}, mỗi cây dùng bộ sinh thuần hàm \textbf{SplitMix64} truyền trạng thái tường minh, không phụ thuộc biến toàn cục, do đó \textbf{đảm bảo an toàn đa luồng tuyệt đối} và \textbf{kết quả khớp chính xác tới từng bit} dù chạy trên $P=1, 2, 4$ hay $8$ tiến trình.
-    \item \textbf{Hai mức độ hạt song song nội bộ trong \texttt{Numba}:} Để đánh giá toàn diện kiến trúc song song lai, chúng tôi hiện thực đồng thời hai biến thể:
-    \begin{itemize}
-        \item \textbf{Hybrid-A (Song song hạt thô -- \textit{Tree-level \texttt{prange}}):} Mỗi tiến trình MPI nhận tập cây cục bộ và dùng \texttt{prange(local\_n\_trees)} để $T$ luồng \texttt{Numba} dựng song song $T$ cây độc lập mà không cần đồng bộ ở từng nút.
-        \item \textbf{Hybrid-B (Song song hạt mịn -- \textit{Feature-level \texttt{prange}}):} Các cây trong cùng một tiến trình xây tuần tự, nhưng tại mỗi nút có kích thước $n_{\text{node}} \ge \tau_{\text{cut}}$ (ngưỡng cắt $\tau_{\text{cut}} = 2048$ nhằm tránh chi phí rào cản luồng trên nút nhỏ), $T$ luồng \texttt{Numba} song song hóa vòng lặp duyệt $m_{\text{try}}$ đặc trưng ứng viên vào mảng biểu đồ riêng biệt \texttt{hist\_3d[k, b, c]} để loại bỏ xung đột ghi.
-    \end{itemize}
-\end{enumerate}
-
-\section{Chiến lược phân phối dữ liệu, Lập lịch và Bỏ phiếu phân tán}
-
-\subsection{Zero-copy \texttt{MPI.Bcast} đối sánh với MPI-3 Shared Memory}
-Với kích thước tập huấn luyện $N$ mẫu và $D$ đặc trưng đã lượng tử hóa, dung lượng mảng dữ liệu là $V_{\text{data}} = N \cdot D + 4N$ byte (khoảng $38\,\text{MB}$ cho Covertype 581k hoặc $20\,\text{MB}$ cho Synthetic 800k, và lên tới hàng GB với tập dữ liệu lớn hơn).
-\begin{itemize}
-    \item \textbf{Chế độ \texttt{bcast}:} Sử dụng \texttt{comm.Bcast} (chữ hoa, giao thức buffer trực tiếp) để gửi mảng từ Rank 0 tới toàn bộ $P$ tiến trình. Khi chạy trên $P$ tiến trình ở cùng một máy, bộ nhớ riêng (\textit{Unique Set Size -- USS}) của dữ liệu tăng tuyến tính theo $P \cdot V_{\text{data}}$.
-    \item \textbf{Chế độ \texttt{shm} (MPI-3 Shared Memory phân cấp):} Nhóm các tiến trình trên cùng một nút vật lý bằng \texttt{comm.Split\_type(MPI.COMM\_TYPE\_SHARED)}. Chỉ duy nhất tiến trình trưởng nút (\texttt{shm\_rank == 0}) cấp phát vùng nhớ dùng chung qua \texttt{MPI.Win.Allocate\_shared}; các tiến trình còn lại ánh xạ trực tiếp mảng NumPy vào cùng địa chỉ vật lý qua \texttt{win.Shared\_query(0)}. Nếu mở rộng ra nhiều nút mạng, chỉ các trưởng nút mới gọi \texttt{Bcast} liên nút với nhau. Nhờ đó, bộ nhớ dữ liệu giảm gấp $P$ lần trên mỗi nút vật lý.
-\end{itemize}
-
-\subsection{Lập lịch tĩnh (Static) và Lập lịch động (Dynamic Master-Worker)}
-Vì mỗi cây được huấn luyện trên một tập mẫu bootstrap và tập đặc trưng ngẫu nhiên khác nhau, số nút thực tế và thời gian dựng mỗi cây có độ dao động nhất định:
-\begin{itemize}
-    \item \textbf{Lập lịch tĩnh (\texttt{static}):} Chia đều $M$ cây thành các đoạn liên tiếp có kích thước $\lfloor M/P \rfloor$ hoặc $\lceil M/P \rceil$. Ưu điểm là \textbf{chi phí điều phối bằng 0} và tận dụng toàn bộ $P$ tiến trình để tính toán; nhược điểm là dễ chịu trễ ở tiến trình kết thúc muộn nhất (\textit{straggler}).
-    \item \textbf{Lập lịch động (\texttt{dynamic}):} Rank 0 đóng vai trò bộ điều phối (\textit{Master}) cấp phát từng lô nhỏ gồm $c$ cây (\texttt{chunk\_size = 2}) theo yêu cầu (\texttt{MPI.ANY\_SOURCE}) tới $P-1$ tiến trình tính toán (\textit{Workers}). Cơ chế này cân bằng tải hiệu quả giữa các worker khi cây có độ sâu chênh lệch lớn hoặc trên cụm không đồng nhất, nhưng trên số tiến trình nhỏ ($P=4$) sẽ hy sinh $1/P = 25\%$ tài nguyên tính toán cho Rank 0.
-\end{itemize}
-
-\subsection{Bỏ phiếu mềm phân tán không truyền cây (\texttt{MPI.Reduce})}
-Một cải tiến quan trọng so với kiến trúc \textit{Gather} truyền thống là \textbf{không bao giờ gom cấu trúc cây về Rank 0}. Giả sử mỗi cây có tối đa $U$ nút, tổng dung lượng truyền khi gom cây là $O(M \cdot U \cdot K)$ byte (có thể lên tới hàng trăm MB khi $M$ lớn). Thay vào đó, mỗi tiến trình giữ nguyên rừng cục bộ của mình, tính trực tiếp ma trận tổng xác suất cục bộ $\mathbf{P}^{(r)} \in \mathbb{R}^{N_{\text{test}} \times K}$ (\texttt{float64}), rồi gọi đúng một thao tác tập thể:
+Mỗi tiến trình có chỉ số $\texttt{rank} \in \{0, \dots, P-1\}$ được ánh xạ theo hàng sang tọa độ $(e, d) = (\texttt{ens\_id}, \texttt{data\_id})$:
 \begin{equation}
-    \mathbf{P}_{\text{global}} = \sum_{r=0}^{P-1} \mathbf{P}^{(r)} \qquad \text{qua \texttt{comm.Reduce(..., op=MPI.SUM, root=0)}}.
-    \label{eq:mpi_reduce_voting}
+\texttt{ens\_id} = \left\lfloor \frac{\texttt{rank}}{P_{\text{data}}} \right\rfloor \in \{0, \dots, P_{\text{ens}}-1\}, \qquad
+\texttt{data\_id} = \texttt{rank} \bmod P_{\text{data}} \in \{0, \dots, P_{\text{data}}-1\}.
 \end{equation}
-Nhờ tính chất kết hợp và giao hoán của phép cộng, dung lượng truyền thông ở pha suy luận cố định ở mức $8 \cdot N_{\text{test}} \cdot K$ byte (chỉ khoảng $3{,}2\,\text{MB}$ cho $80{,}000$ mẫu kiểm thử 5 lớp), \textbf{hoàn toàn độc lập với số lượng cây $M$ và độ sâu cây}!
+Từ \texttt{MPI.COMM\_WORLD}, hàm điều phối gọi \texttt{comm.Split} tạo hai bộ giao tiếp trực giao:
+\begin{itemize}
+    \item \textbf{\texttt{data\_comm = comm.Split(color=ens\_id, key=data\_id)}}: Gồm $P_{\text{data}}$ rank xây chung một nhóm cây. Mỗi rank giữ $1/P_{\text{data}}$ số mẫu huấn luyện và kiểm thử, phối hợp tính phân vị và gọi \texttt{data\_comm.Allreduce(..., op=MPI.SUM)} để cộng biểu đồ.
+    \item \textbf{\texttt{ens\_comm = comm.Split(color=data\_id, key=ens\_id)}}: Gồm $P_{\text{ens}}$ rank nắm giữ \emph{cùng} lát cắt dữ liệu \texttt{data\_id} nhưng huấn luyện các nhóm cây khác nhau. Tổng $M$ cây được chia đều cho từng \texttt{ens\_id} theo đoạn $[\texttt{tid\_s}, \texttt{tid\_e})$:
+    \begin{equation}
+    \begin{aligned}
+    \texttt{tid\_s}(e) &= e \left\lfloor \frac{M}{P_{\text{ens}}} \right\rfloor + \min(e,\, M \bmod P_{\text{ens}}), \\
+    \texttt{tid\_e}(e) &= \texttt{tid\_s}(e) + \left\lfloor \frac{M}{P_{\text{ens}}} \right\rfloor + \mathbf{1}_{\{e < M \bmod P_{\text{ens}}\}}.
+    \end{aligned}
+    \end{equation}
+\end{itemize}
 
+Chỉ bằng cặp tham số $(P_{\text{ens}}, P_{\text{data}})$, hệ thống vận hành thống nhất cả $5$ chế độ (\texttt{--arch}) như trình bày ở Bảng~\ref{tab:arch_modes}.
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp các chế độ kiến trúc được hỗ trợ trong \texttt{2D-HistRF}.}
+\label{tab:arch_modes}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lllp{4.2cm}p{3.9cm}@{}}
+\toprule
+\textbf{Chế độ (\texttt{--arch})} & \textbf{Lưới} & \textbf{Dữ liệu} & \textbf{Cơ chế điều phối cây} & \textbf{Bộ nhớ dữ liệu/rank} \\
+\midrule
+\texttt{model\_static} & $P \times 1$ & \texttt{shm}/\texttt{bcast} & Chia tĩnh liên tiếp & $N$ (chung node nếu \texttt{shm}) \\
+\texttt{model\_mw}     & $P \times 1$ & \texttt{shm}/\texttt{bcast} & Master--Worker (\texttt{ANY\_SOURCE}) & $N$ (Rank 0 không xây cây) \\
+\texttt{model\_rma}    & $P \times 1$ & \texttt{shm}/\texttt{bcast} & MPI-3 RMA \texttt{Fetch\_and\_op} & $N$ (cả $P$ rank cùng tính) \\
+\texttt{data\_allreduce} & $1 \times P$ & Mảnh ngang & Batched Level-Wise \texttt{Allreduce} & $N / P$ \\
+\texttt{hybrid\_2d}    & $P_{\text{ens}} \times P_{\text{data}}$ & Mảnh 2D & Chia $M/P_{\text{ens}}$ + \texttt{Allreduce} & $N / P_{\text{data}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Luồng dữ liệu phân tán và tổng hợp dự đoán hai chiều}
+
+Với dữ liệu tổng hợp (\texttt{synthetic}), hàm \texttt{generate\_synthetic\_shard} chia dữ liệu thành các khối $10\,000$ mẫu dùng hạt giống riêng \texttt{SeedSequence([seed, blk\_id])}, giúp từng rank tự sinh đúng lát cắt của mình mà không cần gửi dữ liệu qua mạng. Với dữ liệu thực UCI Covertype (\texttt{covtype}), hàm \texttt{\_scatter\_covertype\_\allowbreak to\_grid} cho Rank~0 đọc tệp nén, rải ngang dọc hàng $\texttt{ens\_id} = 0$ bằng \texttt{data\_comm.Scatterv}, giải phóng ngay bản sao gốc rồi phát tán theo cột qua \texttt{ens\_comm.Bcast}.
+
+Khi suy luận trên lát kiểm thử cục bộ ($\approx N_{\text{test}}/P_{\text{data}}$ hàng), hệ thống gộp kết quả qua hai bước trực giao:
+\begin{enumerate}
+    \item Nếu $P_{\text{ens}} > 1$, gọi \texttt{ens\_comm.Reduce(..., op=MPI.SUM, root=0)} để cộng xác suất \texttt{float64} của mọi nhóm cây về hàng $\texttt{ens\_id} = 0$.
+    \item Trên hàng $\texttt{ens\_id} = 0$, lấy nhãn \texttt{uint8} bằng \texttt{argmax(round(..., 11))} rồi thu thập về Rank~0 bằng \texttt{data\_comm.Gatherv}.
+\end{enumerate}
+Trước khi bấm giờ, mọi tiến trình đều gọi \texttt{warmup\_numba\_kernels} trên tập giả lập $128$ mẫu để loại bỏ độ trễ biên dịch JIT khỏi phép đo. Hình~\ref{fig:arch_2d_histrf} minh họa toàn bộ kiến trúc lưới 2D này.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily]
+    % --- Top Data Shards (1 / P_data) ---
+    \node[draw=amberaccent, fill=amberlight, rounded corners=4pt, minimum width=3.3cm, minimum height=1.15cm, align=center, line width=0.9pt] (sh0) at (2.0, 10.35) {
+        \textbf{\small Shard dữ liệu $d = 0$}\\
+        {\scriptsize Train $N_{\text{tr}}/P_{\text{data}}$, Test $N_{\text{te}}/P_{\text{data}}$}
+    };
+    \node[draw=amberaccent, fill=amberlight, rounded corners=4pt, minimum width=3.3cm, minimum height=1.15cm, align=center, line width=0.9pt] (sh1) at (6.5, 10.35) {
+        \textbf{\small Shard dữ liệu $d = 1$}\\
+        {\scriptsize Train $N_{\text{tr}}/P_{\text{data}}$, Test $N_{\text{te}}/P_{\text{data}}$}
+    };
+    \node[draw=amberaccent, fill=amberlight, rounded corners=4pt, minimum width=3.3cm, minimum height=1.15cm, align=center, line width=0.9pt] (sh2) at (11.5, 10.35) {
+        \textbf{\small Shard $d = P_{\text{data}}-1$}\\
+        {\scriptsize Train $N_{\text{tr}}/P_{\text{data}}$, Test $N_{\text{te}}/P_{\text{data}}$}
+    };
+    \node[amberaccent, font=\Large\bfseries] at (9.0, 10.35) {$\cdots$};
+
+    % --- Vertical ens_comm column containers ---
+    \draw[draw=amberaccent, fill=amberlight!30, dashed, rounded corners=5pt, line width=0.9pt] (0.25, 0.75) rectangle (3.75, 9.25);
+    \draw[draw=amberaccent, fill=amberlight!30, dashed, rounded corners=5pt, line width=0.9pt] (4.75, 0.75) rectangle (8.25, 9.25);
+    \draw[draw=amberaccent, fill=amberlight!30, dashed, rounded corners=5pt, line width=0.9pt] (9.75, 0.75) rectangle (13.25, 9.25);
+
+    \node[amberaccent, font=\scriptsize\bfseries] at (2.0, 8.95) {\texttt{ens\_comm} ($d=0$)};
+    \node[amberaccent, font=\scriptsize\bfseries] at (6.5, 8.95) {\texttt{ens\_comm} ($d=1$)};
+    \node[amberaccent, font=\scriptsize\bfseries] at (11.5, 8.95) {\texttt{ens\_comm} ($d=P_{\text{data}}-1$)};
+
+    \draw[->, >=latex, thick, amberaccent] (sh0.south) -- (2.0, 9.25);
+    \draw[->, >=latex, thick, amberaccent] (sh1.south) -- (6.5, 9.25);
+    \draw[->, >=latex, thick, amberaccent] (sh2.south) -- (11.5, 9.25);
+
+    % --- Horizontal data_comm row bands ---
+    \draw[draw=tealmain, fill=teallight!40, rounded corners=5pt, line width=1.0pt] (0.05, 5.95) rectangle (13.45, 7.45);
+    \draw[draw=tealmain, fill=teallight!40, rounded corners=5pt, line width=1.0pt] (0.05, 3.55) rectangle (13.45, 5.05);
+    \draw[draw=tealmain, fill=teallight!40, rounded corners=5pt, line width=1.0pt] (0.05, 0.90) rectangle (13.45, 2.40);
+
+    % --- Left Ensemble Tree Subset Labels ---
+    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.1cm, minimum height=1.25cm, align=center, line width=0.9pt] (t0) at (-2.1, 6.70) {
+        \textbf{\small Nhóm cây $e = 0$}\\
+        {\scriptsize $M/P_{\text{ens}}$ cây (\texttt{tid\_s:tid\_e})}
+    };
+    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.1cm, minimum height=1.25cm, align=center, line width=0.9pt] (t1) at (-2.1, 4.30) {
+        \textbf{\small Nhóm cây $e = 1$}\\
+        {\scriptsize $M/P_{\text{ens}}$ cây (\texttt{tid\_s:tid\_e})}
+    };
+    \node[tealmain, font=\Large\bfseries] at (-2.1, 3.05) {$\vdots$};
+    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.1cm, minimum height=1.25cm, align=center, line width=0.9pt] (t2) at (-2.1, 1.65) {
+        \textbf{\small Nhóm $e = P_{\text{ens}}-1$}\\
+        {\scriptsize $M/P_{\text{ens}}$ cây (\texttt{tid\_s:tid\_e})}
+    };
+
+    \draw[->, >=latex, thick, tealmain] (t0.east) -- (0.05, 6.70);
+    \draw[->, >=latex, thick, tealmain] (t1.east) -- (0.05, 4.30);
+    \draw[->, >=latex, thick, tealmain] (t2.east) -- (0.05, 1.65);
+
+    % --- Process Grid Cells (Rank Boxes) ---
+    \node[draw=emeraldmain, fill=emeraldmain!18, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=1.2pt] (r00) at (1.85, 6.70) {
+        \textbf{\small Rank 0} $(0, 0)$\\
+        {\scriptsize \texttt{X\_local\_T}, Root \texttt{Gatherv}}
+    };
+    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r01) at (6.35, 6.70) {
+        \textbf{\small Rank 1} $(0, 1)$\\
+        {\scriptsize \texttt{X\_local\_T} $(D, N_{\text{loc}})$}
+    };
+    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r02) at (11.35, 6.70) {
+        \textbf{\small Rank $P_{\text{data}}{-}1$}\\
+        {\scriptsize $(0, P_{\text{data}}{-}1)$}
+    };
+    \node[tealmain, font=\Large\bfseries] at (9.0, 6.70) {$\cdots$};
+
+    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r10) at (1.85, 4.30) {
+        \textbf{\small Rank $P_{\text{data}}$} $(1, 0)$\\
+        {\scriptsize \texttt{X\_local\_T} $(D, N_{\text{loc}})$}
+    };
+    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r11) at (6.35, 4.30) {
+        \textbf{\small Rank $P_{\text{data}}{+}1$}\\
+        {\scriptsize $(1, 1)$}
+    };
+    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r12) at (11.35, 4.30) {
+        \textbf{\small Rank $2P_{\text{data}}{-}1$}\\
+        {\scriptsize $(1, P_{\text{data}}{-}1)$}
+    };
+    \node[tealmain, font=\Large\bfseries] at (9.0, 4.30) {$\cdots$};
+
+    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r20) at (1.85, 1.65) {
+        \textbf{\small Rank $(P_{\text{ens}}{-}1)P_{\text{data}}$}\\
+        {\scriptsize $(P_{\text{ens}}{-}1, 0)$}
+    };
+    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r21) at (6.35, 1.65) {
+        \textbf{\small Rank $(e_{\text{last}}, 1)$}\\
+        {\scriptsize \texttt{X\_local\_T} $(D, N_{\text{loc}})$}
+    };
+    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r22) at (11.35, 1.65) {
+        \textbf{\small Rank $P{-}1$}\\
+        {\scriptsize $(P_{\text{ens}}{-}1, P_{\text{data}}{-}1)$}
+    };
+    \node[tealmain, font=\Large\bfseries] at (9.0, 1.65) {$\cdots$};
+
+    \node[amberaccent, font=\Large\bfseries] at (1.85, 3.05) {$\vdots$};
+    \node[amberaccent, font=\Large\bfseries] at (6.35, 3.05) {$\vdots$};
+    \node[amberaccent, font=\Large\bfseries] at (11.35, 3.05) {$\vdots$};
+
+    \draw[->, >=latex, line width=1.1pt, amberaccent] (3.42, 2.40) -- (3.42, 3.55);
+    \draw[->, >=latex, line width=1.1pt, amberaccent] (3.42, 5.05) -- (3.42, 5.95);
+    \draw[->, >=latex, line width=1.1pt, amberaccent] (7.92, 2.40) -- (7.92, 3.55);
+    \draw[->, >=latex, line width=1.1pt, amberaccent] (7.92, 5.05) -- (7.92, 5.95);
+    \draw[->, >=latex, line width=1.1pt, amberaccent] (12.92, 2.40) -- (12.92, 3.55);
+    \draw[->, >=latex, line width=1.1pt, amberaccent] (12.92, 5.05) -- (12.92, 5.95);
+
+    \draw[line width=1.3pt, emeraldmain] (11.35, 7.23) -- (11.35, 8.05);
+    \draw[line width=1.3pt, emeraldmain] (6.35, 7.23) -- (6.35, 8.05);
+    \draw[->, >=latex, line width=1.3pt, emeraldmain] (11.35, 8.05) -- (1.85, 8.05) -- (1.85, 7.25);
+    \node[fill=white, draw=emeraldmain, rounded corners=3pt, inner sep=2.5pt, font=\scriptsize\bfseries, emeraldmain] at (6.75, 8.05) {
+        \texttt{data\_comm.Gatherv} (\texttt{ens\_id = 0}) $\to$ \texttt{y\_pred\_full} (\texttt{uint8}) tại Rank 0
+    };
+
+    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.55cm, minimum height=1.25cm, align=center, line width=0.9pt] (dc0) at (15.9, 6.70) {
+        \textbf{\small \texttt{data\_comm} ($e = 0$)}\\
+        {\scriptsize Binning (\texttt{Alltoallv}+\texttt{Allgatherv})}\\
+        {\scriptsize Train: \texttt{MPI.Allreduce(SUM)}}
+    };
+    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.55cm, minimum height=1.25cm, align=center, line width=0.9pt] (dc1) at (15.9, 4.30) {
+        \textbf{\small \texttt{data\_comm} ($e = 1$)}\\
+        {\scriptsize Binning (\texttt{Alltoallv}+\texttt{Allgatherv})}\\
+        {\scriptsize Train: \texttt{MPI.Allreduce(SUM)}}
+    };
+    \node[tealmain, font=\Large\bfseries] at (15.9, 3.05) {$\vdots$};
+    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.55cm, minimum height=1.25cm, align=center, line width=0.9pt] (dc2) at (15.9, 1.65) {
+        \textbf{\small \texttt{data\_comm} ($e = P_{\text{ens}}{-}1$)}\\
+        {\scriptsize Binning (\texttt{Alltoallv}+\texttt{Allgatherv})}\\
+        {\scriptsize Train: \texttt{MPI.Allreduce(SUM)}}
+    };
+
+    \draw[<->, >=latex, thick, tealmain] (13.45, 6.70) -- (dc0.west);
+    \draw[<->, >=latex, thick, tealmain] (13.45, 4.30) -- (dc1.west);
+    \draw[<->, >=latex, thick, tealmain] (13.45, 1.65) -- (dc2.west);
+
+    \node[draw=amberaccent, fill=amberlight!65, rounded corners=4pt, minimum width=13.2cm, minimum height=0.72cm, align=center, line width=0.9pt] at (6.75, 0.12) {
+        \small \textbf{Suy luận trên cột \texttt{ens\_comm}:} Mỗi tiến trình dự đoán $M/P_{\text{ens}}$ cây trên $1/P_{\text{data}}$ mẫu kiểm thử $\xrightarrow{\texttt{ens\_comm.Reduce(MPI.SUM, root=0)}}$ hàng $e = 0$
+    };
+
+    \node[draw=tealmain!70, fill=slatebg, rounded corners=4pt, minimum width=21.3cm, minimum height=0.72cm, align=center, line width=0.8pt] at (7.0, -0.85) {
+        \small \textbf{Thống nhất 3 mô hình:} \quad
+        $P_{\text{data}}=1, P_{\text{ens}}=P \Rightarrow$ Pure Model-Parallel \quad$\vert$\quad
+        $P_{\text{ens}}=1, P_{\text{data}}=P \Rightarrow$ Pure Data-Parallel \quad$\vert$\quad
+        $P_{\text{ens}}>1, P_{\text{data}}>1 \Rightarrow$ 2D-Hybrid
+    };
+\end{tikzpicture}%
+}
+\caption{Kiến trúc lưới tiến trình hai chiều $P_{\text{ens}} \times P_{\text{data}}$ của \textbf{2D-HistRF}: phân mảnh dữ liệu theo cột \texttt{ens\_comm}, huấn luyện đồng bộ histogram theo hàng \texttt{data\_comm}, tổng hợp xác suất \texttt{ens\_comm.Reduce(MPI.SUM)} và thu thập kết quả \texttt{data\_comm.Gatherv} về \texttt{Rank 0}.}
+\label{fig:arch_2d_histrf}
+\end{figure}
+
+% =====================================================================
+\section{Tiền xử lý lượng tử hóa phân vị phân tán}
+\label{sec:quantile_binning}
+
+Mô-đun \texttt{src/data\_pipeline.py} nén dữ liệu số thực \texttt{float32} (4 byte) thành số nguyên \texttt{uint8} (1 byte, hỗ trợ $B \in [2, 256]$). Nếu mỗi tiến trình tự ước lượng phân vị trên lát cắt cục bộ của mình, ranh giới ngăn (\texttt{edges}) giữa các rank sẽ khác nhau và làm sai lệch mô hình so với bản tuần tự. Hàm \texttt{distributed\_quantile\_binning} khắc phục điều này qua 4 bước bên trong \texttt{data\_comm}:
+
+\begin{enumerate}
+    \item \textbf{Rút trích phác thảo chung ($S_{\text{sk}} = 32\,768$):} Mọi rank sinh cùng một tập chỉ số phác thảo đã sắp xếp tăng dần bằng \texttt{np.random.default\_rng(seed).choice(..., replace=False)}, rồi dùng tìm kiếm nhị phân chọn đúng các hàng nằm trong đoạn $[\texttt{row\_start}, \texttt{row\_end})$ cục bộ.
+    \item \textbf{Chuyển vị cột qua \texttt{MPI.Alltoallv} và tính phân vị song song:} Tập $D$ đặc trưng được chia đều cho $P_{\text{data}}$ tiến trình ($\approx D/P_{\text{data}}$ cột/rank). Vì ma trận phác thảo được chuyển vị sang $(D, n_{\text{loc}})$ liên tiếp trong bộ nhớ, một lời gọi \texttt{comm.Alltoallv(..., MPI.FLOAT)} đưa trọn từng nhóm cột về các rank phụ trách. Mỗi rank tính phân vị \texttt{np.unique(np.quantile(...).astype(np.float32))}, điền vào bảng \texttt{edges\_sub} (đệm phần thừa bằng $+\infty$) và ghi nhận số ngăn thực tế $\texttt{eff\_bins}[f] = m + 1$. Trên các cột nhị phân như dữ liệu đất của Covertype, \texttt{eff\_bins[f]} tự động rút gọn còn $2$.
+    \item \textbf{Đồng bộ bảng ngưỡng bằng \texttt{MPI.Allgatherv}:} Thu thập \texttt{edges} ($(D, B-1)$ \texttt{float32}) và \texttt{eff\_bins} (\texttt{int32}) tới mọi rank trong \texttt{data\_comm} (chưa tới $55\,\text{KB}$ với $D=54, B=256$).
+    \item \textbf{Lượng tử hóa song song đa luồng \texttt{Numba}:} Mỗi rank chuyển lát huấn luyện thành ma trận \textbf{Feature-Major} $(D, N_{\text{loc}})$ qua \texttt{quantize\_feature\_major} (song song theo \texttt{prange(D)}) và chuyển lát kiểm thử thành \textbf{Row-Major} $(N_{\text{te,loc}}, D)$ qua \texttt{quantize\_row\_major} (song song theo \texttt{prange(N\_te)}).
+\end{enumerate}
+
+Do ghép dữ liệu sau \texttt{Alltoallv} giữ nguyên thứ tự phần tử như bản tuần tự, \texttt{edges}, \texttt{eff\_bins} và toàn bộ ma trận \texttt{uint8} đạt trùng khớp tuyệt đối (\textit{bit-exact}) với $P = 1$.
+
+% =====================================================================
+\section{Tối ưu lõi Numba và Bảo toàn tính tất định xuyên mô hình}
+\label{sec:numba_kernels_determinism}
+
+Toàn bộ vòng lặp tính toán nặng được viết trong \texttt{src/kernels\_numba.py} dưới dạng hàm biên dịch \texttt{Numba} \texttt{@njit} với bốn kỹ thuật tối ưu chính.
+
+\subsection{Bố cục Feature-Major, Weighted Poisson(1) và mảng đồng phân hoạch}
+
+Trong \texttt{init\_bootstrap\_shard}, mỗi mẫu cục bộ $i$ nhận định danh toàn cục $\texttt{gid} = \texttt{uint64}(\texttt{global\_row\_offset} + i)$ và tính trọng số $w \in \{0, \dots, 12\}$ bằng hàm trộn 64-bit \texttt{\_splitmix64}:
+\begin{equation}
+h = \texttt{\_splitmix64}\!\left(\texttt{tree\_seed} \oplus \texttt{\_splitmix64}(\texttt{gid} + \texttt{0x517CC1B727220A95})\right),
+\end{equation}
+kết hợp bảng nghịch đảo CDF 64-bit \texttt{\_poisson1\_from\_u64(h)}. Các mẫu có $w > 0$ ($\approx 63{,}2\%$) được nén vào ba mảng đồng liên kết \texttt{(idx, w\_arr, y\_perm)}:
+\begin{itemize}
+    \item \texttt{idx} (\texttt{int32}): vị trí cột của mẫu trong ma trận đặc trưng chuyển vị \texttt{X\_binned\_T};
+    \item \texttt{w\_arr} (\texttt{uint8}) và \texttt{y\_perm} (\texttt{uint8}): trọng số và nhãn được lưu trực tiếp theo đúng thứ tự của \texttt{idx}.
+\end{itemize}
+Khi phân tách nút, thuật toán Hoare đổi chỗ đồng thời cả 3 phần tử \texttt{(idx, w\_arr, y\_perm)} tại chỗ. Nhờ vậy, vòng lặp tích lũy biểu đồ:
+\begin{equation}
+\texttt{hist[x\_row[idx[i]], y\_perm[i]] += np.int32(w\_arr[i])},
+\end{equation}
+đọc \texttt{y\_perm[i]}, \texttt{w\_arr[i]} tuần tự hoàn toàn theo cache dòng, chỉ còn duy nhất một truy cập gián tiếp \texttt{x\_row[idx[i]]} (1 byte) trên hàng liên tiếp của \texttt{X\_binned\_T}. Ngoài ra, \texttt{eff\_bins[f]} bỏ qua cột hằng số và thu hẹp vòng xóa/quét histogram từ $256$ xuống $2$ trên đặc trưng nhị phân (giảm $128\times$ chi phí), còn bộ đếm lớp nút con được truyền thẳng qua ngăn xếp DFS hoặc mảng BFS không cần quét lại \texttt{y\_perm}.
+
+\subsection{Định danh Heap \texttt{cid} và tiêu chuẩn phân tách IEEE-754 \texttt{float64}}
+
+Để cây duyệt DFS (ở nhánh \texttt{model\_*}) và cây duyệt BFS (ở nhánh \texttt{data\_allreduce}, \texttt{hybrid\_2d}) luôn chọn cùng một phép chia tại mọi nút, hệ thống áp dụng hai quy tắc bất biến:
+\begin{itemize}
+    \item \textbf{Định danh Heap chuẩn tắc (\texttt{cid}, \texttt{uint64})}: Gốc có $\texttt{cid} = 1$, con trái $2\cdot\texttt{cid}$, con phải $2\cdot\texttt{cid}+1$. Hàm \texttt{\_sample\_node\_features} khởi tạo PRNG từ $\texttt{tree\_seed} \oplus (\texttt{\_splitmix64}(\texttt{cid}) \times \texttt{0xBF58476D1CE4E5B9})$ nên tập $m_{\text{try}}$ đặc trưng ứng viên tại mọi nút luôn cố định, bất kể thứ tự duyệt DFS hay BFS.
+    \item \textbf{Tính điểm \texttt{float64} và ngưỡng ổn định $10^{-12}$}: Bộ đếm $(L_c, R_c)$ lưu bằng số nguyên \texttt{int32}, còn điểm Gini tại nút đánh giá trên \texttt{float64}:
+    \begin{equation}
+    \texttt{score} = \frac{\sum_{c=0}^{K-1} (\texttt{float64}(L_c))^2}{\texttt{float64}(n_L)} + \frac{\sum_{c=0}^{K-1} (\texttt{float64}(R_c))^2}{\texttt{float64}(n_R)},
+    \label{eq:ch2_gini_proxy}
+    \end{equation}
+    chỉ cập nhật kết quả tốt nhất khi $\texttt{score} > \texttt{best\_score} + 10^{-12}$. Kết hợp làm tròn 11 chữ số thập phân trước \texttt{argmax} khi suy luận, cả $5$ kiến trúc đạt \textbf{tương đồng bit-exact} về cấu trúc cây và mã MD5 dự đoán.
+\end{itemize}
+
+% =====================================================================
+\section{Điều phối phân tán và Suy luận CSR}
+\label{sec:distributed_coordination}
+
+\subsection{Điều phối Model-Parallel: Static, Master--Worker và Lock-Free MPI-3 RMA}
+
+Khi các cây có độ sâu lệch nhau (\texttt{heterogeneous}), chia tĩnh tạo ra chênh lệch tải lớn giữa các rank. Bảng~\ref{tab:model_sched_comp} đối chiếu ba cơ chế lập lịch trong \texttt{src/rf\_engine.py}: cơ chế \texttt{model\_rma} dùng cửa sổ $8\,\text{byte}$ qua \texttt{MPI.Win.Allocate} và lệnh nguyên tử thụ động \texttt{Fetch\_and\_op(MPI.SUM)} để toàn bộ $P$ rank (kể cả Rank~0) tự kéo các lô cây mà không cần tiến trình Master chuyên trách.
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh các cơ chế điều phối cây trong nhánh Model-Parallel ($P_{\text{data}} = 1$).}
+\label{tab:model_sched_comp}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccp{3.8cm}p{4.6cm}@{}}
+\toprule
+\textbf{Kiến trúc} & \textbf{Worker} & \textbf{Cân bằng động} & \textbf{Chi phí điều phối} & \textbf{Hạn chế chính} \\
+\midrule
+\texttt{model\_static} & $P$ ($100\%$) & Không & $0$ (tính chỉ số cục bộ) & Mất cân bằng nặng khi $d$ lệch hoặc $M \not\equiv 0 \pmod P$ \\
+\texttt{model\_mw} & $P - 1$ & Có (\texttt{chunk\_size}) & Giao tiếp 2 phía \texttt{ANY\_SOURCE} & Lãng phí Rank 0 ($1/P$ tài nguyên) + nghẽn điều phối \\
+\texttt{model\_rma} & $P$ ($100\%$) & Có (\texttt{chunk\_size}) & 1 thao tác RMA \texttt{Fetch\_and\_op} & Cần hỗ trợ passive-target MPI-3 RMA \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Huấn luyện Batched Level-Wise \texttt{MPI.Allreduce}}
+
+Để giảm số lần đồng bộ mạng trong \texttt{data\_allreduce} và \texttt{hybrid\_2d}, hàm \texttt{train\_forest\_data\_parallel} gom tối đa $B = 16$ cây một lô, duyệt theo từng tầng và thực thi qua $6$ bước: (1) \textbf{lọc nút dừng cục bộ} bằng \texttt{\_filter\_frontier\_nodes} (nút thuần, chạm độ sâu tối đa hoặc nhỏ hơn \texttt{min\_samples\_split} tự chuyển thành lá không cần giao tiếp); (2) cắt mặt trận thành từng vòng tối đa $\texttt{max\_frontier} = 256$ nút để không vượt quá cache L3; (3) đóng gói độ dời bộ đệm nén đúng theo \texttt{eff\_bins[f]}; (4) tích lũy không khóa bằng \texttt{prange(F * m\_try)} vào mảng phẳng \texttt{local\_buf}; (5) gom một lần duy nhất qua \texttt{data\_comm.Allreduce(MPI.SUM)}; và (6) đánh giá phân tách cùng phân hoạch Hoare song song theo \texttt{prange(F)}.
+
+\subsection{Cấu trúc CSR nén và suy luận Cache-Blocked (\texttt{block\_size = 512})}
+
+Sau mỗi lô cây, \texttt{pack\_csr\_from\_batches} nén cây thành 6 mảng CSR phẳng (\texttt{tree\_offsets}, \texttt{csr\_feat}, \texttt{csr\_thresh}, \texttt{csr\_left}, \texttt{csr\_right}, \texttt{csr\_probs}), chỉ tốn $13 + 4K$ byte mỗi nút ($41\,\text{byte}$ khi $K=7$, $45\,\text{byte}$ khi $K=8$). Nhờ đó, mỗi cây nằm gọn trong cache L1/L2. Khi suy luận, các hàm \texttt{predict\_proba\_blocked\_seq}/\texttt{par} duyệt $N_{\text{te,loc}}$ mẫu theo khối $512$ mẫu ở vòng ngoài (song song qua \texttt{prange(n\_blocks)}), rồi cho cả $512$ mẫu đi hết qua từng cây $t$ ở vòng trong để giữ cây $t$ nóng trong cache L1/L2 (minh họa ở Hình~\ref{fig:allreduce_pipeline}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily]
+    \draw[draw=tealmain!75, fill=slatebg!45, rounded corners=6pt, line width=1.0pt] (0.0, 0.0) rectangle (10.1, 11.4);
+    \node[tealmain, font=\small\bfseries] at (5.05, 10.95) {(a) Huấn luyện \texttt{Data-Parallel}: Batched Level-Wise \texttt{Allreduce}};
+    \node[font=\scriptsize] at (5.05, 10.48) {Lô $B = 16$ cây $\cdot$ Giới hạn vòng biên $\texttt{max\_frontier} = 256$};
+
+    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=7.2cm, minimum height=0.92cm, align=center, line width=0.8pt] (s1) at (4.3, 9.50) {
+        \textbf{\footnotesize 1. Lọc nút dừng cục bộ (\texttt{\_filter\_frontier\_nodes})}\\
+        {\scriptsize Xuất lá thuần / $\text{depth}\ge b_{\text{depths}}[q]$ / $n<\text{min\_split}$ $\to$ không qua MPI}
+    };
+    \node[draw=tealmain, fill=white, rounded corners=4pt, minimum width=7.2cm, minimum height=0.92cm, align=center, line width=0.8pt] (s2) at (4.3, 8.15) {
+        \textbf{\footnotesize 2. Lấy mẫu đặc trưng theo \texttt{cid} (\texttt{prepare\_frontier\_candidates})}\\
+        {\scriptsize Sinh $m_{\text{try}}$ cột bất biến thứ tự DFS/BFS; tính \texttt{hist\_offsets}}
+    };
+    \node[draw=amberaccent, fill=amberlight, rounded corners=4pt, minimum width=7.2cm, minimum height=1.12cm, align=center, line width=0.9pt] (s3) at (4.3, 6.60) {
+        \textbf{\footnotesize 3. Tích lũy song song (\texttt{build\_frontier\_histograms\_par})}\\
+        {\scriptsize \texttt{prange(F * m\_try)}: ghi không khóa vào \texttt{local\_buf} nén theo \texttt{eff\_bins[f]}}\\
+        {\scriptsize Bỏ qua \texttt{eff\_bins[f] <= 1}; mỗi cặp $(u,k)$ dùng đúng $\texttt{eb}_f \cdot K$ ô \texttt{int32}}
+    };
+
+    \draw[draw=tealmain!70, fill=white, rounded corners=2pt] (0.7, 4.95) rectangle (7.9, 5.55);
+    \draw[fill=emeraldmain!25, draw=emeraldmain] (0.8, 5.03) rectangle (1.9, 5.47);
+    \node[font=\tiny] at (1.35, 5.25) {\texttt{eb=2}};
+    \draw[fill=amberlight, draw=amberaccent] (1.95, 5.03) rectangle (4.55, 5.47);
+    \node[font=\tiny] at (3.25, 5.25) {\texttt{(u=0,k=1): eb=256}};
+    \draw[fill=slatebg, draw=tealmain!50, dashed] (4.60, 5.03) rectangle (5.60, 5.47);
+    \node[font=\tiny] at (5.10, 5.25) {\texttt{skip<=1}};
+    \draw[fill=teallight, draw=tealmain] (5.65, 5.03) rectangle (7.80, 5.47);
+    \node[font=\tiny] at (6.72, 5.25) {\texttt{... local\_buf (int32)}};
+
+    \node[draw=emeraldmain, fill=emeraldmain!18, rounded corners=4pt, minimum width=7.2cm, minimum height=0.92cm, align=center, line width=1.1pt] (s4) at (4.3, 4.00) {
+        \textbf{\footnotesize 4. Đồng bộ tập thể \texttt{data\_comm.Allreduce(MPI.SUM)}}\\
+        {\scriptsize Cộng chính xác bộ đệm \texttt{int32} qua $P_{\text{data}}$ tiến trình $\to$ \texttt{global\_buf}}
+    };
+    \node[draw=tealmain, fill=white, rounded corners=4pt, minimum width=7.2cm, minimum height=0.92cm, align=center, line width=0.8pt] (s5) at (4.3, 2.55) {
+        \textbf{\footnotesize 5. Đánh giá ngưỡng cắt (\texttt{eval\_frontier\_splits\_par})}\\
+        {\scriptsize \texttt{prange(F)}: điểm Gini \texttt{float64} + \texttt{1e-12} $\to$ \texttt{best\_feat, best\_bin}}
+    };
+    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=7.2cm, minimum height=1.02cm, align=center, line width=0.8pt] (s6) at (4.3, 1.00) {
+        \textbf{\footnotesize 6. Phân hoạch tại chỗ (\texttt{partition\_frontier\_shards\_par})}\\
+        {\scriptsize Hoare co-partition \texttt{(idx, w\_arr, y\_perm)}; đẩy \texttt{nxt\_pcounts} sang tầng sau}
+    };
+
+    \draw[->, >=latex, thick, tealmain] (s1.south) -- (s2.north);
+    \draw[->, >=latex, thick, tealmain] (s2.south) -- (s3.north);
+    \draw[->, >=latex, thick, amberaccent] (s3.south) -- (4.3, 5.55);
+    \draw[->, >=latex, thick, emeraldmain] (4.3, 4.95) -- (s4.north);
+    \draw[->, >=latex, thick, tealmain] (s4.south) -- (s5.north);
+    \draw[->, >=latex, thick, tealmain] (s5.south) -- (s6.north);
+
+    \draw[->, >=latex, line width=1.1pt, tealmain] (s6.east) -- (8.75, 1.00) -- (8.75, 9.50) -- (s1.east);
+    \node[rotate=90, tealmain, font=\scriptsize\bfseries] at (9.35, 5.25) {Vòng tầng kế tiếp \texttt{depth + 1} (Zero-recount \texttt{nxt\_pcounts})};
+
+    \draw[draw=amberaccent!85, fill=slatebg!45, rounded corners=6pt, line width=1.0pt] (10.6, 0.0) rectangle (20.7, 11.4);
+    \node[amberaccent, font=\small\bfseries] at (15.65, 10.95) {(b) Biểu diễn CSR nén \& Suy luận Cache-Blocked};
+    \node[font=\scriptsize] at (15.65, 10.48) {Đóng gói \texttt{pack\_csr\_from\_batches} + Duyệt khối \texttt{block\_size = 512}};
+
+    \draw[draw=tealmain!80, fill=white, rounded corners=4pt, line width=0.9pt] (11.0, 6.25) rectangle (20.3, 10.05);
+    \node[tealmain, font=\footnotesize\bfseries] at (15.65, 9.72) {Cấu trúc CSR rừng cục bộ ($M_{\text{loc}}$ cây, $13 + 4K$ bytes/nút)};
+
+    \node[font=\scriptsize, anchor=west] at (11.2, 9.15) {\texttt{tree\_offsets}:};
+    \draw[fill=teallight, draw=tealmain] (13.6, 8.95) rectangle (14.8, 9.35);
+    \node[font=\tiny] at (14.2, 9.15) {$0$};
+    \draw[fill=teallight, draw=tealmain] (14.8, 8.95) rectangle (16.2, 9.35);
+    \node[font=\tiny] at (15.5, 9.15) {$n_0$};
+    \draw[fill=emeraldmain!25, draw=emeraldmain, thick] (16.2, 8.95) rectangle (17.9, 9.35);
+    \node[font=\tiny\bfseries] at (17.05, 9.15) {$n_0 + n_1$};
+    \draw[fill=teallight, draw=tealmain] (17.9, 8.95) rectangle (20.0, 9.35);
+    \node[font=\tiny] at (18.95, 9.15) {$\cdots \; N_{\text{nodes}}$};
+
+    \draw[fill=slatebg, draw=tealmain] (11.3, 8.05) rectangle (20.0, 8.45);
+    \node[font=\scriptsize] at (15.65, 8.25) {\texttt{csr\_feat (int32)}: chỉ số đặc trưng phân tách (\texttt{-1} = lá)};
+    \draw[fill=amberlight!70, draw=amberaccent] (11.3, 7.55) rectangle (20.0, 7.95);
+    \node[font=\scriptsize] at (15.65, 7.75) {\texttt{csr\_thresh (uint8)}: ngưỡng lượng tử hóa \textbf{1 byte/nút}};
+    \draw[fill=teallight!70, draw=tealmain] (11.3, 7.05) rectangle (20.0, 7.45);
+    \node[font=\scriptsize] at (15.65, 7.25) {\texttt{csr\_left, csr\_right (int32)}: con trỏ nút con cục bộ theo cây};
+    \draw[fill=emeraldmain!15, draw=emeraldmain] (11.3, 6.45) rectangle (20.0, 6.95);
+    \node[font=\scriptsize] at (15.65, 6.70) {\texttt{csr\_probs (float32[N\_nodes, K])}: phân bố xác suất tại nút lá};
+
+    \draw[->, >=latex, thick, emeraldmain] (16.2, 8.95) -- (15.5, 8.45);
+    \draw[->, >=latex, thick, emeraldmain] (17.9, 8.95) -- (17.9, 8.45);
+
+    \draw[draw=amberaccent, fill=amberlight!35, rounded corners=4pt, line width=0.9pt] (11.0, 0.35) rectangle (20.3, 5.95);
+    \node[amberaccent, font=\footnotesize\bfseries] at (15.65, 5.62) {Suy luận \texttt{Tree-Outer} theo khối (\texttt{predict\_proba\_blocked\_par})};
+
+    \draw[draw=tealmain, fill=white, rounded corners=4pt] (11.3, 1.95) rectangle (15.15, 5.25);
+    \node[tealmain, font=\scriptsize\bfseries] at (13.22, 4.95) {\texttt{X\_test\_binned} (Row-Major)};
+    \draw[fill=teallight, draw=tealmain] (11.55, 4.15) rectangle (14.9, 4.60);
+    \node[font=\tiny] at (13.22, 4.37) {Khối 0: mẫu $0 \dots 511$};
+    \draw[fill=emeraldmain!25, draw=emeraldmain, thick] (11.55, 3.55) rectangle (14.9, 4.00);
+    \node[font=\tiny\bfseries] at (13.22, 3.77) {Khối \texttt{blk}: 512 mẫu (\texttt{i0:i1})};
+    \node[font=\small] at (13.22, 3.15) {$\vdots$};
+    \draw[fill=teallight, draw=tealmain] (11.55, 2.50) rectangle (14.9, 2.95);
+    \node[font=\tiny] at (13.22, 2.72) {Khối cuối ($< 512$ mẫu)};
+    \node[font=\tiny] at (13.22, 2.20) {\texttt{for blk in prange(n\_blocks):}};
+
+    \draw[draw=amberaccent, fill=white, rounded corners=4pt] (15.95, 1.95) rectangle (20.0, 5.25);
+    \node[amberaccent, font=\scriptsize\bfseries] at (17.97, 4.95) {\texttt{for t in range(M\_loc):}};
+    \node[font=\tiny] at (17.97, 4.62) {Cây $t$ cố định trong \textbf{L1/L2 Cache}};
+
+    \node[circle, draw=tealmain, fill=teallight, inner sep=2pt, font=\tiny] (n0) at (17.97, 4.05) {0};
+    \node[circle, draw=tealmain, fill=teallight, inner sep=2pt, font=\tiny] (n1) at (17.15, 3.35) {1};
+    \node[circle, draw=tealmain, fill=teallight, inner sep=2pt, font=\tiny] (n2) at (18.80, 3.35) {2};
+    \node[draw=emeraldmain, fill=emeraldmain!25, inner sep=2pt, font=\tiny] (n3) at (16.65, 2.65) {L};
+    \node[draw=emeraldmain, fill=emeraldmain!25, inner sep=2pt, font=\tiny] (n4) at (17.65, 2.65) {L};
+    \node[draw=emeraldmain, fill=emeraldmain!25, inner sep=2pt, font=\tiny] (n5) at (18.35, 2.65) {L};
+    \node[draw=emeraldmain, fill=emeraldmain!25, inner sep=2pt, font=\tiny] (n6) at (19.25, 2.65) {L};
+    \draw[->, >=latex, tealmain] (n0) -- (n1);
+    \draw[->, >=latex, tealmain] (n0) -- (n2);
+    \draw[->, >=latex, tealmain] (n1) -- (n3);
+    \draw[->, >=latex, tealmain] (n1) -- (n4);
+    \draw[->, >=latex, tealmain] (n2) -- (n5);
+    \draw[->, >=latex, tealmain] (n2) -- (n6);
+    \node[font=\tiny] at (17.97, 2.20) {Cộng dồn \texttt{proba\_sum[i0:i1, K]} (\texttt{float64})};
+
+    \draw[->, >=latex, line width=1.2pt, emeraldmain] (14.9, 3.77) -- (15.95, 3.77);
+
+    \node[draw=emeraldmain, fill=emeraldmain!18, rounded corners=4pt, minimum width=8.7cm, minimum height=1.05cm, align=center, line width=1.0pt] (outb) at (15.65, 1.15) {
+        \footnotesize \textbf{Tổng hợp xác suất phân tán:}\\
+        {\scriptsize \texttt{ens\_comm.Reduce(SUM)} $\to$ \texttt{argmax(round(..., 11))}}\\
+        {\scriptsize $\to$ \texttt{data\_comm.Gatherv} về \texttt{Rank 0}}
+    };
+    \draw[->, >=latex, thick, emeraldmain] (17.97, 1.95) -- (17.97, 1.68);
+\end{tikzpicture}%
+}
+\caption{Cơ chế huấn luyện và suy luận của \textbf{2D-HistRF}: (a) Batched Level-Wise \texttt{MPI.Allreduce} với bộ đệm nén theo \texttt{eff\_bins[f]}; (b) Nén CSR và suy luận \textit{Cache-Blocked Tree-Outer} khối $512$ mẫu.}
+\label{fig:allreduce_pipeline}
+\end{figure}
+
+\subsection{Ba chiến lược phân phối dữ liệu (\texttt{Bcast}, \texttt{MPI-3 SHM}, \texttt{Sharded})}
+
+Bảng~\ref{tab:data_dist_modes} tóm tắt ba cách quản lý bộ nhớ dữ liệu trong \texttt{src/rf\_engine.py}. Ở chế độ \texttt{distribute\_model\_shm}, chỉ tiến trình đại diện \texttt{shm\_rank == 0} trên mỗi máy cấp phát cửa sổ dùng chung qua \texttt{MPI.Win.Allocate\_shared} và nhận dữ liệu một lần qua \texttt{leader\_comm.Bcast}; các tiến trình còn lại trên cùng nút trỏ thẳng vào vùng RAM vật lý đó thông qua \texttt{Shared\_query(0)}, tránh nhân bản bộ nhớ theo $P$.
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh ba chiến lược phân phối dữ liệu trên hệ thống đa tiến trình.}
+\label{tab:data_dist_modes}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lp{4.2cm}p{3.5cm}p{4.0cm}@{}}
+\toprule
+\textbf{Chiến lược} & \textbf{Giao tiếp phân phối} & \textbf{Bản sao / Node} & \textbf{Phù hợp cho} \\
+\midrule
+\texttt{distribute\_model\_bcast} & \texttt{comm.Bcast} toàn cục & $P_{\text{node}}$ bản sao rời nhau & Model-Parallel không dùng SHM \\
+\texttt{distribute\_model\_shm} & \texttt{Split\_type} + \texttt{leader\_comm.Bcast} & \textbf{1 bản sao chung / Node} & Model-Parallel đa nhân trên node \\
+Horizontal Sharding & \texttt{Scatterv} + \texttt{ens\_comm.Bcast} & $P_{\text{ens}} / P_{\text{node}}$ lát $1/P_{\text{data}}$ & Tập dữ liệu vượt RAM đơn node \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
 \section{Phân tích độ phức tạp tính toán và truyền thông}
+\label{sec:complexity_analysis}
 
-Tổng hợp mô hình chi phí lý thuyết cho toàn bộ đường ống trên $P$ tiến trình MPI (với $T$ luồng \texttt{Numba} mỗi tiến trình, tổng công suất $W = P \cdot T$) và cây có độ sâu trung bình $\bar{h} \le h_{\max}$:
-\begin{align}
-    T_{\text{binning}} &= O\!\left(\frac{N \cdot D \cdot \log_2 B}{T_{\text{rank0}}}\right) \quad (\text{chạy tập trung trên Rank 0}), \\
-    T_{\text{comp}}(P, T) &= O\!\left(\frac{M}{P \cdot T} \cdot \bar{h} \cdot m_{\text{try}} \cdot \left(N + 2^{\bar{h}} B K\right)\right), \\
-    T_{\text{comm\_data}}(P) &= \begin{cases}
-        O\big(\lceil \log_2 P \rceil (\alpha + \beta (ND + 4N))\big), & \text{\texttt{bcast}}, \\
-        O\big(\alpha \log_2 P + \beta_{\text{RAM}}(ND + 4N)\big), & \text{\texttt{shm}},
-    \end{cases} \\
-    T_{\text{comm\_reduce}}(P) &= O\big(\lceil \log_2 P \rceil \cdot (\alpha + 8\beta N_{\text{test}} K)\big).
-\end{align}
+Gọi $N$ là số mẫu huấn luyện, $N_{\text{test}}$ là số mẫu kiểm thử, $D$ là số đặc trưng, $K$ là số lớp, $M$ là số cây, $m_{\text{try}}$ là số đặc trưng ứng viên, $d_{\text{eff}}$ là độ sâu thực tế trung bình, $N_{\text{int}}$ là số nút nội trung bình mỗi cây, $S_{\text{sk}} = 32\,768$, $\bar{B}_{\text{eff}} = \frac{1}{D}\sum_f \texttt{eff\_bins}[f]$ và $\eta = 1 - e^{-1} \approx 0{,}632$. Dùng mô hình Hockney $(\alpha, \beta)$~\cite{hockney1994}, ta đánh giá bốn thành phần chi phí:
 
-Từ phân tích trên ta rút ra nhận định quan trọng về định luật Amdahl: tỷ lệ tính toán trên truyền thông tăng tỷ lệ thuận với số cây $M$ và độ sâu $\bar{h}$. Khi $M \cdot N$ lớn, chi phí $T_{\text{comm\_data}}$ và $T_{\text{comm\_reduce}}$ trở nên rất nhỏ (vài mili-giây) so với $T_{\text{comp}}$ (hàng giây đến hàng chục giây), giúp riêng pha huấn luyện đạt khả năng mở rộng gần tuyến tính trên số nhân vật lý; trong khi toàn bộ đường ống (\textit{end-to-end}) sẽ bị giới hạn phần nào bởi bước tiền xử lý lượng tử hóa $T_{\text{binning}}$ chạy trên Rank 0.
+\begin{itemize}
+    \item \textbf{Chi phí lượng tử hóa $T_{\text{binning}}(P_{\text{data}})$:} Việc tính phân vị và lượng tử hóa nhị phân trên toàn bộ $N + N_{\text{test}}$ mẫu chia đều cho cả $P_{\text{data}} \cdot T$ luồng:
+    \begin{equation}
+    \begin{aligned}
+    T_{\text{binning}}(P_{\text{data}}) &= \mathcal{O}\!\left( \frac{D S_{\text{sk}} \log S_{\text{sk}}}{P_{\text{data}}} + \frac{(N + N_{\text{test}}) D \log_2 \bar{B}_{\text{eff}}}{P_{\text{data}} T} \right) \\
+    &\quad + \mathcal{O}\!\left( \alpha (P_{\text{data}} + \log_2 P_{\text{data}}) + \beta D S_{\text{sk}} \right).
+    \end{aligned}
+    \label{eq:binning_cost}
+    \end{equation}
+    Vì kích thước phác thảo cố định nhỏ, giai đoạn lượng tử hóa mở rộng gần tuyến tính theo $P_{\text{data}}$.
+
+    \item \textbf{Chi phí tính toán huấn luyện $T_{\text{comp}}(P_{\text{ens}}, P_{\text{data}}, T)$:}
+    \begin{equation}
+    T_{\text{comp}}(P_{\text{ens}}, P_{\text{data}}, T) \approx \Lambda_{\text{imb}} \cdot \frac{M}{P_{\text{ens}} T} \left[ c_{\text{hist}} \frac{\eta N d_{\text{eff}} m_{\text{try}}}{P_{\text{data}}} + c_{\text{eval}} N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K \right],
+    \label{eq:2d_grid_cost}
+    \end{equation}
+    trong đó $\Lambda_{\text{imb}} \ge 1$ là hệ số mất cân bằng tải. Lưu ý số hạng đánh giá ngưỡng $c_{\text{eval}} N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K$ không giảm theo $P_{\text{data}}$ (mọi rank đều tự quét biểu đồ toàn cục), đóng vai trò phần tuần tự theo Amdahl dọc trục $P_{\text{data}}$, nhưng giảm tuyến tính theo $P_{\text{ens}} T$.
+
+    \item \textbf{Chi phí truyền thông \texttt{MPI.Allreduce} $T_{\text{comm\_allreduce}}$:} Gọi $R_{\text{rounds}}$ là tổng số lượt \texttt{Allreduce} across các vòng mặt trận:
+    \begin{equation}
+    T_{\text{comm\_allreduce}}(P_{\text{data}}) = 2 R_{\text{rounds}} \alpha \log_2 P_{\text{data}} + 2 \frac{P_{\text{data}} - 1}{P_{\text{data}}} \beta \left( 4 \frac{M}{P_{\text{ens}}} N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K \right).
+    \label{eq:allreduce_comm}
+    \end{equation}
+    Ở tầng sâu $\ell$, số mẫu trung bình tại nút chỉ còn $\approx \eta N / 2^\ell$. Khi vượt qua ngưỡng chuyển pha:
+    \begin{equation}
+    \bar{B}_{\text{eff}} \cdot K \;>\; \frac{\eta N}{2^\ell P_{\text{data}}},
+    \label{eq:crossover_cond}
+    \end{equation}
+    kích thước bảng histogram cần đồng bộ lớn hơn chính số mẫu cần quét trên mỗi rank. Trên tập đặc trưng liên tục dày (như Synthetic 1M có $\bar{B}_{\text{eff}} = 256, K = 8 \Rightarrow 2\,048$ ô/cột), tại $P_{\text{data}} = 8$ ở tầng $\ell = 8$, mỗi rank chỉ còn $\approx 247$ mẫu/nút $\ll 2\,048$, khiến \texttt{data\_allreduce} nghẽn nặng vì truyền histogram thưa. Trái lại, trên tập UCI Covertype nhờ nhiều cột nhị phân rút về $\texttt{eff\_bins}=2$ ($\texttt{eff\_bins}\cdot K = 14$ ô, nhỏ hơn $146\times$), lưu lượng~\eqref{eq:allreduce_comm} giảm mạnh và khả năng mở rộng cải thiện rõ rệt. Lưới 2D (\texttt{hybrid\_2d}) tăng vế phải trong~\eqref{eq:crossover_cond} lên $P_{\text{ens}}$ lần và giảm truyền thông~\eqref{eq:allreduce_comm} đi $P_{\text{ens}}$ lần.
+
+    \item \textbf{Chi phí gộp xác suất khi suy luận $T_{\text{pred\_reduce}}$:}
+    \begin{equation}
+    \begin{aligned}
+    T_{\text{pred\_reduce}} &= \mathbf{1}_{\{P_{\text{ens}} > 1\}} \left( \alpha \log_2 P_{\text{ens}} + \beta \frac{P_{\text{ens}} - 1}{P_{\text{ens}}} \cdot \frac{8 N_{\text{test}} K}{P_{\text{data}}} \right) \\
+    &\quad + \mathbf{1}_{\{P_{\text{data}} > 1\}} \left( \alpha \log_2 P_{\text{data}} + \beta \frac{P_{\text{data}} - 1}{P_{\text{data}}} N_{\text{test}} \right).
+    \end{aligned}
+    \label{eq:pred_reduce_cost}
+    \end{equation}
+    Thay vì đổ toàn bộ $8 N_{\text{test}} K$ byte về Rank~0 như \textit{Model-Parallel}, lưới 2D chia phép cộng xác suất song song trên $P_{\text{data}}$ cột và chỉ gom nhãn \texttt{uint8} $1\,\text{byte/mẫu}$ về Rank~0.
+\end{itemize}

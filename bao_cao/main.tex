@@ -13,7 +13,7 @@
 \usepackage[utf8]{vietnam}
 \usepackage[vietnamese,shorthands=off]{babel}
 \usepackage[utf8]{inputenc}
-\usepackage{microtype}
+\usepackage[expansion=false]{microtype}
 
 % Cấu hình lề chuẩn HUS trên khổ A4
 \usepackage[a4paper, left=3.50cm, right=2.00cm, top=2.00cm, bottom=2.50cm]{geometry}
@@ -41,9 +41,17 @@
 \usepackage{tikz}
 \usetikzlibrary{shapes.geometric,positioning,calc,arrows.meta,patterns,fit,backgrounds}
 
-% Cấu hình hiển thị mã nguồn Python (listings)
+% Cấu hình hiển thị mã nguồn Python (listings) và bảng màu báo cáo
 \usepackage{listings}
 \usepackage{xcolor}
+
+\definecolor{tealmain}{HTML}{0F4C5C}
+\definecolor{teallight}{HTML}{E6F4F7}
+\definecolor{amberaccent}{HTML}{D97706}
+\definecolor{amberlight}{HTML}{FEF3C7}
+\definecolor{emeraldmain}{HTML}{0D9488}
+\definecolor{slatebg}{HTML}{F8FAFC}
+\definecolor{crimsonwarn}{HTML}{B91C1C}
 
 \definecolor{cgreen}{rgb}{0,0.50,0}
 \definecolor{cgray}{rgb}{0.45,0.45,0.45}
@@ -51,16 +59,12 @@
 \definecolor{cbackground}{rgb}{0.97,0.97,0.98}
 \definecolor{cblue}{rgb}{0.08,0.20,0.75}
 \definecolor{ckeyword}{rgb}{0.72,0.12,0.12}
-\definecolor{husblue}{HTML}{1B4F72}
-\definecolor{huslight}{HTML}{EBF5FB}
-\definecolor{husorange}{HTML}{D35400}
-\definecolor{husgreen}{HTML}{1E8449}
 
 \lstdefinestyle{pystyle}{
     backgroundcolor=\color{cbackground},
     commentstyle=\color{cgreen}\itshape,
     keywordstyle=\color{cblue}\bfseries,
-    emph={njit,prange,MPI,COMM_WORLD,Bcast,Reduce,Allocate_shared,Shared_query,Split_type,SeedSequence},
+    emph={njit,prange,MPI,COMM_WORLD,Bcast,Reduce,Allreduce,Alltoallv,Allgatherv,Scatterv,Gatherv,Allocate,Allocate_shared,Shared_query,Split,Split_type,Lock,Unlock,Flush,Fetch_and_op,SeedSequence},
     emphstyle=\color{ckeyword}\bfseries,
     numberstyle=\tiny\color{cgray},
     stringstyle=\color{cpurple},
@@ -87,8 +91,9 @@
 \setlength{\headheight}{16pt}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\fontsize{9.5pt}{12pt}\selectfont\nouppercase{\leftmark}}
-\fancyhead[R]{\fontsize{9.5pt}{12pt}\selectfont\textit{Báo cáo Học phần TTSS -- Parallel Random Forest}}
+\renewcommand{\chaptermark}[1]{\markboth{\chaptername\ \thechapter}{}}
+\fancyhead[L]{\fontsize{8.5pt}{11pt}\selectfont\nouppercase{\leftmark}}
+\fancyhead[R]{\fontsize{8.5pt}{11pt}\selectfont\textit{Báo cáo TTSS -- 2D-HistRF (mpi4py + Numba)}}
 \fancyfoot[C]{\fontsize{10pt}{12pt}\selectfont\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
@@ -112,10 +117,10 @@
 \hypersetup{
     colorlinks=true,
     linkcolor=black,
-    citecolor=blue,
-    urlcolor=blue,
+    citecolor=tealmain,
+    urlcolor=tealmain,
     pdfborder={0 0 0},
-    pdftitle={Song song hoa huan luyen Random Forest bang Python (mpi4py va Numba)},
+    pdftitle={Song song hoa huan luyen Random Forest cho bai toan phan loai quy mo lon bang Python (mpi4py va Numba)},
     pdfauthor={Nguyen Huu Quyet, Nguyen Le Tung Duong, Dang Phuong Nam}
 }
 
@@ -124,6 +129,7 @@
 \renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
 \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
 \renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+\renewcommand{\lstlistingname}{Đoạn mã}
 \hypersetup{pageanchor=false}
 
 % ================= TẠO TRANG BÌA CHUẨN HUS =================
@@ -204,32 +210,38 @@
 \addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
 \begin{thebibliography}{99}
 
-\bibitem{wang2018distforest}
-    Chenxu Wang, Tingting Cai, Guang Suo, Yutong Lu, and Enqiang Zhou,
-    ``DistForest: A Parallel Random Forest Training Framework Based on Supercomputer,''
-    \textit{Proceedings of the 2018 IEEE 20th International Conference on High Performance Computing and Communications; IEEE 16th International Conference on Smart City; IEEE 4th International Conference on Data Science and Systems (HPCC/SmartCity/DSS)},
-    Exeter, United Kingdom, June 2018, pp. 196--204,
-    doi: \texttt{10.1109/HPCC/SmartCity/DSS.2018.00057}.
-
-\bibitem{kassymbek2023}
-    N. M. Kassymbek and A. S. Rakhimzhanova,
-    ``Comparative Study of Parallel Algorithms for Machine Learning Methods,''
-    \textit{Journal of Problems in Computer Science and Information Technologies},
-    vol. 1, no. 4, pp. 13--18, Dec. 2023,
-    doi: \texttt{10.26577/jpcsit2023v1i4a2}.
-
-\bibitem{allam2023mpi}
-    Zyad Atef Allam, Fatehan Tael Shajera, Reem Jamal Majed, and Abdulla Alqaddoumi,
-    ``Parallel Implementation of Random Forest using MPI,''
-    \textit{Proceedings of the 2023 4th International Conference on Data Analytics for Business and Industry (ICDABI)},
-    IEEE, Oct. 2023.
-
 \bibitem{breiman2001}
     Leo Breiman,
     ``Random Forests,''
     \textit{Machine Learning},
-    vol. 45, no. 1, pp. 5--32, 2001,
+    vol. 45, no. 1, pp. 5--32, Oct. 2001,
     doi: \texttt{10.1023/A:1010933404324}.
+
+\bibitem{oza2001}
+    Nikunj C. Oza and Stuart J. Russell,
+    ``Online Bagging and Boosting,''
+    \textit{Proceedings of the Eighth International Workshop on Artificial Intelligence and Statistics (AISTATS)},
+    Key West, FL, USA, Jan. 2001, pp. 229--236.
+
+\bibitem{panda2009planet}
+    Biswanath Panda, Joshua S. Herbach, Sugato Basu, and Roberto J. Bayardo,
+    ``PLANET: Massively Parallel Learning of Tree Ensembles with MapReduce,''
+    \textit{Proceedings of the VLDB Endowment (PVLDB)},
+    vol. 2, no. 2, pp. 1426--1437, Aug. 2009,
+    doi: \texttt{10.14778/1687553.1687569}.
+
+\bibitem{chen2016xgboost}
+    Tianqi Chen and Carlos Guestrin,
+    ``XGBoost: A Scalable Tree Boosting System,''
+    \textit{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD '16)},
+    San Francisco, CA, USA, Aug. 2016, pp. 785--794,
+    doi: \texttt{10.1145/2939672.2939785}.
+
+\bibitem{ke2017lightgbm}
+    Guolin Ke, Qi Meng, Thomas Finley, Taifeng Wang, Wei Chen, Weidong Ma, Qiwei Ye, and Tie-Yan Liu,
+    ``LightGBM: A Highly Efficient Gradient Boosting Decision Tree,''
+    \textit{Advances in Neural Information Processing Systems 30 (NeurIPS 2017)},
+    Long Beach, CA, USA, Dec. 2017, pp. 3149--3157.
 
 \bibitem{dalcin2011mpi4py}
     Lisandro D. Dalcin, Rodrigo R. Paz, Pablo A. Kler, and Alejandro Cosimo,
@@ -242,27 +254,36 @@
     Siu Kwan Lam, Antoine Pitrou, and Stanley Seibert,
     ``Numba: A LLVM-based Python JIT Compiler,''
     \textit{Proceedings of the Second Workshop on the LLVM Compiler Infrastructure in HPC (LLVM-HPC '15)},
-    ACM, Nov. 2015, pp. 1--6,
+    Austin, TX, USA, Nov. 2015, pp. 1--6,
     doi: \texttt{10.1145/2833157.2833162}.
+
+\bibitem{hoefler2015rma}
+    Torsten Hoefler, James Dinan, Rajeev Thakur, Brian W. Barrett, Pavan Balaji, William Gropp, and Keith D. Underwood,
+    ``Remote Memory Access Programming in MPI-3,''
+    \textit{ACM Transactions on Parallel Computing (TOPC)},
+    vol. 2, no. 2, article 9, pp. 9:1--9:26, June 2015,
+    doi: \texttt{10.1145/2780584}.
 
 \bibitem{amdahl1967}
     Gene M. Amdahl,
     ``Validity of the Single Processor Approach to Achieving Large Scale Computing Capabilities,''
     \textit{Proceedings of the AFIPS Spring Joint Computer Conference},
-    Atlantic City, NJ, USA, 1967, pp. 483--485.
+    Atlantic City, NJ, USA, Apr. 1967, pp. 483--485,
+    doi: \texttt{10.1145/1465482.1465560}.
 
 \bibitem{gustafson1988}
     John L. Gustafson,
     ``Reevaluating Amdahl's Law,''
     \textit{Communications of the ACM},
-    vol. 31, no. 5, pp. 532--533, May 1988.
+    vol. 31, no. 5, pp. 532--533, May 1988,
+    doi: \texttt{10.1145/42411.42415}.
 
-\bibitem{jin2011hybrid}
-    Haoqiang Jin, Dennis Jespersen, Piyush Mehrotra, Rupak Biswas, Lei Huang, and Barbara Chapman,
-    ``High Performance Computing Using MPI and OpenMP on Multi-Core Parallel Systems,''
+\bibitem{hockney1994}
+    Roger W. Hockney,
+    ``The Communication Challenge for MPP: Intel Paragon and Meiko CS-2,''
     \textit{Parallel Computing},
-    vol. 37, no. 9, pp. 562--575, Sept. 2011,
-    doi: \texttt{10.1016/j.parco.2011.02.002}.
+    vol. 20, no. 3, pp. 389--398, Mar. 1994,
+    doi: \texttt{10.1016/0167-8191(94)90095-7}.
 
 \bibitem{pedregosa2011sklearn}
     Fabian Pedregosa, Ga\"{e}l Varoquaux, Alexandre Gramfort, Vincent Michel, Bertrand Thirion, Olivier Grisel, et al.,
@@ -274,7 +295,8 @@
     Jock A. Blackard and Denis J. Dean,
     ``Comparative Accuracies of Artificial Neural Networks and Discriminant Analysis in Predicting Forest Cover Types from Cartographic Variables,''
     \textit{Computers and Electronics in Agriculture},
-    vol. 24, no. 3, pp. 131--151, 1999.
+    vol. 24, no. 3, pp. 131--151, Dec. 1999,
+    doi: \texttt{10.1016/S0168-1699(99)00046-0}.
 
 \end{thebibliography}
 
