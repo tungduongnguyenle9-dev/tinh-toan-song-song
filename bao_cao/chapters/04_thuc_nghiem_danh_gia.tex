@@ -26,7 +26,7 @@ Hai bộ dữ liệu kiểm thử đại diện cho hai thái cực phân phối
 
 \subsection{Tách lớp các kỹ thuật tối ưu lõi (\texorpdfstring{\texttt{Exp~1a}}{Exp 1a})}
 
-Để lượng hóa đóng góp riêng của từng kỹ thuật tối ưu mức thấp thiết kế ở Chương~\ref{chap:kien_truc_de_xuat}, nhóm đo trên một tiến trình đơn nhân trên tập Covertype ($64$ cây, $d_{\max} = 14$, $B = 256$). Kết quả ở Hình~\ref{fig:ablation_sklearn}(a)--(b) cho thấy rõ hiệu quả của từng lớp tối ưu:
+Để lượng hóa đóng góp riêng của từng kỹ thuật tối ưu mức thấp thiết kế ở Chương~\ref{chap:kien_truc_de_xuat}, nhóm đo trên một tiến trình đơn nhân trên tập Covertype ($64$ cây, $d_{\max} = 14$, $B = 256$). Kết quả ở Hình~\ref{fig:exp1a_ablation} cho thấy rõ hiệu quả của từng lớp tối ưu:
 \begin{itemize}
     \item \textbf{Lõi đồng phân hoạch và rút gọn ngăn thực tế $B_{\text{eff}}[f]$:} Thời gian huấn luyện giảm từ $31{,}46\,\text{s}$ (bản cơ sở \texttt{Naive Numba}) xuống còn $16{,}43\,\text{s}$ (bản tối ưu \texttt{Opt Kernel}), đạt mức tăng tốc \textbf{$1{,}91\times$} chỉ trên một nhân nhờ nén $36{,}8\%$ mẫu trọng số $0$ tại gốc, đọc tuần tự bộ mảng trọng số--nhãn và rút gọn các cột nhị phân về $2$ ngăn.
     \item \textbf{Nén mảng CSR và suy luận theo khối $512$ mẫu:} Đóng gói cây chỉ giữ các nút thực tế làm dung lượng rừng giảm từ $82{,}00\,\text{MB}$ xuống $4{,}67\,\text{MB}$ (nhỏ hơn \textbf{$17{,}54\times$}). Tuy nhiên, nếu giữ cách duyệt mẫu ở vòng ngoài (\textit{CSR Unblocked}), suy luận vẫn mất $2{,}46\,\text{s}$ do bộ nhớ đệm L1/L2 liên tục trượt cây. Khi đảo sang duyệt khối $512$ mẫu với cây ở vòng ngoài (\textit{CSR Blocked}), thời gian suy luận giảm mạnh xuống còn $0{,}985\,\text{s}$ --- nhanh hơn \textbf{$2{,}50\times$} so với CSR không chia khối và \textbf{$2{,}42\times$} so với bản cơ sở.
@@ -35,14 +35,21 @@ Hai bộ dữ liệu kiểm thử đại diện cho hai thái cực phân phối
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{images/fig_ablation_sklearn.png}
-\caption[Kết quả Thực nghiệm 1: Tách lớp lõi tối ưu và đối sánh với scikit-learn]{Kết quả Thực nghiệm~1: (a)--(b) Đóng góp tách lớp của lõi đồng phân hoạch, trừ biểu đồ và suy luận theo khối CSR trên Covertype; (c)--(d) Đối sánh thời gian huấn luyện với \texttt{scikit-learn} trên Covertype ($581\text{k}$) và Synthetic ($1\text{M}$).}
-\label{fig:ablation_sklearn}
+\includegraphics[width=\textwidth]{images/fig_exp1a_ablation.png}
+\caption[Kết quả Thực nghiệm 1a: Tách lớp các kỹ thuật tối ưu lõi]{Kết quả Thực nghiệm~1a trên Covertype ($581\text{k}$): (a) Đóng góp tách lớp của lõi đồng phân hoạch và phép trừ biểu đồ \texttt{bytree}; (b) Giảm dung lượng mô hình CSR và tăng tốc suy luận theo khối $512$ mẫu.}
+\label{fig:exp1a_ablation}
 \end{figure}
 
 \subsection{Đối sánh trực tiếp với \texorpdfstring{\texttt{scikit-learn} (\texttt{Exp~1b})}{scikit-learn (Exp 1b)}}
 
-Bảng~\ref{tab:exp1_ablation_sklearn} và Hình~\ref{fig:ablation_sklearn}(c)--(d) so sánh hiệu năng giữa \textbf{2D-HistRF} và thư viện chuẩn \texttt{scikit-learn} (vốn dùng lõi biên dịch đa luồng chạy thuật toán CART sắp xếp chính xác) trên cùng $64$ cây, $d_{\max} = 14$.
+Bảng~\ref{tab:exp1_ablation_sklearn} và Hình~\ref{fig:exp1b_sklearn} so sánh hiệu năng giữa \textbf{2D-HistRF} và thư viện chuẩn \texttt{scikit-learn} (vốn dùng lõi biên dịch đa luồng chạy thuật toán CART sắp xếp chính xác) trên cùng $64$ cây, $d_{\max} = 14$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{images/fig_exp1b_sklearn.png}
+\caption[Kết quả Thực nghiệm 1b: Đối sánh với scikit-learn]{Kết quả Thực nghiệm~1b: Đối sánh thời gian huấn luyện của \textbf{2D-HistRF} với \texttt{scikit-learn} trên (a) UCI Covertype ($581\text{k}$) và (b) Synthetic ($1\text{M}$).}
+\label{fig:exp1b_sklearn}
+\end{figure}
 
 \begin{table}[htbp]
 \centering
@@ -126,12 +133,19 @@ Synthetic $1\text{M}$ & \texttt{hybrid\_2d (4x4)} & $16$ & $7{,}99$ & $3{,}11$ &
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{images/fig_paradigms_strong.png}
-\caption{Kết quả Thực nghiệm~2: (a)--(b) Hệ số tăng tốc Strong Scaling trên hai tập dữ liệu; (c)--(d) Phân tách thời gian tính toán cục bộ và thời gian truyền thông \texttt{Allreduce} của nhánh \texttt{data\_allreduce} và \texttt{hybrid\_2d}.}
-\label{fig:paradigms_strong}
+\includegraphics[width=\textwidth]{images/fig_exp2a_strong_speedup.png}
+\caption[Kết quả Thực nghiệm 2: Hệ số tăng tốc Strong Scaling]{Kết quả Thực nghiệm~2: Hệ số tăng tốc mở rộng mạnh (Strong Scaling) của ba mô hình song song trên (a) UCI Covertype ($581\text{k}$, $B=256$) và (b) Synthetic ($1\text{M}$, $B=64$).}
+\label{fig:exp2a_strong_speedup}
 \end{figure}
 
-Số liệu ở Bảng~\ref{tab:exp2_strong_scaling} và Hình~\ref{fig:paradigms_strong} xác thực trực tiếp lý thuyết Amdahl~\eqref{eq:amdahl} và mô hình truyền thông Hockney~\eqref{eq:hockney} đã thiết lập ở Chương~1 và Chương~2:
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{images/fig_exp2b_comm_breakdown.png}
+\caption[Kết quả Thực nghiệm 2: Phân tách tính toán và truyền thông Allreduce]{Kết quả Thực nghiệm~2: Phân tách thời gian tính toán cục bộ và thời gian truyền thông \texttt{Allreduce} của nhánh \texttt{data\_allreduce} và \texttt{hybrid\_2d} trên hai tập dữ liệu.}
+\label{fig:exp2b_comm_breakdown}
+\end{figure}
+
+Số liệu ở Bảng~\ref{tab:exp2_strong_scaling}, Hình~\ref{fig:exp2a_strong_speedup} và Hình~\ref{fig:exp2b_comm_breakdown} xác thực trực tiếp lý thuyết Amdahl~\eqref{eq:amdahl} và mô hình truyền thông Hockney~\eqref{eq:hockney} đã thiết lập ở Chương~1 và Chương~2:
 \begin{itemize}
     \item \textbf{Khả năng mở rộng của \texttt{model\_rma}:} Do không phải trao đổi biểu đồ trong quá trình dựng cây, \texttt{model\_rma} đạt tăng tốc siêu tuyến tính ở $P=2$ ($2{,}04\times$ trên Covertype, $2{,}01\times$ trên Synthetic) và đạt $5{,}83\times$ ở $P=8$, tiếp tục tăng lên $7{,}23\times$ ở $P=16$ trên Covertype. Trên Synthetic $1\text{M}$, băng thông RAM chung trên 8 nhân vật lý bão hòa sớm hơn khiến tăng tốc đạt đỉnh $4{,}59\times$ tại $P=12$ trước khi giảm nhẹ xuống $4{,}22\times$ tại $P=16$.
     \item \textbf{Phân hóa giữa đặc trưng thưa và đặc trưng dày ở \texttt{data\_allreduce}:} Trên Synthetic $1\text{M}$ đặc dày ($\bar{B}_{\text{eff}}=64$, $K=8$), chi phí \texttt{Allreduce} leo thang rất nhanh từ $0{,}30\,\text{s}$ ($P=1$) lên $4{,}37\,\text{s}$ ($P=8$, $36{,}3\%$ thời gian) và vọt lên $12{,}52\,\text{s}$ tại $P=16$ (chiếm tới \textbf{$60{,}3\%$} thời gian huấn luyện), kéo tốc độ tăng tốc về $1{,}06\times$ đúng như điều kiện chuyển pha~\eqref{eq:crossover_cond} đã dự báo. Ngược lại, trên Covertype nhiều cột nhị phân ($B_{\text{eff}}=2$), cơ chế nén bộ đệm giữ cho thời gian \texttt{Allreduce} nhỏ hơn đáng kể và giúp \texttt{data\_allreduce} mở rộng lên đến $2{,}65\times$ tại $P=12$.
@@ -173,12 +187,19 @@ Số liệu ở Bảng~\ref{tab:exp2_strong_scaling} và Hình~\ref{fig:paradigm
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{images/fig_2d_hybrid_oversub.png}
-\caption{Kết quả Thực nghiệm~3: (a) Xếp hạng tăng tốc $19$ cấu hình lưới 2D trên Synthetic $1\text{M}$; (b) Biên Pareto giữa hệ số tăng tốc, tổng bộ nhớ USS và hiệu ứng bão hòa khi quá tải luồng ($W > 16$).}
-\label{fig:2d_hybrid_oversub}
+\includegraphics[width=0.92\textwidth]{images/fig_exp3a_2d_ranking.png}
+\caption[Kết quả Thực nghiệm 3: Xếp hạng tăng tốc 19 cấu hình lưới 2D]{Kết quả Thực nghiệm~3: Xếp hạng hệ số tăng tốc của $19$ cấu hình lưới $P_{\text{ens}} \times P_{\text{data}} \times T$ trên Synthetic $1\text{M}$ ($32$ cây).}
+\label{fig:exp3a_2d_ranking}
 \end{figure}
 
-Biên Pareto trên Hình~\ref{fig:2d_hybrid_oversub} và Bảng~\ref{tab:exp4_2d_matrix} rút ra ba kết luận thực tiễn quan trọng cho việc cấu hình hệ thống:
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{images/fig_exp3b_pareto.png}
+\caption[Kết quả Thực nghiệm 3: Biên Pareto giữa tăng tốc và bộ nhớ USS]{Kết quả Thực nghiệm~3: Biên Pareto đánh đổi giữa hệ số tăng tốc, tổng bộ nhớ USS và hiện tượng bão hòa khi quá tải luồng ($W > 16$).}
+\label{fig:exp3b_pareto}
+\end{figure}
+
+Biên Pareto trên Hình~\ref{fig:exp3a_2d_ranking}, Hình~\ref{fig:exp3b_pareto} và Bảng~\ref{tab:exp4_2d_matrix} rút ra ba kết luận thực tiễn quan trọng cho việc cấu hình hệ thống:
 \begin{enumerate}
     \item \textbf{Hybrid 1D (\texttt{2x1x4}) giải quyết đánh đổi RAM trên một nút:} Trong phạm vi $W = 8$ nhân vật lý, \texttt{Pure Numba 1x1x8} ($2{,}82\,\text{s}$, $5{,}61\times$) chỉ tốn $222{,}4\,\text{MB}$ USS vì mọi luồng dùng chung một tiến trình Python duy nhất; còn \texttt{Pure MPI 8x1x1} ($2{,}97\,\text{s}$) tốn tới $1\,273{,}2\,\text{MB}$. Tổ hợp \texttt{Hybrid 1D 2x1x4} ($2{,}95\,\text{s}$, $5{,}36\times$) cho tốc độ ngang ngửa \texttt{Pure MPI 8x1x1} nhưng tiết kiệm tới \textbf{$3{,}74\times$} bộ nhớ USS ($340{,}3\,\text{MB}$).
     \item \textbf{Đa luồng \texttt{Numba} tăng tốc mạnh cho nhánh \texttt{Hybrid 2D}:} Thay vì dùng \texttt{1x8x1} ($9{,}85\,\text{s}$, $1{,}61\times$), kết hợp lưới 2D với đa luồng \texttt{Numba} theo mẫu \texttt{4x2x2} giúp thời gian giảm xuống còn $5{,}00\,\text{s}$ ($3{,}16\times$ --- nhanh gần gấp đôi \texttt{Pure Data 1x8x1}) nhờ tận dụng song song đa luồng ngay bên trong các lát dữ liệu nhỏ mà không làm phình kích thước nhóm \texttt{Allreduce}.
@@ -220,7 +241,7 @@ Thực nghiệm~4 đánh giá ba chiến lược điều phối cây trên nhán
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{images/fig_rma_scheduling.png}
+\includegraphics[width=\textwidth]{images/fig_rma_scheduling.png}
 \caption{Kết quả Thực nghiệm~4: So sánh thời gian huấn luyện và hệ số mất cân bằng tải $\mathrm{LIF}$ giữa chia tĩnh, Master--Worker và hồ tác vụ không khóa MPI-3 RMA trên hai hồ sơ độ sâu cây.}
 \label{fig:rma_scheduling}
 \end{figure}

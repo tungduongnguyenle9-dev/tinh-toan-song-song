@@ -428,8 +428,8 @@ def plot_fig4_2d_hybrid_oversub(data: dict) -> Path:
 
 def plot_fig5_rma_scheduling(data: dict) -> Path:
     exp5 = data["exp5_rma_scheduling"]
-    fig, axes = plt.subplots(1, 2, figsize=(14.0, 5.3))
-    plt.subplots_adjust(wspace=0.22)
+    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.6))
+    plt.subplots_adjust(wspace=0.24)
 
     groups = [("uniform", 4), ("uniform", 8), ("heterogeneous", 4), ("heterogeneous", 8)]
     g_labels = ["Uniform\nP = 4", "Uniform\nP = 8", "Heterogeneous\nP = 4", "Heterogeneous\nP = 8"]
@@ -569,6 +569,330 @@ def plot_fig6_memory_pipeline(data: dict) -> Path:
     return out
 
 
+def plot_split_report_figures(data: dict) -> list[Path]:
+    """Generate larger, uncrowded split figures for Chapter 4 of the report."""
+    generated: list[Path] = []
+    exp1a = data["exp1a_ablation"]
+    exp1b = data["exp1b_vs_sklearn"]
+    exp2 = data["exp2_strong_scaling"]
+    exp4 = data["exp4_2d_hybrid_matrix"]
+
+    # --- Exp 1a: Kernel Ablation & CSR Cache-Blocked Inference (1x2) ---
+    fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.5))
+    plt.subplots_adjust(wspace=0.30)
+
+    ax = axes[0]
+    _style_ax(ax, "y")
+    labels_a = ["Naive\nNumba", "Opt Kernel\n(bynode)", "Subspace\nDirect", "Subspace\nSubtract"]
+    vals_a = [
+        exp1a["naive_numba"]["train_s"],
+        exp1a["opt_kernel_blocked_inf"]["train_s"],
+        exp1a["subspace_direct"]["train_s"],
+        exp1a["subspace_subtraction"]["train_s"],
+    ]
+    colors_a = [C_SLATE, C_TEAL, C_AMBER, C_EMERALD]
+    bars = ax.bar(labels_a, vals_a, color=colors_a, width=0.54, edgecolor="#1E293B", linewidth=0.6)
+    for b, v in zip(bars, vals_a):
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.7, f"{v:.2f}s", ha="center", va="bottom", fontsize=9.5, fontweight="bold")
+    ax.annotate(
+        f"{exp1a['speedup_opt_train_vs_naive']:.2f}x faster",
+        xy=(1, vals_a[1] + 2.5), xytext=(0.42, vals_a[0] * 0.90),
+        arrowprops=dict(arrowstyle="->", color=C_TEAL, lw=1.3),
+        fontsize=9.2, fontweight="bold", color=C_TEAL,
+        bbox=dict(boxstyle="round,pad=0.25", fc="#E6F4F7", ec=C_TEAL, lw=0.8),
+    )
+    ax.annotate(
+        f"{exp1a['speedup_subtraction_vs_direct']:.2f}x faster\n(exact MD5)",
+        xy=(3, vals_a[3] + 2.5), xytext=(2.22, vals_a[2] * 0.96),
+        arrowprops=dict(arrowstyle="->", color=C_EMERALD, lw=1.3),
+        fontsize=8.8, fontweight="bold", color=C_EMERALD,
+        bbox=dict(boxstyle="round,pad=0.25", fc="#CCFBF1", ec=C_EMERALD, lw=0.8),
+    )
+    ax.set_ylim(0, max(vals_a) * 1.24)
+    ax.set_ylabel("Training Time (s)", fontsize=10)
+    ax.set_title("(a) Kernel Ablation & Histogram Subtraction", fontsize=10.5, fontweight="bold", pad=8)
+
+    ax = axes[1]
+    _style_ax(ax, "y")
+    labels_b = ["Naive\nNumba", "CSR\nUnblocked", "CSR Blocked\n(block=512)"]
+    pred_vals = [
+        exp1a["naive_numba"]["pred_s"],
+        exp1a["opt_kernel_unblocked_inf"]["pred_s"],
+        exp1a["opt_kernel_blocked_inf"]["pred_s"],
+    ]
+    mem_vals = [
+        exp1a["naive_numba"]["forest_mem_mb"],
+        exp1a["opt_kernel_unblocked_inf"]["forest_mem_mb"],
+        exp1a["opt_kernel_blocked_inf"]["forest_mem_mb"],
+    ]
+    x = np.arange(len(labels_b))
+    w = 0.35
+    b1 = ax.bar(x - w / 2, pred_vals, width=w, color=C_TEAL, label="Inference Time (s)", edgecolor="#1E293B", linewidth=0.6)
+    ax.set_ylabel("Inference Time (s)", fontsize=10, color=C_TEAL)
+    ax.tick_params(axis="y", labelcolor=C_TEAL)
+    ax.set_ylim(0, 3.65)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels_b, fontsize=9.5)
+    ax2 = ax.twinx()
+    ax2.spines["top"].set_visible(False)
+    ax2.grid(False)
+    b2 = ax2.bar(x + w / 2, mem_vals, width=w, color=C_AMBER, alpha=0.88, label="Forest Size (MB)", edgecolor="#1E293B", linewidth=0.6)
+    ax2.set_ylabel("Forest Memory (MB)", fontsize=10, color=C_AMBER)
+    ax2.tick_params(axis="y", labelcolor=C_AMBER)
+    ax2.set_ylim(0, 118.0)
+    for b, v in zip(b1, pred_vals):
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.07, f"{v:.2f}s", ha="center", va="bottom", fontsize=9.0, fontweight="bold", color=C_TEAL)
+    for b, v in zip(b2, mem_vals):
+        ax2.text(b.get_x() + b.get_width() / 2, v + 2.2, f"{v:.1f} MB", ha="center", va="bottom", fontsize=9.0, fontweight="bold", color="#B45309")
+    ax.annotate(
+        f"{exp1a['speedup_blocked_vs_unblocked_csr']:.2f}x pred speedup\n{exp1a['forest_mem_reduction_x']:.1f}x smaller CSR",
+        xy=(2 - w / 2, pred_vals[2] + 0.25), xytext=(1.15, 2.05),
+        arrowprops=dict(arrowstyle="->", color=C_EMERALD, lw=1.3),
+        fontsize=8.8, fontweight="bold", color=C_EMERALD,
+        bbox=dict(boxstyle="round,pad=0.28", fc="#CCFBF1", ec=C_EMERALD, lw=0.8),
+    )
+    h1, l1 = ax.get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=8.5, frameon=True)
+    ax.set_title("(b) CSR Compaction & Cache-Blocked Inference", fontsize=10.5, fontweight="bold", pad=8)
+
+    out = IMAGES_DIR / "fig_exp1a_ablation.png"
+    fig.savefig(out)
+    plt.close(fig)
+    generated.append(out)
+
+    # --- Exp 1b: vs scikit-learn on Covertype & Synthetic 1M (1x2) ---
+    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.7))
+    plt.subplots_adjust(wspace=0.42)
+
+    ax = axes[0]
+    _style_ax(ax, "x")
+    cov = exp1b["covtype_581k"]
+    cov_items = [
+        ("sklearn (n_jobs=1)", cov["sklearn"]["n_jobs_1"]["train_s"], C_MUTED),
+        ("sklearn (n_jobs=4)", cov["sklearn"]["n_jobs_4"]["train_s"], C_SLATE),
+        ("sklearn (n_jobs=8)", cov["sklearn"]["n_jobs_8"]["train_s"], C_SLATE),
+        ("sklearn (n_jobs=16)", cov["sklearn"]["n_jobs_16"]["train_s"], "#334155"),
+        ("RMA 1x1 (B256)", cov["ours"]["rma_1x1_B256"]["t_train_wall_s"], C_LIGHT_TEAL),
+        ("Data 1x8 (B256)", cov["ours"]["data_8x1_B256"]["t_train_wall_s"], C_AMBER),
+        ("Hybrid 4x2 (B256)", cov["ours"]["h2d_4x2_B256"]["t_train_wall_s"], C_EMERALD),
+        ("RMA 8x1 (B256)", cov["ours"]["rma_8x1_B256"]["t_train_wall_s"], C_TEAL),
+        ("RMA 8x1 (B64)", cov["ours"]["rma_8x1_B64"]["t_train_wall_s"], "#082F49"),
+    ]
+    y_pos = np.arange(len(cov_items))
+    ax.barh(y_pos, [x[1] for x in cov_items], color=[x[2] for x in cov_items], height=0.62, edgecolor="#1E293B", linewidth=0.5)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels([x[0] for x in cov_items], fontsize=9.2)
+    ax.invert_yaxis()
+    sk8_cov = cov["sklearn"]["n_jobs_8"]["train_s"]
+    for idx_i, (lbl, val, _) in enumerate(cov_items):
+        suf = f" ({sk8_cov / val:.1f}x)" if idx_i >= 6 else ""
+        ax.text(val + 1.2, idx_i, f"{val:.2f}s{suf}", va="center", fontsize=8.8, fontweight="bold" if idx_i >= 7 else "normal")
+    ax.set_xlim(0, max(x[1] for x in cov_items) * 1.18)
+    ax.set_xlabel("Training Wall Time (s) — Lower is Better", fontsize=10)
+    ax.set_title("(a) UCI Covertype (581k rows, 64 trees)", fontsize=10.5, fontweight="bold", pad=8)
+
+    ax = axes[1]
+    _style_ax(ax, "x")
+    syn = exp1b["synthetic_1M"]
+    syn_items = [
+        ("sklearn (n_jobs=4)", syn["sklearn"]["n_jobs_4"]["train_s"], C_SLATE),
+        ("sklearn (n_jobs=8)", syn["sklearn"]["n_jobs_8"]["train_s"], C_SLATE),
+        ("sklearn (n_jobs=16)", syn["sklearn"]["n_jobs_16"]["train_s"], "#334155"),
+        ("RMA 1x1 (B64)", syn["ours"]["rma_1x1_B64"]["t_train_wall_s"], C_LIGHT_TEAL),
+        ("Data 1x8 (B64)", syn["ours"]["data_8x1_B64"]["t_train_wall_s"], C_AMBER),
+        ("Hybrid 4x2 (B64)", syn["ours"]["h2d_4x2_B64"]["t_train_wall_s"], C_EMERALD),
+        ("RMA 8x1 (B64)", syn["ours"]["rma_8x1_B64"]["t_train_wall_s"], C_TEAL),
+        ("RMA 8x1 (B256)", syn["ours"]["rma_8x1_B256"]["t_train_wall_s"], "#082F49"),
+    ]
+    y_pos_d = np.arange(len(syn_items))
+    ax.barh(y_pos_d, [x[1] for x in syn_items], color=[x[2] for x in syn_items], height=0.60, edgecolor="#1E293B", linewidth=0.5)
+    ax.set_yticks(y_pos_d)
+    ax.set_yticklabels([x[0] for x in syn_items], fontsize=9.2)
+    ax.invert_yaxis()
+    sk8_syn = syn["sklearn"]["n_jobs_8"]["train_s"]
+    for idx_i, (lbl, val, _) in enumerate(syn_items):
+        suf = f" ({sk8_syn / val:.1f}x)" if idx_i >= 5 else ""
+        ax.text(val + 2.0, idx_i, f"{val:.2f}s{suf}", va="center", fontsize=8.8, fontweight="bold" if idx_i >= 6 else "normal")
+    ax.set_xlim(0, max(x[1] for x in syn_items) * 1.19)
+    ax.set_xlabel("Training Wall Time (s) — Lower is Better", fontsize=10)
+    ax.set_title("(b) Synthetic 1M (1M rows, 64 trees)", fontsize=10.5, fontweight="bold", pad=8)
+
+    out = IMAGES_DIR / "fig_exp1b_sklearn.png"
+    fig.savefig(out)
+    plt.close(fig)
+    generated.append(out)
+
+    # --- Exp 2a: Strong Scaling Speedup (1x2) ---
+    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.6))
+    plt.subplots_adjust(wspace=0.22)
+    for col_idx, (ds_key, ds_title) in enumerate([
+        ("covtype_581k", "UCI Covertype 581k (B=256)"),
+        ("synthetic_1M", "Synthetic 1M (Dense 32-D, B=64)"),
+    ]):
+        blk = exp2[ds_key]
+        ax = axes[col_idx]
+        _style_ax(ax, "both")
+        p_grid = [1, 2, 4, 8, 12, 16]
+        ax.plot(p_grid, p_grid, linestyle="--", color=C_MUTED, lw=1.3, label="Ideal Linear (S = P)")
+        ax.axvline(8, color=C_CRIMSON, linestyle=":", lw=1.2, alpha=0.8)
+        ax.text(8.25, 11.2 if col_idx == 0 else 8.7, "8 Physical Cores\n(HT above 8)", fontsize=8.4, color=C_CRIMSON)
+        rma, da, hy = blk["model_rma"], blk["data_allreduce"], blk["hybrid_2d"]
+        ax.plot([r["mpi_ranks"] for r in rma], [r["speedup_train"] for r in rma], "-o", color=C_TEAL, lw=2.2, ms=6.5, label="Model-Parallel (RMA)")
+        ax.plot([r["mpi_ranks"] for r in da], [r["speedup_train"] for r in da], "-s", color=C_AMBER, lw=2.2, ms=6.5, label="Data-Parallel (Allreduce)")
+        ax.plot([r["mpi_ranks"] for r in hy], [r["speedup_vs_rma1"] for r in hy], "-^", color=C_EMERALD, lw=2.2, ms=7.5, label="2D-Hybrid (2x2, 4x2, 4x4)")
+        for r in rma:
+            if r["mpi_ranks"] in (4, 8, 12, 16):
+                dy = 0.42 if col_idx == 1 else (0.58 if r["mpi_ranks"] == 4 else 0.40)
+                ax.text(r["mpi_ranks"], r["speedup_train"] + dy, f"{r['speedup_train']:.2f}x", ha="center", fontsize=8.5, fontweight="bold", color=C_TEAL)
+        for r in hy:
+            if col_idx == 0 and r["mpi_ranks"] == 4:
+                ax.annotate(f"2x2: {r['speedup_vs_rma1']:.2f}x", xy=(4, r["speedup_vs_rma1"]), xytext=(5.1, 2.70),
+                            arrowprops=dict(arrowstyle="-", color=C_EMERALD, lw=0.8), fontsize=8.2, fontweight="bold", color=C_EMERALD)
+            else:
+                ax.text(r["mpi_ranks"], r["speedup_vs_rma1"] + 0.36, f"{r['p_ens']}x{r['p_data']}: {r['speedup_vs_rma1']:.2f}x", ha="center", fontsize=8.2, fontweight="bold", color=C_EMERALD)
+        for r in da:
+            if r["mpi_ranks"] in (4, 12, 16):
+                dy = -0.82 if col_idx == 1 or r["mpi_ranks"] in (4, 16) else 0.38
+                ax.text(r["mpi_ranks"], r["speedup_train"] + dy, f"{r['speedup_train']:.2f}x", ha="center", fontsize=8.4, color="#B45309", fontweight="bold")
+        ax.set_xticks(p_grid)
+        ax.set_ylim(0, 12.8 if col_idx == 0 else 10.2)
+        ax.set_xlabel("MPI Ranks (P)", fontsize=10)
+        ax.set_ylabel("Training Speedup vs P=1", fontsize=10)
+        ax.set_title(f"({'a' if col_idx == 0 else 'b'}) {ds_title}", fontsize=10.5, fontweight="bold", pad=8)
+        ax.legend(loc="upper left", fontsize=8.3, frameon=True)
+
+    out = IMAGES_DIR / "fig_exp2a_strong_speedup.png"
+    fig.savefig(out)
+    plt.close(fig)
+    generated.append(out)
+
+    # --- Exp 2b: Compute vs Allreduce Comm Breakdown (1x2) ---
+    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.5))
+    plt.subplots_adjust(wspace=0.22)
+    for col_idx, (ds_key, ds_title) in enumerate([
+        ("covtype_581k", "UCI Covertype 581k (B=256)"),
+        ("synthetic_1M", "Synthetic 1M (Dense 32-D, B=64)"),
+    ]):
+        blk = exp2[ds_key]
+        da, hy = blk["data_allreduce"], blk["hybrid_2d"]
+        ax_b = axes[col_idx]
+        _style_ax(ax_b, "y")
+        labels_bd = [f"Data\nP={r['mpi_ranks']}" for r in da] + [f"2D\n{r['p_ens']}x{r['p_data']}" for r in hy]
+        rows_bd = da + hy
+        comp_t = [r["t_train_compute_s"] for r in rows_bd]
+        comm_t = [r["t_comm_allreduce_s"] for r in rows_bd]
+        xb = np.arange(len(labels_bd))
+        ax_b.bar(xb, comp_t, width=0.58, color=C_TEAL, alpha=0.88, label="Local Compute (s)", edgecolor="#1E293B", linewidth=0.5)
+        ax_b.bar(xb, comm_t, width=0.58, bottom=comp_t, color=C_CRIMSON, alpha=0.82, label="Allreduce Comm (s)", edgecolor="#1E293B", linewidth=0.5)
+        ax_b.axvline(5.5, color=C_SLATE, linestyle="--", lw=1.0)
+        for i_b, (cp, cm, rw) in enumerate(zip(comp_t, comm_t, rows_bd)):
+            tot = rw["t_train_wall_s"]
+            pct = 100.0 * cm / max(1e-6, tot)
+            ax_b.text(i_b, cp + cm + 0.4, f"{tot:.1f}s\n({pct:.0f}%)", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
+        ax_b.set_xticks(xb)
+        ax_b.set_xticklabels(labels_bd, fontsize=8.4)
+        ax_b.set_ylim(0, max(c + m for c, m in zip(comp_t, comm_t)) * 1.32)
+        ax_b.set_ylabel("Wall Time (s) [Comm %]", fontsize=10)
+        ax_b.set_title(f"({'a' if col_idx == 0 else 'b'}) Compute vs Allreduce — {ds_title}", fontsize=10.2, fontweight="bold", pad=8)
+        ax_b.legend(loc="upper right", fontsize=8.5, frameon=True)
+
+    out = IMAGES_DIR / "fig_exp2b_comm_breakdown.png"
+    fig.savefig(out)
+    plt.close(fig)
+    generated.append(out)
+
+    # --- Exp 3a: 2D Grid Matrix 19-Config Speedup Ranking (1x1) ---
+    cat_colors = {
+        "baseline": C_MUTED,
+        "pure_mpi_model": C_TEAL,
+        "pure_mpi_data": C_AMBER,
+        "pure_numba": C_EMERALD,
+        "hybrid_1d": "#0284C7",
+        "hybrid_2d": "#0D9488",
+        "oversubscription": C_CRIMSON,
+    }
+    cat_labels_vi = {
+        "baseline": "Baseline (1x1x1)",
+        "pure_mpi_model": "Pure MPI Model",
+        "pure_mpi_data": "Pure MPI Data",
+        "pure_numba": "Pure Numba",
+        "hybrid_1d": "Hybrid 1D (MPI x T)",
+        "hybrid_2d": "Hybrid 2D / 2D+T",
+        "oversubscription": "Oversubscribed (>16T)",
+    }
+
+    fig, ax = plt.subplots(figsize=(9.2, 6.2))
+    _style_ax(ax, "x")
+    y_pos = np.arange(len(exp4))
+    colors = [cat_colors[r["category"]] for r in exp4]
+    speeds = [r["speedup_train"] for r in exp4]
+    ax.barh(y_pos, speeds, color=colors, height=0.68, edgecolor="#1E293B", linewidth=0.5)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels([r["label"] for r in exp4], fontsize=9.2)
+    ax.invert_yaxis()
+    for i, r in enumerate(exp4):
+        ax.text(r["speedup_train"] + 0.12, i, f"{r['speedup_train']:.2f}x ({r['t_train_wall_s']:.2f}s)", va="center", fontsize=8.8, fontweight="bold" if r["speedup_train"] >= 5.3 else "normal")
+    ax.set_xlim(0, 7.8)
+    ax.set_xlabel("Training Speedup vs 1x1x1 (15.82s) — All MD5=e8c72af16ff4", fontsize=10)
+    ax.set_title("2D Grid Matrix: P_ens x P_data x T (Synthetic 1M, 32 trees)", fontsize=11, fontweight="bold", pad=10)
+    out = IMAGES_DIR / "fig_exp3a_2d_ranking.png"
+    fig.savefig(out)
+    plt.close(fig)
+    generated.append(out)
+
+    # --- Exp 3b: Pareto Frontier Speedup vs USS Memory (1x1) ---
+    fig, ax2 = plt.subplots(figsize=(9.2, 5.6))
+    _style_ax(ax2, "both")
+    seen_cats = set()
+    for r in exp4:
+        c = r["category"]
+        lbl = cat_labels_vi[c] if c not in seen_cats else None
+        seen_cats.add(c)
+        marker = "X" if c == "oversubscription" else ("D" if c == "hybrid_2d" else ("s" if c == "pure_numba" else "o"))
+        ax2.scatter(r["uss_final_total_mb"], r["speedup_train"], s=110, color=cat_colors[c], marker=marker, edgecolor="#0F172A", linewidth=0.8, label=lbl, zorder=4)
+
+    callout_coords = {
+        "1x1x1 (Baseline)": (300, 0.72),
+        "1x1x4 (Pure Numba)": (260, 3.85),
+        "1x1x8 (Pure Numba)": (120, 4.92),
+        "1x1x16 (Pure Numba HT)": (130, 6.42),
+        "2x1x4 (Hybrid 1D)": (380, 4.78),
+        "4x1x2 (Hybrid 1D)": (460, 6.18),
+        "4x1x8 (Oversub 32w)": (780, 5.95),
+        "8x1x8 (Oversub 64w)": (970, 6.46),
+        "8x1x1 (Pure MPI Model)": (920, 4.85),
+        "4x2x2 (Hybrid 2D+T HT)": (950, 3.65),
+        "2x2x2 (Hybrid 2D+T)": (770, 2.55),
+        "1x8x1 (Pure MPI Data)": (860, 1.35),
+    }
+    for r in exp4:
+        lbl = r["label"]
+        if lbl in callout_coords:
+            tx, ty = callout_coords[lbl]
+            short = lbl.split(" (")[0]
+            ax2.annotate(
+                f"{short} ({r['speedup_train']:.2f}x, {r['uss_final_total_mb']:.0f}MB)",
+                xy=(r["uss_final_total_mb"], r["speedup_train"]),
+                xytext=(tx, ty),
+                arrowprops=dict(arrowstyle="->", color="#64748B", lw=0.85),
+                fontsize=8.6, fontweight="bold", color="#1E293B",
+            )
+
+    ax2.set_xlim(90, 1520)
+    ax2.set_ylim(0.4, 7.05)
+    ax2.set_xlabel("Total USS Memory Footprint (MB) — Lower is Better", fontsize=10)
+    ax2.set_ylabel("Training Speedup (x) — Higher is Better", fontsize=10)
+    ax2.set_title("Pareto Frontier: Speedup vs Memory & Oversubscription Trap", fontsize=11, fontweight="bold", pad=10)
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), fontsize=8.8, frameon=True, ncol=4)
+    out = IMAGES_DIR / "fig_exp3b_pareto.png"
+    fig.savefig(out)
+    plt.close(fig)
+    generated.append(out)
+
+    return generated
+
+
 def main() -> None:
     IMAGES_DIR.mkdir(parents=True, exist_ok=True)
     with open(RESULTS_PATH, "r", encoding="utf-8") as f:
@@ -581,6 +905,7 @@ def main() -> None:
         plot_fig4_2d_hybrid_oversub(data),
         plot_fig5_rma_scheduling(data),
         plot_fig6_memory_pipeline(data),
+        *plot_split_report_figures(data),
     ]
     for p in outputs:
         print(f"Generated: {p} ({p.stat().st_size / 1024:.1f} KB)")

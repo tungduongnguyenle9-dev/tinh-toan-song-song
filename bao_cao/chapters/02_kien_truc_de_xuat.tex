@@ -64,155 +64,94 @@ Trước khi bấm giờ, mọi tiến trình đều chạy bước làm ấm tr
 
 \begin{figure}[htbp]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[font=\sffamily]
-    % --- Top Data Shards (1 / P_data) ---
-    \node[draw=amberaccent, fill=amberlight, rounded corners=4pt, minimum width=3.3cm, minimum height=1.15cm, align=center, line width=0.9pt] (sh0) at (2.0, 10.35) {
-        \textbf{\small Shard dữ liệu $d = 0$}\\
-        {\scriptsize Train $N_{\text{tr}}/P_{\text{data}}$, Test $N_{\text{te}}/P_{\text{data}}$}
-    };
-    \node[draw=amberaccent, fill=amberlight, rounded corners=4pt, minimum width=3.3cm, minimum height=1.15cm, align=center, line width=0.9pt] (sh1) at (6.5, 10.35) {
-        \textbf{\small Shard dữ liệu $d = 1$}\\
-        {\scriptsize Train $N_{\text{tr}}/P_{\text{data}}$, Test $N_{\text{te}}/P_{\text{data}}$}
-    };
-    \node[draw=amberaccent, fill=amberlight, rounded corners=4pt, minimum width=3.3cm, minimum height=1.15cm, align=center, line width=0.9pt] (sh2) at (11.5, 10.35) {
-        \textbf{\small Shard $d = P_{\text{data}}-1$}\\
-        {\scriptsize Train $N_{\text{tr}}/P_{\text{data}}$, Test $N_{\text{te}}/P_{\text{data}}$}
-    };
-    \node[amberaccent, font=\Large\bfseries] at (9.0, 10.35) {$\cdots$};
+\begin{tikzpicture}[
+    font=\sffamily,
+    >=Stealth,
+    shardbox/.style={draw=amberaccent, fill=amberlight!80, rounded corners=3pt, minimum width=2.45cm, minimum height=0.80cm, align=center, line width=0.8pt},
+    groupbox/.style={draw=tealmain, fill=teallight!85, rounded corners=3pt, minimum width=2.30cm, minimum height=0.84cm, align=center, line width=0.8pt},
+    rankbox/.style={draw=tealmain!80, fill=white, rounded corners=3pt, minimum width=2.30cm, minimum height=0.78cm, align=center, line width=0.75pt},
+    rootbox/.style={draw=emeraldmain, fill=emeraldmain!16, rounded corners=3pt, minimum width=2.30cm, minimum height=0.78cm, align=center, line width=1.1pt}
+]
+    % --- Top Data Shards ---
+    \node[shardbox] (sh0) at (4.25, 7.60) {\textbf{\scriptsize Lát dữ liệu $d = 0$}\\[-1pt]{\tiny $N/P_{\text{data}}$ mẫu}};
+    \node[shardbox] (sh1) at (7.15, 7.60) {\textbf{\scriptsize Lát dữ liệu $d = 1$}\\[-1pt]{\tiny $N/P_{\text{data}}$ mẫu}};
+    \node[amberaccent, font=\bfseries] at (8.85, 7.60) {$\cdots$};
+    \node[shardbox] (sh2) at (10.55, 7.60) {\textbf{\scriptsize Lát $d = P_{\text{data}}{-}1$}\\[-1pt]{\tiny $N/P_{\text{data}}$ mẫu}};
 
-    % --- Vertical ens_comm column containers ---
-    \draw[draw=amberaccent, fill=amberlight!30, dashed, rounded corners=5pt, line width=0.9pt] (0.25, 0.75) rectangle (3.75, 9.25);
-    \draw[draw=amberaccent, fill=amberlight!30, dashed, rounded corners=5pt, line width=0.9pt] (4.75, 0.75) rectangle (8.25, 9.25);
-    \draw[draw=amberaccent, fill=amberlight!30, dashed, rounded corners=5pt, line width=0.9pt] (9.75, 0.75) rectangle (13.25, 9.25);
+    % Subtle downward data-flow arrows from shards
+    \draw[->, amberaccent!80, line width=0.75pt] (sh0.south) -- (4.25, 6.82);
+    \draw[->, amberaccent!80, line width=0.75pt] (sh1.south) -- (7.15, 6.82);
+    \draw[->, amberaccent!80, line width=0.75pt] (sh2.south) -- (10.55, 6.82);
 
-    \node[amberaccent, font=\scriptsize\bfseries] at (2.0, 8.95) {\texttt{ens\_comm} ($d=0$)};
-    \node[amberaccent, font=\scriptsize\bfseries] at (6.5, 8.95) {\texttt{ens\_comm} ($d=1$)};
-    \node[amberaccent, font=\scriptsize\bfseries] at (11.5, 8.95) {\texttt{ens\_comm} ($d=P_{\text{data}}-1$)};
+    % --- Row bands (data_comm groups) ---
+    \draw[draw=tealmain!55, fill=teallight!35, rounded corners=4pt, line width=0.75pt] (2.90, 4.65) rectangle (11.90, 5.75);
+    \draw[draw=tealmain!55, fill=teallight!35, rounded corners=4pt, line width=0.75pt] (2.90, 3.10) rectangle (11.90, 4.20);
+    \draw[draw=tealmain!55, fill=teallight!35, rounded corners=4pt, line width=0.75pt] (2.90, 1.30) rectangle (11.90, 2.40);
 
-    \draw[->, >=latex, thick, amberaccent] (sh0.south) -- (2.0, 9.25);
-    \draw[->, >=latex, thick, amberaccent] (sh1.south) -- (6.5, 9.25);
-    \draw[->, >=latex, thick, amberaccent] (sh2.south) -- (11.5, 9.25);
+    % --- Left Ensemble Tree Groups ---
+    \node[groupbox] (g0) at (1.20, 5.20) {\textbf{\scriptsize Nhóm cây $e = 0$}\\[-1pt]{\tiny $M/P_{\text{ens}}$ cây}};
+    \node[groupbox] (g1) at (1.20, 3.65) {\textbf{\scriptsize Nhóm cây $e = 1$}\\[-1pt]{\tiny $M/P_{\text{ens}}$ cây}};
+    \node[tealmain, font=\bfseries] at (1.20, 2.78) {$\vdots$};
+    \node[groupbox] (g2) at (1.20, 1.85) {\textbf{\scriptsize Nhóm $e = P_{\text{ens}}{-}1$}\\[-1pt]{\tiny $M/P_{\text{ens}}$ cây}};
 
-    % --- Horizontal data_comm row bands ---
-    \draw[draw=tealmain, fill=teallight!40, rounded corners=5pt, line width=1.0pt] (0.05, 5.95) rectangle (13.45, 7.45);
-    \draw[draw=tealmain, fill=teallight!40, rounded corners=5pt, line width=1.0pt] (0.05, 3.55) rectangle (13.45, 5.05);
-    \draw[draw=tealmain, fill=teallight!40, rounded corners=5pt, line width=1.0pt] (0.05, 0.90) rectangle (13.45, 2.40);
+    \draw[->, tealmain, line width=0.8pt] (g0.east) -- (2.90, 5.20);
+    \draw[->, tealmain, line width=0.8pt] (g1.east) -- (2.90, 3.65);
+    \draw[->, tealmain, line width=0.8pt] (g2.east) -- (2.90, 1.85);
 
-    % --- Left Ensemble Tree Subset Labels ---
-    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.1cm, minimum height=1.25cm, align=center, line width=0.9pt] (t0) at (-2.1, 6.70) {
-        \textbf{\small Nhóm cây $e = 0$}\\
-        {\scriptsize $M/P_{\text{ens}}$ cây (\texttt{tid\_s:tid\_e})}
-    };
-    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.1cm, minimum height=1.25cm, align=center, line width=0.9pt] (t1) at (-2.1, 4.30) {
-        \textbf{\small Nhóm cây $e = 1$}\\
-        {\scriptsize $M/P_{\text{ens}}$ cây (\texttt{tid\_s:tid\_e})}
-    };
-    \node[tealmain, font=\Large\bfseries] at (-2.1, 3.05) {$\vdots$};
-    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.1cm, minimum height=1.25cm, align=center, line width=0.9pt] (t2) at (-2.1, 1.65) {
-        \textbf{\small Nhóm $e = P_{\text{ens}}-1$}\\
-        {\scriptsize $M/P_{\text{ens}}$ cây (\texttt{tid\_s:tid\_e})}
-    };
+    % --- Process Grid Cells (100% consistent two-line typography) ---
+    \node[rootbox] (r00) at (4.25, 5.20) {\textbf{\scriptsize Rank 0}\\[-1pt]{\tiny $(0,\,0)$ $\cdot$ Nút gốc}};
+    \node[rankbox] (r01) at (7.15, 5.20) {\textbf{\scriptsize Rank 1}\\[-1pt]{\tiny $(0,\,1)$}};
+    \node[tealmain, font=\bfseries] at (8.85, 5.20) {$\cdots$};
+    \node[rankbox] (r02) at (10.55, 5.20) {\textbf{\scriptsize Rank $P_{\text{data}}{-}1$}\\[-1pt]{\tiny $(0,\,P_{\text{data}}{-}1)$}};
 
-    \draw[->, >=latex, thick, tealmain] (t0.east) -- (0.05, 6.70);
-    \draw[->, >=latex, thick, tealmain] (t1.east) -- (0.05, 4.30);
-    \draw[->, >=latex, thick, tealmain] (t2.east) -- (0.05, 1.65);
+    \node[rankbox] (r10) at (4.25, 3.65) {\textbf{\scriptsize Rank $P_{\text{data}}$}\\[-1pt]{\tiny $(1,\,0)$}};
+    \node[rankbox] (r11) at (7.15, 3.65) {\textbf{\scriptsize Rank $P_{\text{data}}{+}1$}\\[-1pt]{\tiny $(1,\,1)$}};
+    \node[tealmain, font=\bfseries] at (8.85, 3.65) {$\cdots$};
+    \node[rankbox] (r12) at (10.55, 3.65) {\textbf{\scriptsize Rank $2P_{\text{data}}{-}1$}\\[-1pt]{\tiny $(1,\,P_{\text{data}}{-}1)$}};
 
-    % --- Process Grid Cells (Rank Boxes) ---
-    \node[draw=emeraldmain, fill=emeraldmain!18, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=1.2pt] (r00) at (1.85, 6.70) {
-        \textbf{\small Rank 0} $(0, 0)$\\
-        {\scriptsize \texttt{X\_local\_T}, Root \texttt{Gatherv}}
-    };
-    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r01) at (6.35, 6.70) {
-        \textbf{\small Rank 1} $(0, 1)$\\
-        {\scriptsize \texttt{X\_local\_T} $(D, N_{\text{loc}})$}
-    };
-    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r02) at (11.35, 6.70) {
-        \textbf{\small Rank $P_{\text{data}}{-}1$}\\
-        {\scriptsize $(0, P_{\text{data}}{-}1)$}
-    };
-    \node[tealmain, font=\Large\bfseries] at (9.0, 6.70) {$\cdots$};
+    \node[amberaccent, font=\bfseries] at (4.25, 2.78) {$\vdots$};
+    \node[amberaccent, font=\bfseries] at (7.15, 2.78) {$\vdots$};
+    \node[amberaccent, font=\bfseries] at (10.55, 2.78) {$\vdots$};
 
-    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r10) at (1.85, 4.30) {
-        \textbf{\small Rank $P_{\text{data}}$} $(1, 0)$\\
-        {\scriptsize \texttt{X\_local\_T} $(D, N_{\text{loc}})$}
-    };
-    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r11) at (6.35, 4.30) {
-        \textbf{\small Rank $P_{\text{data}}{+}1$}\\
-        {\scriptsize $(1, 1)$}
-    };
-    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r12) at (11.35, 4.30) {
-        \textbf{\small Rank $2P_{\text{data}}{-}1$}\\
-        {\scriptsize $(1, P_{\text{data}}{-}1)$}
-    };
-    \node[tealmain, font=\Large\bfseries] at (9.0, 4.30) {$\cdots$};
+    \node[rankbox] (r20) at (4.25, 1.85) {\textbf{\scriptsize Rank $(P_{\text{ens}}{-}1)P_{\text{data}}$}\\[-1pt]{\tiny $(P_{\text{ens}}{-}1,\,0)$}};
+    \node[rankbox] (r21) at (7.15, 1.85) {\textbf{\scriptsize Rank $(P_{\text{ens}}{-}1)P_{\text{data}}{+}1$}\\[-1pt]{\tiny $(P_{\text{ens}}{-}1,\,1)$}};
+    \node[tealmain, font=\bfseries] at (8.85, 1.85) {$\cdots$};
+    \node[rankbox] (r22) at (10.55, 1.85) {\textbf{\scriptsize Rank $P{-}1$}\\[-1pt]{\tiny $(P_{\text{ens}}{-}1,\,P_{\text{data}}{-}1)$}};
 
-    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r20) at (1.85, 1.65) {
-        \textbf{\small Rank $(P_{\text{ens}}{-}1)P_{\text{data}}$}\\
-        {\scriptsize $(P_{\text{ens}}{-}1, 0)$}
-    };
-    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r21) at (6.35, 1.65) {
-        \textbf{\small Rank $(e_{\text{last}}, 1)$}\\
-        {\scriptsize \texttt{X\_local\_T} $(D, N_{\text{loc}})$}
-    };
-    \node[draw=tealmain, fill=white, rounded corners=3pt, minimum width=2.45cm, minimum height=1.05cm, align=center, line width=0.8pt] (r22) at (11.35, 1.65) {
-        \textbf{\small Rank $P{-}1$}\\
-        {\scriptsize $(P_{\text{ens}}{-}1, P_{\text{data}}{-}1)$}
-    };
-    \node[tealmain, font=\Large\bfseries] at (9.0, 1.65) {$\cdots$};
+    % --- Top Gather Path (Row 0 -> Rank 0) ---
+    \draw[emeraldmain, line width=1.0pt] (10.55, 5.75) -- (10.55, 6.38);
+    \draw[emeraldmain, line width=1.0pt] (7.15, 5.75) -- (7.15, 6.38);
+    \draw[->, emeraldmain, line width=1.0pt] (10.55, 6.38) -- (4.25, 6.38) -- (4.25, 5.75);
+    \node[fill=white, draw=emeraldmain, rounded corners=2.5pt, inner xsep=5pt, inner ysep=2pt, font=\scriptsize\bfseries, text=emeraldmain] at (7.45, 6.38) {\texttt{Gather} nhãn dự đoán (\texttt{uint8}) về Rank~0};
 
-    \node[amberaccent, font=\Large\bfseries] at (1.85, 3.05) {$\vdots$};
-    \node[amberaccent, font=\Large\bfseries] at (6.35, 3.05) {$\vdots$};
-    \node[amberaccent, font=\Large\bfseries] at (11.35, 3.05) {$\vdots$};
+    % --- Centered Vertical Reduce Arrows (Columns -> Row 0) ---
+    \draw[->, amberaccent, line width=0.95pt] (4.25, 4.20) -- (4.25, 4.65);
+    \draw[->, amberaccent, line width=0.95pt] (7.15, 4.20) -- (7.15, 4.65);
+    \draw[->, amberaccent, line width=0.95pt] (10.55, 4.20) -- (10.55, 4.65);
 
-    \draw[->, >=latex, line width=1.1pt, amberaccent] (3.42, 2.40) -- (3.42, 3.55);
-    \draw[->, >=latex, line width=1.1pt, amberaccent] (3.42, 5.05) -- (3.42, 5.95);
-    \draw[->, >=latex, line width=1.1pt, amberaccent] (7.92, 2.40) -- (7.92, 3.55);
-    \draw[->, >=latex, line width=1.1pt, amberaccent] (7.92, 5.05) -- (7.92, 5.95);
-    \draw[->, >=latex, line width=1.1pt, amberaccent] (12.92, 2.40) -- (12.92, 3.55);
-    \draw[->, >=latex, line width=1.1pt, amberaccent] (12.92, 5.05) -- (12.92, 5.95);
-
-    \draw[line width=1.3pt, emeraldmain] (11.35, 7.23) -- (11.35, 8.05);
-    \draw[line width=1.3pt, emeraldmain] (6.35, 7.23) -- (6.35, 8.05);
-    \draw[->, >=latex, line width=1.3pt, emeraldmain] (11.35, 8.05) -- (1.85, 8.05) -- (1.85, 7.25);
-    \node[fill=white, draw=emeraldmain, rounded corners=3pt, inner sep=2.5pt, font=\scriptsize\bfseries, emeraldmain] at (6.75, 8.05) {
-        \texttt{data\_comm.Gatherv} (\texttt{ens\_id = 0}) $\to$ \texttt{y\_pred\_full} (\texttt{uint8}) tại Rank 0
+    % --- Right-side Allreduce Annotation ---
+    \draw[tealmain, line width=0.85pt] (12.06, 5.20) -- (12.28, 5.20) -- (12.28, 1.85) -- (12.06, 1.85);
+    \draw[tealmain, line width=0.85pt] (12.06, 3.65) -- (12.52, 3.65);
+    \node[draw=tealmain, fill=teallight!75, rounded corners=3pt, minimum width=1.95cm, minimum height=1.35cm, align=center, line width=0.8pt] at (13.52, 3.65) {
+        \textbf{\scriptsize Huấn luyện}\\[1pt]
+        {\scriptsize \texttt{Allreduce}}\\[-1pt]
+        {\tiny đồng bộ biểu đồ}\\
+        {\tiny theo từng hàng}
     };
 
-    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.55cm, minimum height=1.25cm, align=center, line width=0.9pt] (dc0) at (15.9, 6.70) {
-        \textbf{\small \texttt{data\_comm} ($e = 0$)}\\
-        {\scriptsize Binning (\texttt{Alltoallv}+\texttt{Allgatherv})}\\
-        {\scriptsize Train: \texttt{MPI.Allreduce(SUM)}}
-    };
-    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.55cm, minimum height=1.25cm, align=center, line width=0.9pt] (dc1) at (15.9, 4.30) {
-        \textbf{\small \texttt{data\_comm} ($e = 1$)}\\
-        {\scriptsize Binning (\texttt{Alltoallv}+\texttt{Allgatherv})}\\
-        {\scriptsize Train: \texttt{MPI.Allreduce(SUM)}}
-    };
-    \node[tealmain, font=\Large\bfseries] at (15.9, 3.05) {$\vdots$};
-    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=3.55cm, minimum height=1.25cm, align=center, line width=0.9pt] (dc2) at (15.9, 1.65) {
-        \textbf{\small \texttt{data\_comm} ($e = P_{\text{ens}}{-}1$)}\\
-        {\scriptsize Binning (\texttt{Alltoallv}+\texttt{Allgatherv})}\\
-        {\scriptsize Train: \texttt{MPI.Allreduce(SUM)}}
+    % --- Bottom Inference & Unified Mode Bars ---
+    \node[draw=amberaccent!85, fill=amberlight!45, rounded corners=3pt, minimum width=9.0cm, minimum height=0.56cm, align=center, line width=0.75pt, font=\scriptsize] at (7.40, 0.72) {
+        \textbf{Suy luận theo cột:} cộng dồn xác suất \texttt{float64} qua \texttt{Reduce} về hàng $e = 0$
     };
 
-    \draw[<->, >=latex, thick, tealmain] (13.45, 6.70) -- (dc0.west);
-    \draw[<->, >=latex, thick, tealmain] (13.45, 4.30) -- (dc1.west);
-    \draw[<->, >=latex, thick, tealmain] (13.45, 1.65) -- (dc2.west);
-
-    \node[draw=amberaccent, fill=amberlight!65, rounded corners=4pt, minimum width=13.2cm, minimum height=0.72cm, align=center, line width=0.9pt] at (6.75, 0.12) {
-        \small \textbf{Suy luận trên cột \texttt{ens\_comm}:} Mỗi tiến trình dự đoán $M/P_{\text{ens}}$ cây trên $1/P_{\text{data}}$ mẫu kiểm thử $\xrightarrow{\texttt{ens\_comm.Reduce(MPI.SUM, root=0)}}$ hàng $e = 0$
+    \node[draw=tealmain!55, fill=slatebg, rounded corners=3pt, minimum width=14.4cm, minimum height=0.56cm, align=center, line width=0.75pt, font=\scriptsize] at (7.28, 0.00) {
+        \textbf{Thống nhất 3 mô hình:} \;
+        $P_{\text{data}}=1 \Rightarrow$ Model-Parallel \;$\vert$\;
+        $P_{\text{ens}}=1 \Rightarrow$ Data-Parallel \;$\vert$\;
+        $P_{\text{ens}}, P_{\text{data}} > 1 \Rightarrow$ 2D-Hybrid
     };
-
-    \node[draw=tealmain!70, fill=slatebg, rounded corners=4pt, minimum width=21.3cm, minimum height=0.72cm, align=center, line width=0.8pt] at (7.0, -0.85) {
-        \small \textbf{Thống nhất 3 mô hình:} \quad
-        $P_{\text{data}}=1, P_{\text{ens}}=P \Rightarrow$ Pure Model-Parallel \quad$\vert$\quad
-        $P_{\text{ens}}=1, P_{\text{data}}=P \Rightarrow$ Pure Data-Parallel \quad$\vert$\quad
-        $P_{\text{ens}}>1, P_{\text{data}}>1 \Rightarrow$ 2D-Hybrid
-    };
-\end{tikzpicture}%
-}
-\caption[Kiến trúc lưới tiến trình hai chiều $P_{\text{ens}} \times P_{\text{data}}$ của 2D-HistRF]{Kiến trúc lưới tiến trình hai chiều $P_{\text{ens}} \times P_{\text{data}}$ của \textbf{2D-HistRF}: phân mảnh dữ liệu theo cột \texttt{ens\_comm}, huấn luyện đồng bộ histogram theo hàng \texttt{data\_comm}, tổng hợp xác suất \texttt{ens\_comm.Reduce(MPI.SUM)} và thu thập kết quả \texttt{data\_comm.Gatherv} về \texttt{Rank 0}.}
+\end{tikzpicture}
+\caption[Kiến trúc lưới tiến trình hai chiều $P_{\text{ens}} \times P_{\text{data}}$ của 2D-HistRF]{Kiến trúc lưới tiến trình hai chiều $P_{\text{ens}} \times P_{\text{data}}$ của \textbf{2D-HistRF}: mỗi hàng chia sẻ một nhóm cây và đồng bộ biểu đồ bằng \texttt{Allreduce}; mỗi cột giữ chung một lát dữ liệu, cộng dồn xác suất bằng \texttt{Reduce} về hàng đầu tiên rồi thu nhãn về Rank~0 bằng \texttt{Gather}.}
 \label{fig:arch_2d_histrf}
 \end{figure}
 
@@ -271,141 +210,170 @@ Khi các cây có độ sâu lệch nhau (\texttt{heterogeneous}), chia tĩnh t�
 
 \subsection{Huấn luyện Batched Level-Wise \texttt{Allreduce}}
 
-Để giảm số lần đồng bộ mạng trong \texttt{data\_allreduce} và \texttt{hybrid\_2d}, hệ thống gom tối đa $B_{\text{tree}} = 16$ cây thành một lô, duyệt đồng thời theo từng tầng và thực thi qua $6$ bước: (1) \textbf{lọc nút dừng cục bộ} (nút thuần nhất, chạm độ sâu tối đa hoặc nhỏ hơn ngưỡng số mẫu tối thiểu tự chuyển thành lá không cần giao tiếp); (2) cắt mặt trận nút thành từng vòng tối đa $256$ nút để bộ đệm không vượt quá dung lượng bộ nhớ đệm L3; (3) đóng gói bộ đệm phẳng nén khít theo số ngăn thực tế $B_{\text{eff}}[f]$; (4) tích lũy biểu đồ song song đa luồng không khóa vào bộ đệm cục bộ; (5) gom tổng đúng một lần duy nhất qua phép \texttt{Allreduce} trong nhóm dữ liệu; và (6) đánh giá điểm cắt tốt nhất cùng phân hoạch Hoare song song cho từng nút trên mặt trận.
-
-\subsection{Cấu trúc CSR nén và suy luận theo khối bộ nhớ đệm (512 mẫu)}
-
-Sau mỗi lô cây, rừng cây được nén thành cấu trúc CSR gồm $6$ mảng phẳng liên tiếp (chỉ số bắt đầu từng cây, đặc trưng phân tách, ngưỡng cắt \texttt{uint8}, con trỏ con trái/phải và phân bố xác suất tại lá), chỉ tốn $13 + 4K$ byte mỗi nút ($41\,\text{byte}$ khi $K=7$, $45\,\text{byte}$ khi $K=8$). Nhờ đó, mỗi cây nằm gọn trong bộ nhớ đệm L1/L2. Khi suy luận, hệ thống chia tập kiểm thử cục bộ thành các khối $512$ mẫu xử lý song song ở vòng ngoài, rồi cho toàn bộ $512$ mẫu trong khối đi lần lượt qua từng cây ở vòng trong để giữ dữ liệu cây luôn nóng trong bộ nhớ đệm L1/L2 (minh họa ở Hình~\ref{fig:allreduce_pipeline}).
+Để giảm số lần đồng bộ mạng trong \texttt{data\_allreduce} và \texttt{hybrid\_2d}, hệ thống gom tối đa $B_{\text{tree}} = 16$ cây thành một lô, duyệt đồng thời theo từng tầng và thực thi qua $6$ bước (minh họa ở Hình~\ref{fig:allreduce_pipeline}): (1) \textbf{lọc nút dừng cục bộ} (nút thuần nhất, chạm độ sâu tối đa hoặc nhỏ hơn ngưỡng số mẫu tối thiểu tự chuyển thành lá không cần giao tiếp); (2) cắt mặt trận nút thành từng vòng tối đa $256$ nút để bộ đệm không vượt quá dung lượng bộ nhớ đệm L3; (3) đóng gói bộ đệm phẳng nén khít theo số ngăn thực tế $B_{\text{eff}}[f]$; (4) tích lũy biểu đồ song song đa luồng không khóa vào bộ đệm cục bộ; (5) gom tổng đúng một lần duy nhất qua phép \texttt{Allreduce} trong nhóm dữ liệu; và (6) đánh giá điểm cắt tốt nhất cùng phân hoạch Hoare song song cho từng nút trên mặt trận.
 
 \begin{figure}[htbp]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[font=\sffamily]
-    \draw[draw=tealmain!75, fill=slatebg!45, rounded corners=6pt, line width=1.0pt] (0.0, 0.0) rectangle (10.1, 11.4);
-    \node[tealmain, font=\small\bfseries] at (5.05, 10.95) {(a) Huấn luyện \texttt{Data-Parallel}: Batched Level-Wise \texttt{Allreduce}};
-    \node[font=\scriptsize] at (5.05, 10.48) {Lô $B_{\text{tree}} = 16$ cây $\cdot$ Giới hạn vòng biên $\texttt{max\_frontier} = 256$};
-
-    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=7.2cm, minimum height=0.92cm, align=center, line width=0.8pt] (s1) at (4.3, 9.50) {
-        \textbf{\footnotesize 1. Lọc nút dừng cục bộ (\texttt{\_filter\_frontier\_nodes})}\\
-        {\scriptsize Xuất lá thuần / $\text{depth}\ge b_{\text{depths}}[q]$ / $n<\text{min\_split}$ $\to$ không qua MPI}
-    };
-    \node[draw=tealmain, fill=white, rounded corners=4pt, minimum width=7.2cm, minimum height=0.92cm, align=center, line width=0.8pt] (s2) at (4.3, 8.15) {
-        \textbf{\footnotesize 2. Lấy mẫu đặc trưng theo \texttt{cid} (\texttt{prepare\_frontier\_candidates})}\\
-        {\scriptsize Sinh $m_{\text{try}}$ cột bất biến thứ tự DFS/BFS; tính \texttt{hist\_offsets}}
-    };
-    \node[draw=amberaccent, fill=amberlight, rounded corners=4pt, minimum width=7.2cm, minimum height=1.12cm, align=center, line width=0.9pt] (s3) at (4.3, 6.60) {
-        \textbf{\footnotesize 3. Tích lũy song song (\texttt{build\_frontier\_histograms\_par})}\\
-        {\scriptsize \texttt{prange(F * m\_try)}: ghi không khóa vào \texttt{local\_buf} nén theo \texttt{eff\_bins[f]}}\\
-        {\scriptsize Bỏ qua \texttt{eff\_bins[f] <= 1}; mỗi cặp $(u,k)$ dùng đúng $\texttt{eb}_f \cdot K$ ô \texttt{int32}}
+\begin{tikzpicture}[
+    font=\sffamily,
+    >=Stealth,
+    stepbox/.style={draw=tealmain!80, fill=white, rounded corners=4pt, text width=3.85cm, minimum height=1.55cm, align=center, inner sep=4pt, line width=0.8pt},
+    accentbox/.style={draw=amberaccent, fill=amberlight!60, rounded corners=4pt, text width=3.85cm, minimum height=1.55cm, align=center, inner sep=4pt, line width=0.9pt},
+    syncbox/.style={draw=emeraldmain, fill=emeraldmain!16, rounded corners=4pt, text width=3.85cm, minimum height=1.55cm, align=center, inner sep=4pt, line width=1.1pt}
+]
+    % Top scope bar
+    \node[draw=tealmain!45, fill=slatebg, rounded corners=3pt, minimum width=13.9cm, minimum height=0.58cm, align=center, font=\scriptsize] at (7.80, 6.20) {
+        \textbf{Phạm vi xử lý theo lô:} gom tối đa $16$ cây/lô $\;\cdot\;$ cắt vòng mặt trận tối đa $256$ nút (vừa bộ nhớ đệm L3)
     };
 
-    \draw[draw=tealmain!70, fill=white, rounded corners=2pt] (0.7, 4.95) rectangle (7.9, 5.55);
-    \draw[fill=emeraldmain!25, draw=emeraldmain] (0.8, 5.03) rectangle (1.9, 5.47);
-    \node[font=\tiny] at (1.35, 5.25) {\texttt{eb=2}};
-    \draw[fill=amberlight, draw=amberaccent] (1.95, 5.03) rectangle (4.55, 5.47);
-    \node[font=\tiny] at (3.25, 5.25) {\texttt{(u=0,k=1): eb=256}};
-    \draw[fill=slatebg, draw=tealmain!50, dashed] (4.60, 5.03) rectangle (5.60, 5.47);
-    \node[font=\tiny] at (5.10, 5.25) {\texttt{skip<=1}};
-    \draw[fill=teallight, draw=tealmain] (5.65, 5.03) rectangle (7.80, 5.47);
-    \node[font=\tiny] at (6.72, 5.25) {\texttt{... local\_buf (int32)}};
-
-    \node[draw=emeraldmain, fill=emeraldmain!18, rounded corners=4pt, minimum width=7.2cm, minimum height=0.92cm, align=center, line width=1.1pt] (s4) at (4.3, 4.00) {
-        \textbf{\footnotesize 4. Đồng bộ tập thể \texttt{data\_comm.Allreduce(MPI.SUM)}}\\
-        {\scriptsize Cộng chính xác bộ đệm \texttt{int32} qua $P_{\text{data}}$ tiến trình $\to$ \texttt{global\_buf}}
+    % Row 1: Steps 1 -> 2 -> 3
+    \node[stepbox, fill=teallight!55] (s1) at (2.85, 4.70) {
+        \textbf{\footnotesize 1. Lọc nút dừng cục bộ}\\[2pt]
+        {\scriptsize Nút thuần, đủ sâu hoặc ít mẫu tự ra lá --- không gửi mạng}
     };
-    \node[draw=tealmain, fill=white, rounded corners=4pt, minimum width=7.2cm, minimum height=0.92cm, align=center, line width=0.8pt] (s5) at (4.3, 2.55) {
-        \textbf{\footnotesize 5. Đánh giá ngưỡng cắt (\texttt{eval\_frontier\_splits\_par})}\\
-        {\scriptsize \texttt{prange(F)}: điểm Gini \texttt{float64} + \texttt{1e-12} $\to$ \texttt{best\_feat, best\_bin}}
+    \node[stepbox] (s2) at (7.80, 4.70) {
+        \textbf{\footnotesize 2. Chọn đặc trưng \& nén}\\[2pt]
+        {\scriptsize Rút $m_{\text{try}}$ cột theo mã nút; đóng gói theo $B_{\text{eff}}[f]$}
     };
-    \node[draw=tealmain, fill=teallight, rounded corners=4pt, minimum width=7.2cm, minimum height=1.02cm, align=center, line width=0.8pt] (s6) at (4.3, 1.00) {
-        \textbf{\footnotesize 6. Phân hoạch tại chỗ (\texttt{partition\_frontier\_shards\_par})}\\
-        {\scriptsize Hoare co-partition \texttt{(idx, w\_arr, y\_perm)}; đẩy \texttt{nxt\_pcounts} sang tầng sau}
+    \node[accentbox] (s3) at (12.75, 4.70) {
+        \textbf{\footnotesize 3. Tích lũy biểu đồ}\\[2pt]
+        {\scriptsize Đa luồng không khóa vào bộ đệm cục bộ (\texttt{int32})}
     };
 
-    \draw[->, >=latex, thick, tealmain] (s1.south) -- (s2.north);
-    \draw[->, >=latex, thick, tealmain] (s2.south) -- (s3.north);
-    \draw[->, >=latex, thick, amberaccent] (s3.south) -- (4.3, 5.55);
-    \draw[->, >=latex, thick, emeraldmain] (4.3, 4.95) -- (s4.north);
-    \draw[->, >=latex, thick, tealmain] (s4.south) -- (s5.north);
-    \draw[->, >=latex, thick, tealmain] (s5.south) -- (s6.north);
-
-    \draw[->, >=latex, line width=1.1pt, tealmain] (s6.east) -- (8.75, 1.00) -- (8.75, 9.50) -- (s1.east);
-    \node[rotate=90, tealmain, font=\scriptsize\bfseries] at (9.35, 5.25) {Vòng tầng kế tiếp \texttt{depth + 1} (Zero-recount \texttt{nxt\_pcounts})};
-
-    \draw[draw=amberaccent!85, fill=slatebg!45, rounded corners=6pt, line width=1.0pt] (10.6, 0.0) rectangle (20.7, 11.4);
-    \node[amberaccent, font=\small\bfseries] at (15.65, 10.95) {(b) Biểu diễn CSR nén \& Suy luận Cache-Blocked};
-    \node[font=\scriptsize] at (15.65, 10.48) {Đóng gói \texttt{pack\_csr\_from\_batches} + Duyệt khối \texttt{block\_size = 512}};
-
-    \draw[draw=tealmain!80, fill=white, rounded corners=4pt, line width=0.9pt] (11.0, 6.25) rectangle (20.3, 10.05);
-    \node[tealmain, font=\footnotesize\bfseries] at (15.65, 9.72) {Cấu trúc CSR rừng cục bộ ($M_{\text{loc}}$ cây, $13 + 4K$ bytes/nút)};
-
-    \node[font=\scriptsize, anchor=west] at (11.2, 9.15) {\texttt{tree\_offsets}:};
-    \draw[fill=teallight, draw=tealmain] (13.6, 8.95) rectangle (14.8, 9.35);
-    \node[font=\tiny] at (14.2, 9.15) {$0$};
-    \draw[fill=teallight, draw=tealmain] (14.8, 8.95) rectangle (16.2, 9.35);
-    \node[font=\tiny] at (15.5, 9.15) {$n_0$};
-    \draw[fill=emeraldmain!25, draw=emeraldmain, thick] (16.2, 8.95) rectangle (17.9, 9.35);
-    \node[font=\tiny\bfseries] at (17.05, 9.15) {$n_0 + n_1$};
-    \draw[fill=teallight, draw=tealmain] (17.9, 8.95) rectangle (20.0, 9.35);
-    \node[font=\tiny] at (18.95, 9.15) {$\cdots \; N_{\text{nodes}}$};
-
-    \draw[fill=slatebg, draw=tealmain] (11.3, 8.05) rectangle (20.0, 8.45);
-    \node[font=\scriptsize] at (15.65, 8.25) {\texttt{csr\_feat (int32)}: chỉ số đặc trưng phân tách (\texttt{-1} = lá)};
-    \draw[fill=amberlight!70, draw=amberaccent] (11.3, 7.55) rectangle (20.0, 7.95);
-    \node[font=\scriptsize] at (15.65, 7.75) {\texttt{csr\_thresh (uint8)}: ngưỡng lượng tử hóa \textbf{1 byte/nút}};
-    \draw[fill=teallight!70, draw=tealmain] (11.3, 7.05) rectangle (20.0, 7.45);
-    \node[font=\scriptsize] at (15.65, 7.25) {\texttt{csr\_left, csr\_right (int32)}: con trỏ nút con cục bộ theo cây};
-    \draw[fill=emeraldmain!15, draw=emeraldmain] (11.3, 6.45) rectangle (20.0, 6.95);
-    \node[font=\scriptsize] at (15.65, 6.70) {\texttt{csr\_probs (float32[N\_nodes, K])}: phân bố xác suất tại nút lá};
-
-    \draw[->, >=latex, thick, emeraldmain] (16.2, 8.95) -- (15.5, 8.45);
-    \draw[->, >=latex, thick, emeraldmain] (17.9, 8.95) -- (17.9, 8.45);
-
-    \draw[draw=amberaccent, fill=amberlight!35, rounded corners=4pt, line width=0.9pt] (11.0, 0.35) rectangle (20.3, 5.95);
-    \node[amberaccent, font=\footnotesize\bfseries] at (15.65, 5.62) {Suy luận \texttt{Tree-Outer} theo khối (\texttt{predict\_proba\_blocked\_par})};
-
-    \draw[draw=tealmain, fill=white, rounded corners=4pt] (11.3, 1.95) rectangle (15.15, 5.25);
-    \node[tealmain, font=\scriptsize\bfseries] at (13.22, 4.95) {\texttt{X\_test\_binned} (Row-Major)};
-    \draw[fill=teallight, draw=tealmain] (11.55, 4.15) rectangle (14.9, 4.60);
-    \node[font=\tiny] at (13.22, 4.37) {Khối 0: mẫu $0 \dots 511$};
-    \draw[fill=emeraldmain!25, draw=emeraldmain, thick] (11.55, 3.55) rectangle (14.9, 4.00);
-    \node[font=\tiny\bfseries] at (13.22, 3.77) {Khối \texttt{blk}: 512 mẫu (\texttt{i0:i1})};
-    \node[font=\small] at (13.22, 3.15) {$\vdots$};
-    \draw[fill=teallight, draw=tealmain] (11.55, 2.50) rectangle (14.9, 2.95);
-    \node[font=\tiny] at (13.22, 2.72) {Khối cuối ($< 512$ mẫu)};
-    \node[font=\tiny] at (13.22, 2.20) {\texttt{for blk in prange(n\_blocks):}};
-
-    \draw[draw=amberaccent, fill=white, rounded corners=4pt] (15.95, 1.95) rectangle (20.0, 5.25);
-    \node[amberaccent, font=\scriptsize\bfseries] at (17.97, 4.95) {\texttt{for t in range(M\_loc):}};
-    \node[font=\tiny] at (17.97, 4.62) {Cây $t$ cố định trong \textbf{L1/L2 Cache}};
-
-    \node[circle, draw=tealmain, fill=teallight, inner sep=2pt, font=\tiny] (n0) at (17.97, 4.05) {0};
-    \node[circle, draw=tealmain, fill=teallight, inner sep=2pt, font=\tiny] (n1) at (17.15, 3.35) {1};
-    \node[circle, draw=tealmain, fill=teallight, inner sep=2pt, font=\tiny] (n2) at (18.80, 3.35) {2};
-    \node[draw=emeraldmain, fill=emeraldmain!25, inner sep=2pt, font=\tiny] (n3) at (16.65, 2.65) {L};
-    \node[draw=emeraldmain, fill=emeraldmain!25, inner sep=2pt, font=\tiny] (n4) at (17.65, 2.65) {L};
-    \node[draw=emeraldmain, fill=emeraldmain!25, inner sep=2pt, font=\tiny] (n5) at (18.35, 2.65) {L};
-    \node[draw=emeraldmain, fill=emeraldmain!25, inner sep=2pt, font=\tiny] (n6) at (19.25, 2.65) {L};
-    \draw[->, >=latex, tealmain] (n0) -- (n1);
-    \draw[->, >=latex, tealmain] (n0) -- (n2);
-    \draw[->, >=latex, tealmain] (n1) -- (n3);
-    \draw[->, >=latex, tealmain] (n1) -- (n4);
-    \draw[->, >=latex, tealmain] (n2) -- (n5);
-    \draw[->, >=latex, tealmain] (n2) -- (n6);
-    \node[font=\tiny] at (17.97, 2.20) {Cộng dồn \texttt{proba\_sum[i0:i1, K]} (\texttt{float64})};
-
-    \draw[->, >=latex, line width=1.2pt, emeraldmain] (14.9, 3.77) -- (15.95, 3.77);
-
-    \node[draw=emeraldmain, fill=emeraldmain!18, rounded corners=4pt, minimum width=8.7cm, minimum height=1.05cm, align=center, line width=1.0pt] (outb) at (15.65, 1.15) {
-        \footnotesize \textbf{Tổng hợp xác suất phân tán:}\\
-        {\scriptsize \texttt{ens\_comm.Reduce(SUM)} $\to$ \texttt{argmax(round(..., 11))}}\\
-        {\scriptsize $\to$ \texttt{data\_comm.Gatherv} về \texttt{Rank 0}}
+    % Row 2: Steps 6 <- 5 <- 4
+    \node[syncbox] (s4) at (12.75, 2.35) {
+        \textbf{\footnotesize 4. Đồng bộ \texttt{Allreduce}}\\[2pt]
+        {\scriptsize Cộng tổng biểu đồ cục bộ qua $P_{\text{data}}$ tiến trình}
     };
-    \draw[->, >=latex, thick, emeraldmain] (17.97, 1.95) -- (17.97, 1.68);
-\end{tikzpicture}%
-}
-\caption[Cơ chế huấn luyện Batched Allreduce và suy luận Cache-Blocked CSR của 2D-HistRF]{Cơ chế huấn luyện và suy luận của \textbf{2D-HistRF}: (a) Batched Level-Wise \texttt{MPI.Allreduce} với bộ đệm nén theo \texttt{eff\_bins[f]}; (b) Nén CSR và suy luận \textit{Cache-Blocked Tree-Outer} khối $512$ mẫu.}
+    \node[stepbox] (s5) at (7.80, 2.35) {
+        \textbf{\footnotesize 5. Đánh giá điểm cắt}\\[2pt]
+        {\scriptsize Tính điểm Gini (\texttt{float64}) với ngưỡng ổn định $10^{-12}$}
+    };
+    \node[stepbox, fill=teallight!55] (s6) at (2.85, 2.35) {
+        \textbf{\footnotesize 6. Phân hoạch Hoare}\\[2pt]
+        {\scriptsize Đổi chỗ đồng bộ chỉ số, trọng số, nhãn sang tầng sau}
+    };
+
+    % Arrows
+    \draw[->, tealmain, line width=1.0pt] (s1.east) -- (s2.west);
+    \draw[->, tealmain, line width=1.0pt] (s2.east) -- (s3.west);
+    \draw[->, emeraldmain, line width=1.1pt] (s3.south) -- (s4.north);
+    \draw[->, tealmain, line width=1.0pt] (s4.west) -- (s5.east);
+    \draw[->, tealmain, line width=1.0pt] (s5.west) -- (s6.east);
+
+    % Loop-back arrow
+    \draw[->, tealmain, line width=1.05pt, rounded corners=5pt] (s6.west) -- (0.35, 2.35) -- (0.35, 4.70) -- (s1.west);
+    \node[rotate=90, text=tealmain, font=\scriptsize\bfseries] at (0.05, 3.52) {Tầng tiếp theo};
+
+    % Bottom compressed buffer strip (generous gap after label)
+    \node[anchor=west, font=\scriptsize\bfseries, text=tealmain] at (0.75, 0.72) {Bộ đệm nén:};
+    \draw[draw=tealmain!55, fill=white, rounded corners=3pt, line width=0.7pt] (2.95, 0.42) rectangle (14.75, 1.02);
+    \draw[fill=emeraldmain!22, draw=emeraldmain, rounded corners=1.5pt] (3.07, 0.50) rectangle (5.82, 0.94);
+    \node[font=\scriptsize] at (4.44, 0.72) {Cột nhị phân ($2$ ngăn)};
+    \draw[fill=amberlight!80, draw=amberaccent, rounded corners=1.5pt] (5.94, 0.50) rectangle (9.80, 0.94);
+    \node[font=\scriptsize] at (7.87, 0.72) {Cột liên tục (tối đa $B$ ngăn)};
+    \draw[fill=slatebg, draw=tealmain!55, dashed, rounded corners=1.5pt] (9.92, 0.50) rectangle (12.22, 0.94);
+    \node[font=\scriptsize] at (11.07, 0.72) {Cột hằng (bỏ qua)};
+    \draw[fill=teallight!75, draw=tealmain!75, rounded corners=1.5pt] (12.34, 0.50) rectangle (14.63, 0.94);
+    \node[font=\scriptsize] at (13.48, 0.72) {$\cdots$ phẳng (\texttt{int32})};
+\end{tikzpicture}
+\caption[Quy trình huấn luyện Batched Level-Wise Allreduce của 2D-HistRF]{Quy trình huấn luyện đồng bộ theo tầng (\textit{Batched Level-Wise} \texttt{Allreduce}) của \textbf{2D-HistRF} với $6$ bước lặp theo mặt trận nút và bộ đệm biểu đồ nén khít theo số ngăn thực tế $B_{\text{eff}}[f]$.}
 \label{fig:allreduce_pipeline}
+\end{figure}
+
+\subsection{Cấu trúc CSR nén và suy luận theo khối bộ nhớ đệm (512 mẫu)}
+
+Sau mỗi lô cây, rừng cây được nén thành cấu trúc CSR gồm $6$ mảng phẳng liên tiếp (chỉ số bắt đầu từng cây, đặc trưng phân tách, ngưỡng cắt \texttt{uint8}, con trỏ con trái/phải và phân bố xác suất tại lá), chỉ tốn $13 + 4K$ byte mỗi nút ($41\,\text{byte}$ khi $K=7$, $45\,\text{byte}$ khi $K=8$). Nhờ đó, mỗi cây nằm gọn trong bộ nhớ đệm L1/L2. Khi suy luận, hệ thống chia tập kiểm thử cục bộ thành các khối $512$ mẫu xử lý song song ở vòng ngoài, rồi cho toàn bộ $512$ mẫu trong khối đi lần lượt qua từng cây ở vòng trong để giữ dữ liệu cây luôn nóng trong bộ nhớ đệm L1/L2 (minh họa ở Hình~\ref{fig:csr_inference}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\sffamily, >=Stealth]
+    % === Left Panel: CSR Structure ===
+    \draw[draw=tealmain!70, fill=slatebg!50, rounded corners=5pt, line width=0.85pt] (0.0, 0.0) rectangle (7.05, 6.75);
+    \node[text=tealmain, font=\scriptsize\bfseries] at (3.52, 6.38) {(a) Cấu trúc rừng nén CSR ($13 + 4K$ B/nút)};
+
+    % Offsets row (clear breathing gap between label and boxes)
+    \node[anchor=west, font=\scriptsize\bfseries] at (0.25, 5.60) {Độ dời:};
+    \draw[fill=teallight, draw=tealmain] (1.72, 5.36) rectangle (2.72, 5.84);
+    \node[font=\scriptsize] at (2.22, 5.60) {$0$};
+    \draw[fill=teallight, draw=tealmain] (2.72, 5.36) rectangle (3.87, 5.84);
+    \node[font=\scriptsize] at (3.29, 5.60) {$n_0$};
+    \draw[fill=emeraldmain!25, draw=emeraldmain, line width=0.9pt] (3.87, 5.36) rectangle (5.32, 5.84);
+    \node[font=\scriptsize\bfseries] at (4.59, 5.60) {$n_0{+}n_1$};
+    \draw[fill=teallight, draw=tealmain] (5.32, 5.36) rectangle (6.78, 5.84);
+    \node[font=\scriptsize] at (6.05, 5.60) {$\cdots\; N_{\text{nút}}$};
+
+    % Pointers from tree 1 slice
+    \draw[->, emeraldmain, line width=0.9pt] (3.87, 5.36) -- (3.25, 4.70);
+    \draw[->, emeraldmain, line width=0.9pt] (5.32, 5.36) -- (5.32, 4.70);
+
+    % Stacked flat CSR arrays
+    \node[draw=tealmain!80, fill=white, rounded corners=2.5pt, minimum width=6.45cm, minimum height=0.84cm, align=center, font=\scriptsize] at (3.52, 4.24) {
+        \textbf{Đặc trưng phân tách (\texttt{int32})}\\[-1pt]
+        {\tiny chỉ số cột đặc trưng; giá trị $-1$ đánh dấu nút lá}
+    };
+    \node[draw=amberaccent, fill=amberlight!65, rounded corners=2.5pt, minimum width=6.45cm, minimum height=0.84cm, align=center, font=\scriptsize] at (3.52, 3.18) {
+        \textbf{Ngưỡng cắt rời rạc (\texttt{uint8})}\\[-1pt]
+        {\tiny chỉ chiếm $1$ byte cho mỗi nút cây}
+    };
+    \node[draw=tealmain!80, fill=teallight!65, rounded corners=2.5pt, minimum width=6.45cm, minimum height=0.84cm, align=center, font=\scriptsize] at (3.52, 2.12) {
+        \textbf{Con trỏ con trái \& con phải (\texttt{int32})}\\[-1pt]
+        {\tiny địa chỉ cục bộ của hai nút con trong cùng cây}
+    };
+    \node[draw=emeraldmain, fill=emeraldmain!15, rounded corners=2.5pt, minimum width=6.45cm, minimum height=0.84cm, align=center, font=\scriptsize] at (3.52, 1.06) {
+        \textbf{Phân bố xác suất tại lá (\texttt{float32})}\\[-1pt]
+        {\tiny lưu vector xác suất gồm $K$ lớp tại mỗi nút lá}
+    };
+
+    % === Right Panel: Cache-Blocked Inference ===
+    \draw[draw=amberaccent!85, fill=slatebg!50, rounded corners=5pt, line width=0.85pt] (7.45, 0.0) rectangle (14.95, 6.75);
+    \node[text=amberaccent, font=\scriptsize\bfseries] at (11.20, 6.38) {(b) Suy luận khối $512$ mẫu (giữ cây L1/L2)};
+
+    % Left sub-box: Test data blocks
+    \draw[draw=tealmain!75, fill=white, rounded corners=3.5pt, line width=0.75pt] (7.72, 2.12) rectangle (10.75, 5.92);
+    \node[text=tealmain, font=\scriptsize\bfseries] at (9.23, 5.62) {Dữ liệu kiểm thử};
+    \draw[fill=teallight!75, draw=tealmain!80, rounded corners=2pt] (7.95, 4.72) rectangle (10.52, 5.26);
+    \node[font=\scriptsize] at (9.23, 4.99) {Khối 0 ($512$ mẫu)};
+    \draw[fill=emeraldmain!24, draw=emeraldmain, line width=0.9pt, rounded corners=2pt] (7.95, 3.96) rectangle (10.52, 4.50);
+    \node[font=\scriptsize\bfseries] at (9.23, 4.23) {Khối $k$ ($512$ mẫu)};
+    \node[font=\small] at (9.23, 3.58) {$\vdots$};
+    \draw[fill=teallight!75, draw=tealmain!80, rounded corners=2pt] (7.95, 2.74) rectangle (10.52, 3.28);
+    \node[font=\scriptsize] at (9.23, 3.01) {Khối cuối ($\le 512$)};
+    \node[font=\tiny, text=tealmain] at (9.23, 2.40) {Song song theo khối};
+
+    % Right sub-box: Tree traversal in L1/L2
+    \draw[draw=amberaccent, fill=white, rounded corners=3.5pt, line width=0.75pt] (11.35, 2.12) rectangle (14.68, 5.92);
+    \node[text=amberaccent, font=\scriptsize\bfseries] at (13.01, 5.62) {Duyệt từng cây $t$};
+    \node[font=\tiny] at (13.01, 5.28) {Cây $t$ giữ nóng trong L1/L2};
+
+    % Clean binary tree
+    \node[circle, draw=tealmain, fill=teallight, inner sep=2pt, font=\tiny\bfseries] (tn0) at (13.01, 4.68) {0};
+    \node[circle, draw=tealmain, fill=teallight, inner sep=2pt, font=\tiny\bfseries] (tn1) at (12.22, 3.96) {1};
+    \node[circle, draw=tealmain, fill=teallight, inner sep=2pt, font=\tiny\bfseries] (tn2) at (13.80, 3.96) {2};
+    \node[draw=emeraldmain, fill=emeraldmain!22, rounded corners=1.5pt, inner sep=2pt, font=\tiny] (tn3) at (11.78, 3.16) {Lá};
+    \node[draw=emeraldmain, fill=emeraldmain!22, rounded corners=1.5pt, inner sep=2pt, font=\tiny] (tn4) at (12.66, 3.16) {Lá};
+    \node[draw=emeraldmain, fill=emeraldmain!22, rounded corners=1.5pt, inner sep=2pt, font=\tiny] (tn5) at (13.38, 3.16) {Lá};
+    \node[draw=emeraldmain, fill=emeraldmain!22, rounded corners=1.5pt, inner sep=2pt, font=\tiny] (tn6) at (14.24, 3.16) {Lá};
+    \draw[->, tealmain, line width=0.7pt] (tn0) -- (tn1);
+    \draw[->, tealmain, line width=0.7pt] (tn0) -- (tn2);
+    \draw[->, tealmain, line width=0.7pt] (tn1) -- (tn3);
+    \draw[->, tealmain, line width=0.7pt] (tn1) -- (tn4);
+    \draw[->, tealmain, line width=0.7pt] (tn2) -- (tn5);
+    \draw[->, tealmain, line width=0.7pt] (tn2) -- (tn6);
+    \node[font=\tiny, text=amberaccent] at (13.01, 2.40) {Cộng dồn xác suất (\texttt{float64})};
+
+    % Arrow between blocks and tree
+    \draw[->, emeraldmain, line width=1.15pt] (10.52, 4.23) -- (11.35, 4.23);
+
+    % Bottom aggregation bar (generous vertical arrow gap & horizontal padding)
+    \node[draw=emeraldmain, fill=emeraldmain!15, rounded corners=3.5pt, minimum width=6.96cm, minimum height=1.06cm, align=center, line width=0.9pt] (agg) at (11.20, 0.88) {
+        \textbf{\scriptsize Tổng hợp xác suất hai chiều}\\[1pt]
+        {\scriptsize \texttt{Reduce} theo cột $\to$ chọn lớp $\to$ \texttt{Gather} về Rank~0}
+    };
+    \draw[->, emeraldmain, line width=1.0pt] (13.01, 2.12) -- (13.01, 1.41);
+\end{tikzpicture}
+\caption[Biểu diễn rừng nén CSR và suy luận theo khối 512 mẫu của 2D-HistRF]{Biểu diễn mô hình và suy luận tối ưu bộ nhớ đệm của \textbf{2D-HistRF}: (a) Đóng gói rừng cây thành cấu trúc CSR phẳng gọn nhẹ; (b) Chia tập kiểm thử theo khối $512$ mẫu xử lý song song, duyệt trọn $512$ mẫu qua từng cây để giữ cây nóng trong bộ nhớ đệm L1/L2.}
+\label{fig:csr_inference}
 \end{figure}
 
 % =====================================================================
