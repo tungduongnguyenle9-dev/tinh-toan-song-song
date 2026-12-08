@@ -1,7 +1,7 @@
 \chapter{CƠ SỞ LÝ THUYẾT VÀ MÔ HÌNH SONG SONG CHO RANDOM FOREST}
 \label{chap:co_so_ly_thuyet}
 
-Chương này trình bày ngắn gọn nền tảng toán học và lý thuyết tính toán song song hiệu năng cao (HPC) đứng sau bài toán huấn luyện và suy luận Random Forest quy mô lớn. Nội dung tập trung vào bốn phần: (1) thuật toán Random Forest, Soft Voting và lấy mẫu \textit{Weighted Poisson(1)}; (2) lượng tử hóa biểu đồ và phép trừ biểu đồ; (3) ba mô hình song song phân tán chủ đạo; và (4) các thước đo hiệu năng, mô hình truyền thông cùng công nghệ triển khai trên \texttt{mpi4py} và \texttt{Numba}. Các chi tiết thiết kế riêng của hệ thống đề xuất sẽ được trình bày ở Chương~2.
+Chương này trình bày ngắn gọn nền tảng toán học và lý thuyết tính toán song song hiệu năng cao (HPC) đứng sau bài toán huấn luyện và suy luận Random Forest quy mô lớn. Nội dung tập trung vào bốn phần: (1) thuật toán Random Forest, bỏ phiếu mềm và lấy mẫu \textit{Weighted Poisson(1)}; (2) lượng tử hóa biểu đồ và phép trừ biểu đồ; (3) ba mô hình song song phân tán chủ đạo; và (4) các thước đo hiệu năng, mô hình truyền thông cùng công nghệ triển khai trên MPI và trình biên dịch JIT \texttt{Numba}. Các chi tiết thiết kế riêng của hệ thống đề xuất sẽ được trình bày ở Chương~2.
 
 % =====================================================================
 \section{Thuật toán Random Forest và Lấy mẫu Poisson có trọng số}
@@ -10,7 +10,7 @@ Chương này trình bày ngắn gọn nền tảng toán học và lý thuyết
 
 \subsection{Phân lớp đa lớp và cơ chế Soft Voting}
 
-Xét tập huấn luyện gồm $N$ mẫu $\mathcal{D} = \{(\mathbf{x}_i, y_i)\}_{i=1}^{N}$, trong đó $\mathbf{x}_i \in \mathbb{R}^D$ là vector $D$ đặc trưng và nhãn lớp $y_i \in \{0, \dots, K-1\}$ ($K \ge 2$). Trong lưu trữ phân tán theo hàng, mỗi mẫu $i$ có một chỉ số hàng toàn cục duy nhất $\texttt{gid} = i - 1 \in \{0, \dots, N-1\}$.
+Xét tập huấn luyện gồm $N$ mẫu $\mathcal{D} = \{(\mathbf{x}_i, y_i)\}_{i=1}^{N}$, trong đó $\mathbf{x}_i \in \mathbb{R}^D$ là vector $D$ đặc trưng và nhãn lớp $y_i \in \{0, \dots, K-1\}$ ($K \ge 2$). Trong lưu trữ phân tán theo hàng, mỗi mẫu $i$ có một chỉ số hàng toàn cục duy nhất $g_i = i - 1 \in \{0, \dots, N-1\}$.
 
 Random Forest~\cite{breiman2001} huấn luyện $M$ cây quyết định nhị phân $\{T_t\}_{t=1}^{M}$ độc lập bằng hai cơ chế ngẫu nhiên hóa:
 \begin{enumerate}
@@ -23,7 +23,7 @@ Khi dự đoán một mẫu mới $\mathbf{x}$, mẫu đi tới đúng một nú
 \hat{\mathbf{p}}(\mathbf{x}) = \frac{1}{M} \sum_{t=1}^{M} \mathbf{p}_t(\mathbf{x}), \qquad
 \hat{y}(\mathbf{x}) = \arg\max_{c \in \{0,\dots,K-1\}} \hat{p}_c(\mathbf{x}).
 \end{equation}
-Công thức~\eqref{eq:soft_voting} cộng dồn tuyến tính xác suất giữa các cây, nên dễ dàng gộp trên nhiều tiến trình bằng phép toán tập thể \texttt{MPI.Reduce(SUM)} rồi chia $M$ ở bước cuối.
+Công thức~\eqref{eq:soft_voting} cộng dồn tuyến tính xác suất giữa các cây, nên dễ dàng gộp trên nhiều tiến trình bằng phép toán tập thể cộng dồn (\texttt{Reduce}) rồi chia $M$ ở bước cuối.
 
 \subsection{Lấy mẫu Weighted Poisson(1) và tính độc lập theo hàng}
 
@@ -36,7 +36,7 @@ W_{t,i} \sim \mathrm{Binomial}\!\left(N, \frac{1}{N}\right) \xrightarrow[N \to \
 Cách lấy mẫu theo phương trình~\eqref{eq:poisson_bootstrap} mang lại ba lợi thế rõ rệt cho tính toán song song:
 \begin{itemize}
     \item \textbf{Loại bỏ khoảng $36{,}8\%$ mẫu ngay tại gốc}: Vì $\Pr(W_{t,i} = 0) = e^{-1} \approx 36{,}8\%$, chỉ có $1 - e^{-1} \approx 63{,}2\%$ mẫu mang trọng số $W_{t,i} \ge 1$ thực sự tham gia huấn luyện. Ta chỉ lưu các mẫu hoạt động kèm trọng số nguyên nhỏ gọn thay vì nhân bản lặp lại mẫu trong bộ nhớ.
-    \item \textbf{Sinh trọng số phi trạng thái}: Do các $W_{t,i}$ độc lập với nhau, trọng số của mẫu $i$ hoàn toàn xác định chỉ từ hạt giống cây và chỉ số hàng toàn cục \texttt{gid} với chi phí $O(1)$.
+    \item \textbf{Sinh trọng số phi trạng thái}: Do các $W_{t,i}$ độc lập với nhau, trọng số của mẫu $i$ hoàn toàn xác định chỉ từ hạt giống cây và chỉ số hàng toàn cục $g_i$ với chi phí $O(1)$.
     \item \textbf{Đồng nhất giữa các mô hình song song}: Dù một tiến trình giữ toàn bộ $N$ mẫu (\textit{Model-Parallel}) hay chỉ giữ một lát cắt hàng (\textit{Data-Parallel}), nó vẫn tính ra chính xác cùng một trọng số cho từng mẫu mà không cần gửi mảng chỉ mục qua mạng.
 \end{itemize}
 
@@ -73,7 +73,7 @@ Thuật toán CART cổ điển phải sắp xếp lại các giá trị số th
     \item Với $B \le 256$, mỗi giá trị dữ liệu chỉ cần $1\,\text{byte}$ kiểu \texttt{uint8}, giảm $4\times$ đến $8\times$ dung lượng RAM so với \texttt{float32}/\texttt{float64}.
 \end{enumerate}
 
-Lựa chọn ngân sách ngăn tạo ra sự đánh đổi rõ rệt: mức $B = 256$ giữ độ phân giải sát dữ liệu liên tục, trong khi $B = 64$ thu gọn kích thước mỗi bảng biểu đồ xuống $4\times$ (dễ nằm gọn trong cache L1/L2 và truyền qua mạng nhẹ hơn $4\times$). Nhờ rời rạc hóa trước, độ phức tạp cho mỗi đặc trưng tại nút giảm từ sắp xếp sang tích lũy tuyến tính và quét tiền tố đánh giá~\eqref{eq:gini_proxy}:
+Lựa chọn ngân sách ngăn tạo ra sự đánh đổi rõ rệt: mức $B = 256$ giữ độ phân giải sát dữ liệu liên tục, trong khi $B = 64$ thu gọn kích thước mỗi bảng biểu đồ xuống $4\times$ (dễ nằm gọn trong bộ nhớ đệm L1/L2 và truyền qua mạng nhẹ hơn $4\times$). Nhờ rời rạc hóa trước, độ phức tạp cho mỗi đặc trưng tại nút giảm từ sắp xếp sang tích lũy tuyến tính và quét tiền tố đánh giá~\eqref{eq:gini_proxy}:
 \[
 O(n \log n) \longrightarrow O(n + B_{\text{eff}} K).
 \]
@@ -99,15 +99,15 @@ Nhờ~\eqref{eq:hist_sub}, ta chỉ cần dựng histogram trực tiếp trên t
 Trong lập trình song song phân tán bằng MPI, có ba hướng tiếp cận chính để song song hóa việc xây dựng $M$ cây trên $N$ mẫu với $P$ tiến trình:
 
 \subsection{Song song theo mô hình (Model-Parallel)}
-Các cây $T_1, \dots, T_M$ được chia cho $P$ tiến trình độc lập xây dựng, hầu như không giao tiếp trong suốt lúc huấn luyện. Đổi lại, mỗi tiến trình (hoặc mỗi nút tính toán nếu dùng bộ nhớ chia sẻ) cần truy cập được toàn bộ dữ liệu $N \times D$. Khi phân công cây, có ba cơ chế điều phối chính:
+Các cây $T_1, \dots, T_M$ được chia cho $P$ tiến trình độc lập xây dựng, hầu như không giao tiếp trong suốt lúc huấn luyện. Đổi lại, mỗi tiến trình cần giữ toàn bộ dữ liệu $N \times D$. Khi phân công cây, có ba cơ chế điều phối chính:
 \begin{itemize}
-    \item \textbf{Chia tĩnh (Static)}: Mỗi rank nhận sẵn $M/P$ cây liên tiếp; chi phí điều phối bằng $0$, nhưng dễ mất cân bằng tải khi các cây có độ sâu chênh lệch nhau.
-    \item \textbf{Master--Worker hai phía}: Rank~0 nhận kết quả qua \texttt{MPI.ANY\_SOURCE} và cấp phát động từng lô cây nhỏ; cân bằng tải tốt nhưng lãng phí $1/P$ tài nguyên tính toán do Rank~0 không tự dựng cây.
-    \item \textbf{Hồ tác vụ một phía không khóa (Lock-Free MPI-3 RMA)}: Dùng cửa sổ bộ nhớ truy cập từ xa \texttt{MPI.Win} chứa một bộ đếm nguyên tử toàn cục; mọi tiến trình (bao gồm Rank~0) tự kéo việc qua thao tác nguyên tử \texttt{Fetch\_and\_op}~\cite{hoefler2015rma}, vừa cân bằng tải động vừa tận dụng đủ $100\%$ số tiến trình.
+    \item \textbf{Chia tĩnh (Static)}: Mỗi tiến trình nhận sẵn $M/P$ cây liên tiếp; chi phí điều phối bằng $0$, nhưng dễ mất cân bằng tải khi các cây có độ sâu chênh lệch nhau.
+    \item \textbf{Master--Worker hai phía}: Tiến trình Rank~0 lắng nghe phản hồi từ các tiến trình lao động bất kỳ và cấp phát động từng lô cây nhỏ; cân bằng tải tốt nhưng lãng phí $1/P$ tài nguyên tính toán do Rank~0 không tự dựng cây.
+    \item \textbf{Hồ tác vụ một phía không khóa (Lock-Free MPI-3 RMA)}: Dùng vùng nhớ truy cập từ xa (RMA) chứa một bộ đếm nguyên tử toàn cục; mọi tiến trình (bao gồm cả Rank~0) tự kéo việc thông qua thao tác cập nhật nguyên tử một phía~\cite{hoefler2015rma}, vừa cân bằng tải động vừa tận dụng đủ $100\%$ số tiến trình.
 \end{itemize}
 
-\subsection{Song song theo dữ liệu phân mảnh ngang (\texorpdfstring{\texttt{MPI.Allreduce}}{MPI.Allreduce})}
-Lấy cảm hứng từ PLANET~\cite{panda2009planet}, tập dữ liệu được cắt ngang thành $P$ lát rời nhau ($N/P$ mẫu mỗi rank), giúp vượt qua giới hạn RAM của một máy đơn. Tất cả $P$ tiến trình cùng xây từng cây (hoặc từng lô cây) đồng bộ theo từng tầng (BFS): mỗi rank tích lũy biểu đồ cục bộ trên $N/P$ mẫu, gọi \texttt{MPI.Allreduce(SUM)} để thu tổng biểu đồ toàn cục, đánh giá cùng công thức~\eqref{eq:gini_proxy} rồi tự chia lát mẫu cục bộ sang tầng kế tiếp. Hạn chế chính là khi xuống tầng sâu, số nút cần đồng bộ tăng nhanh trong khi lượng mẫu cục bộ mỗi rank thu hẹp, làm chi phí \texttt{Allreduce} tăng lên.
+\subsection{Song song theo dữ liệu phân mảnh ngang (\texttt{Allreduce})}
+Lấy cảm hứng từ PLANET~\cite{panda2009planet}, tập dữ liệu được cắt ngang thành $P$ lát rời nhau ($N/P$ mẫu mỗi tiến trình), giúp vượt qua giới hạn RAM của một máy đơn. Tất cả $P$ tiến trình cùng xây từng cây (hoặc từng lô cây) đồng bộ theo từng tầng (BFS): mỗi tiến trình tích lũy biểu đồ cục bộ trên $N/P$ mẫu, thực hiện phép gộp tổng toàn cục \texttt{Allreduce} để thu biểu đồ chung, đánh giá cùng công thức~\eqref{eq:gini_proxy} rồi tự chia lát mẫu cục bộ sang tầng kế tiếp. Hạn chế chính là khi xuống tầng sâu, số nút cần đồng bộ tăng nhanh trong khi lượng mẫu cục bộ mỗi tiến trình thu hẹp, làm chi phí \texttt{Allreduce} tăng lên.
 
 \subsection{Lưới tiến trình lai hai chiều (\texorpdfstring{$P = P_{\text{ens}} \times P_{\text{data}}$}{P = P\_ens x P\_data})}
 Để dung hòa nhược điểm bộ nhớ của \textit{Model-Parallel} và áp lực truyền thông của \textit{Data-Parallel}, lưới lai 2D chia $P$ tiến trình thành $P_{\text{ens}}$ hàng (nhóm cây độc lập) và $P_{\text{data}}$ cột (mảnh dữ liệu ngang). Mỗi hàng chỉ xây $M/P_{\text{ens}}$ cây và chỉ chạy \texttt{Allreduce} trong nhóm $P_{\text{data}}$ tiến trình; hai hàng khác nhau không trao đổi tin khi huấn luyện. Mô hình 2D bao quát cả hai thái cực 1D: đặt $P_{\text{data}}=1$ trở về \textit{Model-Parallel}, đặt $P_{\text{ens}}=1$ trở về \textit{Data-Parallel}. Bảng~\ref{tab:paradigm_compare} đối chiếu trực diện ba mô hình này.
@@ -125,9 +125,9 @@ Lấy cảm hứng từ PLANET~\cite{panda2009planet}, tập dữ liệu đượ
 \textbf{Data-Parallel ($1 \times P$)} &
 \textbf{2D Hybrid Grid ($P_{\text{ens}} \times P_{\text{data}}$)} \\
 \midrule
-Bộ nhớ dữ liệu/rank & $O(ND)$ (nén được bằng SHM nội bộ 1 node). & $O(ND / P)$, mở rộng vượt RAM 1 máy. & $O(ND / P_{\text{data}})$, chỉnh linh hoạt theo RAM/node. \\
+Bộ nhớ dữ liệu/tiến trình & $O(ND)$, mỗi tiến trình giữ trọn dữ liệu. & $O(ND / P)$, mở rộng vượt RAM 1 máy. & $O(ND / P_{\text{data}})$, chỉnh linh hoạt theo RAM/node. \\
 \addlinespace[3pt]
-Truyền thông khi học & Gần như bằng $0$; chỉ gộp xác suất ở suy luận. & \texttt{Allreduce} mỗi tầng qua $P$ rank. & \texttt{Allreduce} nội nhóm qua $P_{\text{data}}$ rank, giảm lưu lượng $P_{\text{ens}}\times$. \\
+Truyền thông khi học & Gần như bằng $0$; chỉ gộp xác suất ở suy luận. & \texttt{Allreduce} mỗi tầng qua $P$ tiến trình. & \texttt{Allreduce} nội nhóm qua $P_{\text{data}}$ tiến trình, giảm lưu lượng $P_{\text{ens}}\times$. \\
 \addlinespace[3pt]
 Cân bằng tải & Cần RMA hoặc Master--Worker khi cây lệch độ sâu. & Đồng bộ theo mặt trận, phụ thuộc chia đều $N/P$. & Chia đều $N/P_{\text{data}}$ và chia đều cây giữa $P_{\text{ens}}$ nhóm. \\
 \addlinespace[3pt]
@@ -141,9 +141,9 @@ Trường hợp phù hợp & $N$ vừa RAM máy, số cây $M$ lớn. & $N$ rấ
 \label{sec:hpc_metrics_tech}
 % =====================================================================
 
-\subsection{Các thước đo hiệu năng và định luật mở rộng}
+\subsection{Các thước đo hiệu năng và định luật mở rộng mạnh}
 
-Gọi $T_{\text{seq}}$ là thời gian chạy của phiên bản tuần tự tối ưu nhất trên $1$ đơn vị xử lý (cùng thuật toán histogram và \texttt{Numba}), và $T(p)$ là thời gian chạy thực tế (\textit{wall-clock time}) khi chạy trên $p$ đơn vị xử lý. \textbf{Hệ số tăng tốc} $S(p)$ và \textbf{hiệu suất song song} $E(p)$ được định nghĩa là:
+Gọi $T_{\text{seq}}$ là thời gian chạy của phiên bản tuần tự tối ưu nhất trên $1$ đơn vị xử lý (cùng thuật toán histogram và trình biên dịch JIT \texttt{Numba}), và $T(p)$ là thời gian chạy thực tế (\textit{wall-clock time}) khi chạy trên $p$ đơn vị xử lý. \textbf{Hệ số tăng tốc} $S(p)$ và \textbf{hiệu suất song song} $E(p)$ được định nghĩa là:
 \begin{equation}\label{eq:speedup}
 S(p) = \frac{T_{\text{seq}}}{T(p)},
 \end{equation}
@@ -154,19 +154,12 @@ E(p) = \frac{S(p)}{p} = \frac{T_{\text{seq}}}{p \cdot T(p)}.
 \begin{equation}\label{eq:lif}
 \mathrm{LIF} = \frac{T_{\max}}{\bar{T}} \ge 1.
 \end{equation}
-Giá trị $\mathrm{LIF} = 1$ biểu thị cân bằng hoàn hảo; hiệu $\mathrm{LIF} - 1$ cho biết phần trăm thời gian tiến trình khác phải chờ tiến trình chậm nhất tại rào chắn \texttt{Barrier}.
+Giá trị $\mathrm{LIF} = 1$ biểu thị cân bằng hoàn hảo; hiệu $\mathrm{LIF} - 1$ cho biết phần trăm thời gian các tiến trình khác phải chờ tiến trình chậm nhất tại rào chắn đồng bộ \texttt{Barrier}.
 
-Hai định luật mở rộng chuẩn trong HPC phân tích giới hạn tăng tốc:
-\begin{itemize}
-    \item \textbf{Mở rộng mạnh (Strong Scaling --- Định luật Amdahl~\cite{amdahl1967})}: Giữ cố định cỡ bài toán $(N, M)$. Nếu phần tuần tự không song song hóa được chiếm tỷ lệ $s \in [0, 1]$, hệ số tăng tốc bị chặn trên bởi:
-    \begin{equation}\label{eq:amdahl}
-    S_{\text{Amdahl}}(p) = \frac{1}{s + \dfrac{1 - s}{p}} \le \frac{1}{s}.
-    \end{equation}
-    \item \textbf{Mở rộng yếu (Weak Scaling --- Định luật Gustafson~\cite{gustafson1988})}: Tăng kích thước bài toán tỷ lệ với $p$ (giữ tải $N/p$ hoặc $M/p$ cố định). Nếu phần tuần tự chiếm tỷ lệ $s$ của thời gian chạy song song, tăng tốc theo quy mô là:
-    \begin{equation}\label{eq:gustafson}
-    S_{\text{Gustafson}}(p) = s + (1 - s)\,p = p - s(p - 1).
-    \end{equation}
-\end{itemize}
+Để phân tích giới hạn tăng tốc khi giữ cố định kích thước bài toán $(N, M)$ và tăng dần số đơn vị xử lý $p$ (\textbf{mở rộng mạnh -- Strong Scaling}), ta áp dụng \textbf{Định luật Amdahl}~\cite{amdahl1967}: nếu phần tuần tự không song song hóa được chiếm tỷ lệ $s \in [0, 1]$, hệ số tăng tốc bị chặn trên bởi:
+\begin{equation}\label{eq:amdahl}
+S_{\text{Amdahl}}(p) = \frac{1}{s + \dfrac{1 - s}{p}} \le \frac{1}{s}.
+\end{equation}
 
 \subsection{Mô hình truyền thông Hockney và phép toán tập thể}
 
@@ -176,11 +169,11 @@ T_{\text{comm}}(m) = \alpha + \beta m.
 \end{equation}
 Với một phép toán tập thể \texttt{Reduce} hoặc \texttt{Allreduce} theo cấu trúc cây nhị thức trên $p$ tiến trình, thời gian xấp xỉ $O\!\left(\lceil \log_2 p \rceil (\alpha + \beta m)\right)$. Công thức~\eqref{eq:hockney} cho thấy hai nguyên tắc giảm chi phí mạng: (1) \textbf{gom lô thông điệp} theo tầng để giảm số lần chịu độ trễ $\alpha$, và (2) \textbf{nén kích thước $m$} cùng thu hẹp $p$ về $P_{\text{data}}$ để giảm hạng tử $\beta m$ và $\log_2 p$.
 
-\subsection{Công nghệ \texorpdfstring{\texttt{mpi4py}}{mpi4py}, \texorpdfstring{\texttt{Numba}}{Numba} và Quá tải luồng}
+\subsection{Công nghệ MPI, \texttt{Numba} và Quá tải luồng}
 
 Hệ thống kết hợp song song hai mức giữa tiến trình phân tán và đa luồng nội bộ nút:
 \begin{itemize}
-    \item \textbf{\texttt{mpi4py} Buffer Protocol và MPI-3~\cite{dalcin2011mpi4py,hoefler2015rma}}: Các hàm chữ hoa như \texttt{Allreduce}, \texttt{Bcast}, \texttt{Alltoallv} truyền thẳng con trỏ vùng nhớ NumPy không qua \texttt{pickle} (zero-copy). Chuẩn MPI-3 còn cung cấp cửa sổ chia sẻ bộ nhớ trên cùng máy (\texttt{MPI.Win.\allowbreak Allocate\_shared}) và thao tác nguyên tử một phía (\texttt{MPI.Win.\allowbreak Allocate} + \texttt{Fetch\_and\_op}).
-    \item \textbf{\texttt{Numba} LLVM JIT và \texttt{prange}~\cite{lam2015numba}}: Trình biên dịch \texttt{@njit} dịch hàm Python số học sang mã máy LLVM, tự động giải phóng khóa GIL và cho phép chạy vòng lặp \texttt{prange} đa luồng dùng chung bộ nhớ.
-    \item \textbf{Tránh quá tải luồng (\textit{Thread Oversubscription})}: Khi chạy $P$ tiến trình MPI với $T$ luồng \texttt{Numba} trên một nút có $N_{\text{logical}}$ luồng phần cứng, cấu hình hợp lý cần giữ $P \times T \le N_{\text{logical}}$. Vượt quá ngưỡng này sẽ làm hệ điều hành chuyển ngữ cảnh liên tục, tranh chấp CPU giữa các luồng \textit{spin-wait} của trình đa luồng và tiến trình MPI, gây xáo trộn cache và kéo giảm hiệu năng.
+    \item \textbf{Truyền thông phân tán MPI-3~\cite{dalcin2011mpi4py,hoefler2015rma}}: Các phép toán tập thể như \texttt{Allreduce}, \texttt{Bcast}, \texttt{Scatter} và \texttt{Gather} truyền thẳng vùng nhớ liên tiếp không qua tuần tự hóa trung gian (zero-copy). Chuẩn MPI-3 còn cung cấp cơ chế truy cập bộ nhớ từ xa một phía (\texttt{RMA}) hỗ trợ thao tác cập nhật nguyên tử cho việc điều phối tác vụ động.
+    \item \textbf{Biên dịch JIT \texttt{Numba}~\cite{lam2015numba}}: Trình biên dịch tức thời dịch các hàm số học viết bằng Python sang mã máy gốc, tự động giải phóng khóa GIL và cho phép chạy song song đa luồng trên cùng vùng nhớ chia sẻ.
+    \item \textbf{Tránh quá tải luồng (\textit{Thread Oversubscription})}: Khi chạy $P$ tiến trình MPI với $T$ luồng tính toán nội bộ trên một nút có $N_{\text{logical}}$ luồng phần cứng, cấu hình hợp lý cần giữ $P \times T \le N_{\text{logical}}$. Vượt quá ngưỡng này sẽ làm hệ điều hành chuyển ngữ cảnh liên tục, tranh chấp CPU giữa các luồng chờ và tiến trình MPI, gây xáo trộn bộ nhớ đệm và kéo giảm hiệu năng.
 \end{itemize}

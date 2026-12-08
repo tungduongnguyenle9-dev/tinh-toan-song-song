@@ -1,49 +1,49 @@
 \chapter{HIỆN THỰC HỆ THỐNG}
 \label{ch:hien_thuc}
 
-Chương này trình bày cách chuyển hóa kiến trúc \textbf{2D-HistRF} thành hệ thống phần mềm chạy thực tế bằng \texttt{mpi4py} và \texttt{Numba}. Thay vì liệt kê mã nguồn chi tiết, nội dung tập trung vào bốn khía cạnh kỹ thuật cốt lõi trong tính toán song song: (1) tổ chức mô-đun khả chuyển và môi trường thực thi; (2) bố cục bộ nhớ cùng luồng thực thi phân tán đầu--cuối; (3) các vấn đề kỹ thuật HPC gặp phải trong thực tế và giải pháp xử lý; và (4) quy chuẩn đo lường hiệu năng cùng ma trận kiểm thử tự động \texttt{pytest}.
+Chương này trình bày cách chuyển hóa kiến trúc \textbf{2D-HistRF} thành hệ thống phần mềm chạy thực tế trên nền Python kết hợp MPI và trình biên dịch JIT \texttt{Numba}. Thay vì đi sâu vào mã nguồn chi tiết, nội dung tập trung vào bốn khía cạnh kỹ thuật cốt lõi trong tính toán song song: (1) tổ chức các phân hệ chức năng và môi trường thực thi; (2) bố cục bộ nhớ cùng luồng thực thi phân tán đầu--cuối; (3) các vấn đề kỹ thuật gặp phải trong thực tế và giải pháp xử lý; và (4) quy chuẩn đo lường hiệu năng cùng ma trận kiểm thử tự động.
 
 % =====================================================================
-\section{Kiến trúc mô-đun phần mềm và Môi trường triển khai}
+\section{Kiến trúc các phân hệ chức năng và Môi trường triển khai}
 \label{sec:impl_modules}
 % =====================================================================
 
-Hệ thống được tổ chức thành $6$ tệp Python độc lập trong thư mục \texttt{src/}, tách bạch rõ giữa đường ống dữ liệu, hạt nhân tính toán biên dịch JIT, bộ điều phối MPI và hạ tầng đo đạc/kiểm thử (Bảng~\ref{tab:code_modules}). Toàn bộ đường dẫn tệp đều được xác định động qua \texttt{pathlib.\allowbreak Path(\_\_file\_\_).\allowbreak resolve()} mà không gán cứng đường dẫn cục bộ; đồng thời bộ chạy thực nghiệm tự tìm đúng tệp \texttt{mpiexec} đi kèm trình thông dịch Python đang kích hoạt để bảo đảm khả năng tái lập trên mọi máy POSIX hoặc cụm HPC.
+Hệ thống được tổ chức thành $6$ phân hệ chức năng độc lập, tách bạch rõ giữa đường ống dữ liệu, lõi tính toán biên dịch mã máy, bộ điều phối song song MPI và hạ tầng đo đạc, kiểm thử (Bảng~\ref{tab:code_modules}). Toàn bộ đường dẫn dữ liệu đều được xác định tương đối theo vị trí triển khai mà không gán cứng đường dẫn cục bộ; đồng thời bộ chạy thực nghiệm tự động nhận diện môi trường khởi chạy MPI đi kèm trình thông dịch Python đang kích hoạt để bảo đảm khả năng tái lập trên nhiều máy tính hoặc cụm tính toán khác nhau.
 
 \begin{table}[htbp]
     \centering
-    \caption{Cấu trúc các mô-đun phần mềm của hệ thống \textbf{2D-HistRF} trong thư mục \texttt{src/}.}
+    \caption{Cấu trúc các phân hệ chức năng của hệ thống \textbf{2D-HistRF}.}
     \label{tab:code_modules}
     \small
     \setlength{\tabcolsep}{4pt}
     \renewcommand{\arraystretch}{1.18}
     \begin{tabularx}{\textwidth}{@{}l Y@{}}
         \toprule
-        \textbf{Mô-đun} & \textbf{Vai trò chính trong hệ thống} \\
+        \textbf{Phân hệ chức năng} & \textbf{Vai trò chính trong hệ thống} \\
         \midrule
-        \texttt{data\_pipeline.py} & Nạp UCI Covertype, sinh dữ liệu tổng hợp xác định theo lát cắt, lượng tử hóa phân vị phân tán qua \texttt{MPI.Alltoallv} + \texttt{Allgatherv} và chuyển đổi bố cục bộ nhớ \texttt{uint8}. \\
+        Tiền xử lý và nạp dữ liệu & Nạp tập UCI Covertype, sinh dữ liệu tổng hợp xác định theo từng lát cắt, lượng tử hóa phân vị sang kiểu \texttt{uint8} và sắp xếp lại bố cục bộ nhớ. \\
         \addlinespace[2pt]
-        \texttt{kernels\_numba.py} & Chứa toàn bộ hạt nhân \texttt{@njit}: lấy mẫu \textit{Weighted Poisson(1)}, xây biểu đồ theo \texttt{eff\_bins[f]}, phân hoạch Hoare đồng liên kết, mặt trận \texttt{Allreduce}, nén CSR và suy luận \textit{Cache-Blocked}. \\
+        Lõi tính toán biên dịch JIT & Thực thi các phép tính nặng bằng mã máy: lấy mẫu \textit{Weighted Poisson(1)}, dựng biểu đồ theo số ngăn thực tế $B_{\text{eff}}[f]$, phân hoạch Hoare đồng liên kết, xử lý mặt trận \texttt{Allreduce}, nén CSR và suy luận theo khối bộ nhớ đệm. \\
         \addlinespace[2pt]
-        \texttt{rf\_engine.py} & Bộ điều phối lưới 2D hợp nhất cả $5$ kiến trúc (\texttt{model\_static}, \texttt{model\_mw}, \texttt{model\_rma}, \texttt{data\_allreduce}, \texttt{hybrid\_2d}), quản lý \texttt{MPI-3 SHM}/\texttt{RMA} và ghi nhận chỉ số hiệu năng. \\
+        Bộ điều phối song song MPI & Quản lý lưới tiến trình 2D hợp nhất cả $5$ kiến trúc (\texttt{model\_static}, \texttt{model\_mw}, \texttt{model\_rma}, \texttt{data\_allreduce}, \texttt{hybrid\_2d}), điều phối hồ tác vụ một phía MPI-3 RMA và ghi nhận chỉ số hiệu năng. \\
         \addlinespace[2pt]
-        \texttt{test\_correctness.py} & Bộ $5$ ca kiểm thử tự động \texttt{pytest} xác minh khớp từng bit dữ liệu phân mảnh, phép trừ biểu đồ và mã băm MD5 xuyên suốt cả $5$ kiến trúc. \\
+        Kiểm thử đúng đắn tự động & Thực thi $5$ kịch bản kiểm thử xác minh tính trùng khớp tuyệt đối của dữ liệu phân mảnh, phép trừ biểu đồ và mã băm dự đoán MD5 xuyên suốt cả $5$ kiến trúc. \\
         \addlinespace[2pt]
-        \texttt{run\_benchmarks.py} & Tự động chạy bộ thực nghiệm đánh giá hiệu năng, thiết lập biến môi trường ghim luồng, lặp số lẻ lấy trung vị/IQR và xuất \texttt{results/benchmark\_results.json}. \\
+        Tự động hóa đo đạc hiệu năng & Tự động chạy bộ thực nghiệm, thiết lập giới hạn số luồng, lặp số lần lẻ lấy trung vị cùng khoảng tứ phân vị và lưu kết quả đo. \\
         \addlinespace[2pt]
-        \texttt{plot\_figures.py} & Đọc trực tiếp tệp kết quả JSON để sinh tự động các biểu đồ phân tích 300~DPI phục vụ Chương~4. \\
+        Trực quan hóa kết quả & Đọc trực tiếp dữ liệu đo đạc để tự động vẽ các biểu đồ phân tích độ phân giải cao phục vụ Chương~4. \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
-Môi trường triển khai được cô lập hoàn toàn qua \texttt{conda-forge} trên máy đa nhân Intel\textsuperscript{\textregistered} Core\texttrademark\ i9-9880H ($2{,}30$\,GHz, $8$ nhân vật lý / $16$ luồng logic, $32$\,GB RAM, macOS~26.7) với các phiên bản phần mềm cố định: \texttt{Python 3.11.18}, \texttt{Open MPI 5.0.11}, \texttt{mpi4py 4.1.2}, \texttt{Numba 0.68.1}, \texttt{NumPy 2.4.6}, \texttt{scikit-learn 1.9.1}, \texttt{psutil 7.2.2} và \texttt{pytest 9.2.0}.
+Môi trường triển khai được cô lập trên máy đa nhân Intel\textsuperscript{\textregistered} Core\texttrademark\ i9-9880H ($2{,}30$\,GHz, $8$ nhân vật lý / $16$ luồng logic, $32$\,GB RAM, macOS~26.7) sử dụng Python~3.11, nền tảng truyền thông MPI chuẩn (phiên bản~5.0), trình biên dịch JIT \texttt{Numba} và thư viện chuẩn \texttt{scikit-learn} (phiên bản~1.9) làm mốc đối sánh.
 
 % =====================================================================
 \section{Thiết kế bố cục bộ nhớ và Luồng thực thi đầu--cuối}
 \label{sec:impl_memory_flow}
 % =====================================================================
 
-Trong lập trình song song trên Python, tốc độ thực tế không chỉ phụ thuộc vào độ phức tạp thuật toán mà còn chịu chi phối mạnh bởi \textbf{tính cục bộ bộ nhớ đệm (\textit{cache locality})} và \textbf{chi phí sao chép/tuần tự hóa dữ liệu qua MPI}. Bảng~\ref{tab:memory_layout} tổng hợp cách bố trí bộ nhớ cho các cấu trúc dữ liệu cốt lõi của hệ thống.
+Trong lập trình song song trên Python, tốc độ thực tế không chỉ phụ thuộc vào độ phức tạp thuật toán mà còn chịu chi phối mạnh bởi \textbf{tính cục bộ bộ nhớ đệm (\textit{cache locality})} và \textbf{chi phí sao chép dữ liệu khi truyền thông MPI}. Bảng~\ref{tab:memory_layout} tổng hợp cách bố trí bộ nhớ cho các cấu trúc dữ liệu cốt lõi của hệ thống.
 
 \begin{table}[htbp]
     \centering
@@ -54,30 +54,30 @@ Trong lập trình song song trên Python, tốc độ thực tế không chỉ 
     \renewcommand{\arraystretch}{1.18}
     \begin{tabularx}{\textwidth}{@{}l l Y@{}}
         \toprule
-        \textbf{Cấu trúc} & \textbf{Kiểu \& Kích thước} & \textbf{Mục đích tối ưu HPC} \\
+        \textbf{Cấu trúc dữ liệu} & \textbf{Kiểu \& Kích thước} & \textbf{Mục đích tối ưu hiệu năng} \\
         \midrule
-        \texttt{X\_local\_T} (Huấn luyện) & \texttt{uint8}, $(D, N_{\text{loc}})$ & Bố cục \textit{Feature-Major}: mỗi đặc trưng nằm liên tiếp trên một hàng giúp quét histogram theo cột liên tục, giảm $4\times$ dung lượng so với \texttt{float32}. \\
+        Ma trận huấn luyện chuyển vị & \texttt{uint8}, $(D, N_{\text{loc}})$ & Bố cục theo cột đặc trưng (\textit{Feature-Major}): mỗi đặc trưng nằm liên tiếp trên một hàng giúp quét biểu đồ liên tục, giảm $4\times$ dung lượng so với \texttt{float32}. \\
         \addlinespace[2pt]
-        \texttt{X\_test\_binned} (Kiểm thử) & \texttt{uint8}, $(N_{\text{te,loc}}, D)$ & Bố cục \textit{Row-Major}: khi duyệt một mẫu qua nhiều nút của cùng một cây, các đặc trưng của mẫu nằm gần nhau trong cache. \\
+        Ma trận kiểm thử & \texttt{uint8}, $(N_{\text{te,loc}}, D)$ & Bố cục theo hàng mẫu (\textit{Row-Major}): khi duyệt một mẫu qua nhiều nút của cùng một cây, các đặc trưng của mẫu nằm gần nhau trong bộ nhớ đệm. \\
         \addlinespace[2pt]
-        \texttt{(idx, w\_arr, y\_perm)} & \texttt{int32}, \texttt{uint8}, \texttt{uint8} & Đồng phân hoạch Hoare tại chỗ cho $\approx 63{,}2\%$ mẫu có $w > 0$; đọc \texttt{w\_arr}, \texttt{y\_perm} tuần tự hoàn toàn theo dòng cache. \\
+        Bộ ba mảng đồng phân hoạch & \texttt{int32}, \texttt{uint8}, \texttt{uint8} & Lưu chỉ số mẫu, trọng số và nhãn lớp cho $\approx 63{,}2\%$ mẫu có trọng số dương; phân hoạch Hoare tại chỗ giúp đọc trọng số và nhãn tuần tự hoàn toàn theo dòng bộ nhớ đệm. \\
         \addlinespace[2pt]
-        Rừng nén \texttt{CSR} ($6$ mảng) & $13 + 4K$\,B/nút & Loại bỏ toàn bộ nút rỗng chưa cấp phát (nhỏ hơn $17{,}54\times$ so với mảng tĩnh), giữ từng cây nằm gọn trong cache L1/L2 khi suy luận khối $512$ mẫu. \\
+        Rừng cây nén CSR ($6$ mảng) & $13 + 4K$\,B/nút & Loại bỏ toàn bộ nút rỗng chưa cấp phát (nhỏ hơn $17{,}54\times$ so với mảng tĩnh), giữ từng cây nằm gọn trong bộ nhớ đệm L1/L2 khi suy luận khối $512$ mẫu. \\
         \addlinespace[2pt]
-        \texttt{local\_buf} (\texttt{Allreduce}) & \texttt{int32}, phẳng 1 chiều & Đóng gói khít theo \texttt{eff\_bins[f]} (bỏ cột hằng số, nén cột nhị phân về $2$ ngăn), truyền trực tiếp qua \textit{Buffer Protocol} không qua \texttt{pickle}. \\
+        Bộ đệm biểu đồ \texttt{Allreduce} & \texttt{int32}, mảng phẳng 1 chiều & Đóng gói khít theo số ngăn thực tế $B_{\text{eff}}[f]$ (bỏ cột hằng số, nén cột nhị phân về $2$ ngăn), truyền trực tiếp vùng nhớ không qua tuần tự hóa trung gian. \\
         \addlinespace[2pt]
-        Cửa sổ \texttt{MPI-3 RMA / SHM} & $8$\,B / $D \cdot N$\,B & Cửa sổ RMA $8$\,byte phục vụ bộ đếm nguyên tử \texttt{Fetch\_and\_op}; cửa sổ SHM cho phép $P$ tiến trình cùng nút ánh xạ chung một vùng RAM vật lý. \\
+        Vùng nhớ truy cập từ xa RMA & $8$\,B (bộ đếm nguyên tử) & Phục vụ cơ chế tự kéo lô cây một phía không khóa cho tất cả $P$ tiến trình mà không cần tiến trình Master riêng. \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
-Mọi lần chạy của \texttt{rf\_engine.py} đều đi qua một \textbf{luồng thực thi phân tán gồm $5$ giai đoạn chuẩn hóa}:
+Mọi lần chạy của hệ thống đều đi qua một \textbf{luồng thực thi phân tán gồm $5$ giai đoạn chuẩn hóa}:
 \begin{enumerate}[label=\textbf{Giai đoạn \arabic*:}, leftmargin=2.8cm]
-    \item \textbf{Khởi tạo lưới 2D và phân phối dữ liệu:} Tách \texttt{MPI.COMM\_WORLD} thành hai bộ giao tiếp trực giao \texttt{data\_comm} và \texttt{ens\_comm}. Tùy chế độ, hệ thống nạp dữ liệu qua \texttt{MPI.Bcast}, ánh xạ dùng chung \texttt{MPI-3 SHM} hoặc phân mảnh ngang theo cột \texttt{data\_id}.
-    \item \textbf{Lượng tử hóa phân vị phân tán:} Trong mỗi \texttt{data\_comm}, các rank trích phác thảo $32\,768$ mẫu, chuyển vị cột qua \texttt{MPI.Alltoallv}, tính ngưỡng phân vị song song, đồng bộ bảng \texttt{edges} và \texttt{eff\_bins} qua \texttt{MPI.Allgatherv} rồi lượng tử hóa song song đa luồng \texttt{Numba}.
-    \item \textbf{Làm ấm JIT và đồng bộ rào chắn:} Mọi tiến trình gọi hàm biên dịch trước trên tập giả lập $128 \times 6$ để hoàn tất biên dịch LLVM, sau đó gọi \texttt{comm.Barrier()} trước khi bắt đầu bấm đồng hồ \texttt{MPI.Wtime()}.
-    \item \textbf{Huấn luyện song song và đóng gói CSR:} Nhánh \texttt{model\_*} huấn luyện độc lập từng cây (lập lịch tĩnh, Master--Worker hoặc không khóa \texttt{MPI-3 RMA}); nhánh \texttt{data\_allreduce}/\texttt{hybrid\_2d} gom lô $B_{\text{tree}} = 16$ cây, lọc nút dừng cục bộ và đồng bộ biểu đồ theo từng tầng bằng \texttt{data\_comm.Allreduce}. Kết thúc mỗi lô, rừng cây được nén ngay sang $6$ mảng CSR liên tiếp.
-    \item \textbf{Suy luận khối cache và tổng hợp 2 chiều:} Mỗi rank suy luận cục bộ theo khối $512$ mẫu (\textit{Tree-Outer}), cộng dồn xác suất \texttt{float64} dọc cột \texttt{ens\_comm.Reduce(SUM)} về hàng $e=0$, làm tròn $11$ chữ số thập phân trước \texttt{argmax} rồi thu nhãn dự đoán \texttt{uint8} về Rank~0 bằng \texttt{data\_comm.Gatherv}.
+    \item \textbf{Khởi tạo lưới 2D và phân phối dữ liệu:} Tách tập tiến trình thành hai nhóm giao tiếp trực giao theo hàng dữ liệu và theo cột tập cây. Tùy chế độ kiến trúc, hệ thống phát tán toàn bộ dữ liệu qua \texttt{Bcast} hoặc phân mảnh ngang theo cột dữ liệu qua \texttt{Scatter}.
+    \item \textbf{Lượng tử hóa dữ liệu sang \texttt{uint8}:} Rời rạc hóa các đặc trưng số thực theo cùng bảng ngưỡng phân vị chung sang kiểu \texttt{uint8}, đồng thời chuyển tập huấn luyện sang bố cục theo cột đặc trưng và tập kiểm thử sang bố cục theo hàng mẫu.
+    \item \textbf{Làm ấm trình biên dịch JIT và đồng bộ rào chắn:} Mọi tiến trình chạy trước các hàm tính toán trên một tập giả lập nhỏ ($128 \times 6$) để hoàn tất bước biên dịch sang mã máy, sau đó đồng bộ qua rào chắn \texttt{Barrier} trước khi bắt đầu bấm giờ.
+    \item \textbf{Huấn luyện song song và đóng gói CSR:} Nhánh \texttt{model\_*} huấn luyện độc lập từng cây (chia tĩnh, Master--Worker hoặc hồ tác vụ không khóa MPI-3 RMA); nhánh \texttt{data\_allreduce} và \texttt{hybrid\_2d} gom lô $16$ cây, lọc nút dừng cục bộ và đồng bộ biểu đồ theo từng tầng bằng \texttt{Allreduce}. Kết thúc mỗi lô, rừng cây được nén ngay sang $6$ mảng CSR liên tiếp.
+    \item \textbf{Suy luận theo khối bộ nhớ đệm và tổng hợp hai chiều:} Mỗi tiến trình suy luận cục bộ theo khối $512$ mẫu (duyệt cây ở vòng ngoài), cộng dồn xác suất \texttt{float64} dọc cột cây bằng phép \texttt{Reduce} về hàng đầu tiên, làm tròn $11$ chữ số thập phân trước khi chọn lớp rồi thu toàn bộ nhãn dự đoán \texttt{uint8} về Rank~0 bằng phép \texttt{Gather}.
 \end{enumerate}
 
 % =====================================================================
@@ -88,13 +88,13 @@ Mọi lần chạy của \texttt{rf\_engine.py} đều đi qua một \textbf{lu�
 Trong quá trình triển khai và tinh chỉnh hiệu năng trên máy đa nhân, nhóm đã gặp và xử lý bốn vấn đề đặc trưng của lập trình song song kết hợp MPI và đa luồng:
 
 \begin{enumerate}[label=\textbf{\arabic*.}]
-    \item \textbf{Sự cố nghẽn phép toán tập thể của \texttt{MPICH 5.0.2} trên macOS:} Ở giai đoạn thử nghiệm đầu tiên với \texttt{MPICH 5.0.2} (dùng tầng truyền vận \texttt{ch4:ofi}/\texttt{libfabric}), các phép toán tập thể như \texttt{Allreduce} và \texttt{Barrier} bị chậm đột biến hoặc treo chờ khi tăng số tiến trình lên $P \ge 7$. Nhóm đã chuyển toàn bộ môi trường sang \textbf{Open MPI 5.0.11} kết hợp hai cờ cấu hình \texttt{OMPI\_MCA\_\allowbreak mpi\_yield\_\allowbreak when\_idle=1} (nhường CPU khi rỗi thay vì quay vòng \textit{busy-wait}) và \texttt{--oversubscribe} cho các mốc $P > 8$. Giải pháp này loại bỏ hoàn toàn tình trạng nghẽn, cho phép mở rộng ổn định tới $P = 16$ tiến trình.
+    \item \textbf{Sự cố nghẽn phép toán tập thể MPI khi tăng số tiến trình:} Ở giai đoạn thử nghiệm ban đầu trên macOS, bản cài đặt MPI mặc định gặp tình trạng các phép toán tập thể như \texttt{Allreduce} và \texttt{Barrier} bị chậm đột biến hoặc treo chờ khi tăng lên từ $7$ tiến trình trở lên. Nhóm đã chuyển sang bản cài đặt MPI chuẩn khác, kích hoạt cơ chế nhường CPU khi tiến trình rỗi (tránh chờ tích cực gây chiếm dụng nhân) và cho phép đăng ký vượt số nhân vật lý cho các mốc $P > 8$. Giải pháp này loại bỏ hoàn toàn tình trạng nghẽn, cho phép mở rộng ổn định tới $P = 16$ tiến trình.
 
-    \item \textbf{Xung đột đa luồng ẩn giữa thư viện BLAS, OpenMP và \texttt{Numba}:} Khi chạy đồng thời $P$ tiến trình MPI, các thư viện nền như NumPy/OpenBLAS có thể tự động mở thêm nhiều luồng nội bộ, gây tranh chấp CPU với $T$ luồng \texttt{Numba} và làm sụt hiệu năng nghiêm trọng. Hệ thống khắc phục bằng cách ép cứng các biến môi trường \texttt{OMP\_NUM\_\allowbreak THREADS=1}, \texttt{MKL\_NUM\_\allowbreak THREADS=1}, \texttt{OPENBLAS\_\allowbreak NUM\_THREADS=1} trước khi khởi chạy tiến trình con, đồng thời gán chính xác \texttt{NUMBA\_NUM\_\allowbreak THREADS=$T$} để tổng số luồng thực thi luôn kiểm soát đúng bằng $W = P \cdot T$.
+    \item \textbf{Xung đột đa luồng ẩn giữa các thư viện toán học nền và \texttt{Numba}:} Khi chạy đồng thời $P$ tiến trình MPI, các thư viện đại số tuyến tính nền có thể tự động mở thêm nhiều luồng nội bộ, gây tranh chấp CPU với $T$ luồng của \texttt{Numba} và làm sụt hiệu năng nghiêm trọng. Hệ thống khắc phục bằng cách giới hạn số luồng của các thư viện toán học nền về đúng $1$ luồng trước khi khởi chạy tiến trình con, đồng thời cố định chính xác $T$ luồng cho trình biên dịch JIT để tổng số luồng thực thi luôn kiểm soát đúng bằng $W = P \cdot T$.
 
-    \item \textbf{Tách nhiễu biên dịch JIT khỏi phép đo thời gian thực:} Trình biên dịch \texttt{Numba} tốn từ $1$--$3$\,giây cho lần gọi đầu tiên của mỗi hàm \texttt{@njit} để sinh mã máy LLVM. Nếu không tách riêng, thời gian biên dịch này sẽ làm sai lệch hoàn toàn đường cong Strong Scaling (trở thành phần tuần tự giả theo định luật Amdahl). Việc bổ sung bước làm ấm trên tập giả lập trước rào chắn \texttt{comm.Barrier()} đảm bảo đồng hồ \texttt{MPI.Wtime()} chỉ đo đúng thời gian tính toán và truyền thông thuần túy.
+    \item \textbf{Tách nhiễu biên dịch JIT khỏi phép đo thời gian thực:} Trình biên dịch \texttt{Numba} tốn từ $1$--$3$\,giây cho lần gọi đầu tiên để dịch mã Python sang mã máy. Nếu không tách riêng, thời gian biên dịch này sẽ làm sai lệch hoàn toàn đường cong mở rộng mạnh (trở thành phần tuần tự giả theo định luật Amdahl). Việc bổ sung bước làm ấm trên tập giả lập trước rào chắn \texttt{Barrier} đảm bảo đồng hồ chỉ đo đúng thời gian tính toán và truyền thông thuần túy.
 
-    \item \textbf{Kiểm soát sai số dấu phẩy động để giữ tính tất định xuyên mô hình:} Khi cộng dồn điểm Gini hoặc xác suất lớp theo thứ tự khác nhau (giữa duyệt DFS ở \texttt{model\_*} và duyệt BFS ở \texttt{data\_allreduce}/\texttt{hybrid\_2d}), sai số làm tròn bậc $10^{-16}$ của số thực IEEE-754 có thể làm hai kiến trúc chọn hai điểm cắt khác nhau tại các nút có điểm ngang nhau. Hệ thống giải quyết triệt để bằng ba biện pháp đồng bộ: (i) đếm histogram hoàn toàn bằng số nguyên \texttt{int32} chính xác; (ii) dùng ngưỡng chênh lệch tối thiểu $10^{-12}$ khi cập nhật điểm cắt tốt nhất trên \texttt{float64}; và (iii) làm tròn xác suất tới $11$ chữ số thập phân trước khi lấy \texttt{argmax}. Nhờ đó, cả $5$ kiến trúc luôn tạo ra cùng một rừng cây và mã băm dự đoán MD5 giống hệt nhau.
+    \item \textbf{Kiểm soát sai số dấu phẩy động để giữ tính tất định xuyên mô hình:} Khi cộng dồn điểm Gini hoặc xác suất lớp theo thứ tự khác nhau (giữa duyệt chiều sâu DFS ở nhánh \texttt{model\_*} và duyệt chiều rộng BFS ở nhánh \texttt{data\_allreduce}/\texttt{hybrid\_2d}), sai số làm tròn bậc $10^{-16}$ của số thực IEEE-754 có thể làm hai kiến trúc chọn hai điểm cắt khác nhau tại các nút có điểm ngang nhau. Hệ thống giải quyết triệt để bằng ba biện pháp đồng bộ: (i) đếm biểu đồ hoàn toàn bằng số nguyên \texttt{int32} chính xác; (ii) dùng ngưỡng chênh lệch tối thiểu $10^{-12}$ khi cập nhật điểm cắt tốt nhất trên \texttt{float64}; và (iii) làm tròn xác suất tới $11$ chữ số thập phân trước khi chọn nhãn lớp cuối cùng. Nhờ đó, cả $5$ kiến trúc luôn tạo ra cùng một rừng cây và mã băm dự đoán MD5 giống hệt nhau.
 \end{enumerate}
 
 % =====================================================================
@@ -102,35 +102,35 @@ Trong quá trình triển khai và tinh chỉnh hiệu năng trên máy đa nhâ
 \label{sec:impl_verification}
 % =====================================================================
 
-Để mọi kết quả ở Chương~4 có độ tin cậy cao và có thể tái lập, bộ chạy thực nghiệm \texttt{run\_benchmarks.py} tuân thủ ba quy chuẩn đo đạc:
+Để mọi kết quả ở Chương~4 có độ tin cậy cao và có thể tái lập, quy trình thực nghiệm tuân thủ ba quy chuẩn đo đạc:
 \begin{itemize}
     \item \textbf{Lặp số lẻ và thống kê kháng nhiễu:} Mỗi cấu hình đo được chạy lặp độc lập $3$ hoặc $5$ lần; báo cáo ghi nhận giá trị \textbf{trung vị (\textit{median})} thay vì trung bình để tránh nhiễu đột biến từ hệ điều hành, kèm độ lệch chuẩn và khoảng tứ phân vị (IQR).
-    \item \textbf{Đo tách bạch các thành phần chi phí:} Ghi nhận riêng thời gian lượng tử hóa, thời gian huấn luyện của từng rank (để tính chính xác hệ số mất cân bằng tải $\mathrm{LIF} = T_{\max}/\bar{T}$), thời gian chờ trong \texttt{MPI.Allreduce} và thời gian suy luận.
-    \item \textbf{Đo bộ nhớ thực tế bằng USS:} Thay vì chỉ đo RSS (dễ tính trùng các vùng bộ nhớ chia sẻ), hệ thống dùng \texttt{psutil} đo chỉ số \textbf{USS (\textit{Unique Set Size})} của từng tiến trình rồi cộng tổng toàn cục để đánh giá chính xác lượng RAM tiết kiệm được của \texttt{MPI-3 SHM} và phân mảnh ngang.
+    \item \textbf{Đo tách bạch các thành phần chi phí:} Ghi nhận riêng thời gian huấn luyện của từng tiến trình (để tính chính xác hệ số mất cân bằng tải $\mathrm{LIF} = T_{\max}/\bar{T}$), thời gian chờ trong phép \texttt{Allreduce} và thời gian suy luận.
+    \item \textbf{Đo bộ nhớ thực tế bằng USS:} Thay vì chỉ đo tổng bộ nhớ thường trú RSS (dễ tính trùng các vùng thư viện dùng chung của hệ điều hành), hệ thống ghi nhận chỉ số \textbf{USS (\textit{Unique Set Size})} của từng tiến trình rồi cộng tổng toàn cục để đánh giá chính xác lượng RAM tiêu thụ thực tế giữa các cấu hình đa tiến trình và đa luồng.
 \end{itemize}
 
-Trước khi tiến hành benchmark quy mô lớn, toàn bộ hệ thống được xác minh tự động bằng bộ $5$ ca kiểm thử \texttt{pytest} trong \texttt{src/test\_correctness.py} (Bảng~\ref{tab:pytest_matrix}). Toàn bộ $5/5$ ca kiểm thử đều vượt qua thành công trong $81{,}70$\,giây trên môi trường thực nghiệm.
+Trước khi tiến hành đo đạc quy mô lớn, toàn bộ hệ thống được xác minh tự động bằng bộ $5$ kịch bản kiểm thử đúng đắn (Bảng~\ref{tab:pytest_matrix}). Toàn bộ $5/5$ kịch bản kiểm thử đều vượt qua thành công trong $81{,}70$\,giây trên môi trường thực nghiệm.
 
 \begin{table}[htbp]
     \centering
-    \caption[Ma trận 5 ca kiểm thử đúng đắn tự động (\texttt{pytest})]{Ma trận $5$ ca kiểm thử đúng đắn tự động trong \texttt{src/test\_correctness.py}.}
+    \caption[Ma trận 5 kịch bản kiểm thử đúng đắn tự động]{Ma trận $5$ kịch bản kiểm thử đúng đắn tự động cho hệ thống \textbf{2D-HistRF}.}
     \label{tab:pytest_matrix}
     \small
     \setlength{\tabcolsep}{4pt}
     \renewcommand{\arraystretch}{1.18}
     \begin{tabularx}{\textwidth}{@{}l Y Y@{}}
         \toprule
-        \textbf{Ca kiểm thử (\texttt{pytest})} & \textbf{Kịch bản kiểm tra} & \textbf{Tiêu chí xác nhận đạt} \\
+        \textbf{Kịch bản kiểm thử} & \textbf{Nội dung kiểm tra} & \textbf{Tiêu chí xác nhận đạt} \\
         \midrule
-        \texttt{test\_sharded\_\allowbreak synthetic\_data\_exact} & Chia dữ liệu tổng hợp thành $4$ lát cắt độc lập so với sinh tập đầy đủ $1$ khối. & Ghép $4$ lát cắt khớp tuyệt đối từng bit (\texttt{array\_equal}) với tập gốc. \\
+        Khớp dữ liệu phân mảnh & Chia dữ liệu tổng hợp thành $4$ lát cắt độc lập rồi so với bản sinh đầy đủ $1$ khối. & Ghép $4$ lát cắt khớp tuyệt đối từng bit với tập dữ liệu gốc. \\
         \addlinespace[2pt]
-        \texttt{test\_histogram\_\allowbreak subtraction\_exactness} & So sánh huấn luyện \texttt{bytree} có và không bật phép trừ biểu đồ. & Toàn bộ $6$ mảng CSR của rừng và nhãn dự đoán trùng khớp $100\%$. \\
+        Tính đúng đắn phép trừ biểu đồ & So sánh huấn luyện chế độ \texttt{bytree} khi bật và tắt phép trừ biểu đồ. & Toàn bộ $6$ mảng CSR của rừng cây và nhãn dự đoán trùng khớp $100\%$. \\
         \addlinespace[2pt]
-        \texttt{test\_nbins\_validation} & Kiểm tra biên tham số số ngăn $B$ hợp lệ và ngoài khoảng $[2, 256]$. & Từ chối đúng giá trị ngoại lệ, chấp nhận chính xác $B \in [2, 256]$. \\
+        Kiểm tra biên số ngăn $B$ & Kiểm tra tham số số ngăn $B$ hợp lệ và các giá trị ngoại lệ ngoài khoảng $[2, 256]$. & Từ chối đúng giá trị ngoại lệ, chấp nhận chính xác $B \in [2, 256]$. \\
         \addlinespace[2pt]
-        \texttt{test\_universal\_bit\_\allowbreak exact\_md5\_across\_all\_\allowbreak architectures} & Chạy \texttt{mpiexec} trên $9$ cấu hình thuộc cả $5$ kiến trúc (\texttt{static}, \texttt{mw}, \texttt{rma}, \texttt{data}, \texttt{hybrid\_2d}) và đa luồng. & Cả $9$ cấu hình cho cùng mã băm MD5 dự đoán; xác nhận Rank~0 làm việc ở \texttt{model\_rma} và nghỉ ở \texttt{model\_mw}. \\
+        Tương đồng MD5 xuyên kiến trúc & Chạy song song trên $9$ cấu hình thuộc cả $5$ kiến trúc (\texttt{model\_static}, \texttt{model\_mw}, \texttt{model\_rma}, \texttt{data\_allreduce}, \texttt{hybrid\_2d}) và đa luồng. & Cả $9$ cấu hình cho cùng mã băm MD5 dự đoán; xác nhận Rank~0 trực tiếp tính ở \texttt{model\_rma} và chỉ điều phối ở \texttt{model\_mw}. \\
         \addlinespace[2pt]
-        \texttt{test\_covertype\_and\_\allowbreak heterogeneous\_depths\_\allowbreak parity} & Chạy trên dữ liệu thực UCI Covertype với phân bố độ sâu cây lệch (\texttt{heterogeneous}). & Khớp tuyệt đối mã MD5 giữa \texttt{model\_static}, \texttt{model\_rma}, \texttt{model\_mw} và \texttt{hybrid\_2d}. \\
+        Khớp kết quả độ sâu lệch & Chạy trên tập UCI Covertype với phân bố độ sâu cây không đồng đều (\texttt{heterogeneous}). & Khớp tuyệt đối mã MD5 giữa \texttt{model\_static}, \texttt{model\_rma}, \texttt{model\_mw} và \texttt{hybrid\_2d}. \\
         \bottomrule
     \end{tabularx}
 \end{table}
