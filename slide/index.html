@@ -1031,7 +1031,7 @@
           <h1 class="cover-title">Song song hóa huấn luyện<br />Random Forest quy mô lớn<br />bằng Python (mpi4py và Numba)</h1>
           <div class="cover-rule"></div>
           <div class="cover-advisor">
-            Giảng viên hướng dẫn: <strong>TS. Mạc Đăng Trường</strong> · Khoa Toán - Cơ - Tin học<br />
+            Giảng viên hướng dẫn: <strong>TS. Nguyễn Hải Vinh</strong> · Khoa Toán - Cơ - Tin học<br />
             Kiến trúc đề xuất: <span class="mono">2D-HistRF</span> (Two-Dimensional Histogram Random Forest)
           </div>
         </div>
@@ -1453,13 +1453,13 @@
            SLIDE 7: PHẦN 2 — CƠ CHẾ NUMBA LLVM & ĐA LUỒNG NỘI NÚT
            ============================================================ -->
       <section class="slide" data-slide="7">
-        <h2 class="slide-title"><span class="t-primary">Numba LLVM:</span> Biên dịch mã máy và đa luồng nội nút</h2>
+        <h2 class="slide-title"><span class="t-primary">Numba:</span> Dịch mã máy và đa luồng trên cùng 1 máy</h2>
 
         <div class="slide-body">
           <div class="split-s">
             <!-- Left: Clean Flat SVG Pipeline -->
             <div>
-              <svg viewBox="0 0 600 430" width="100%" height="auto" role="img" aria-label="Quy trình biên dịch JIT Numba LLVM và đa luồng nội nút prange">
+              <svg viewBox="0 0 600 430" width="100%" height="auto" role="img" aria-label="Quy trình Numba dịch mã máy và chạy đa luồng trên cùng 1 máy không nhân bản RAM">
                 <defs>
                   <marker id="arr-nb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
                     <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f4c5c" />
@@ -1470,26 +1470,26 @@
                 <rect x="24" y="14" width="552" height="86" fill="#f4f5f7" stroke="#b91c1c" stroke-width="1.6" />
                 <rect x="24" y="14" width="142" height="86" fill="#b91c1c" />
                 <text x="95" y="52" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">PYTHON THUẦN</text>
-                <text x="95" y="74" text-anchor="middle" fill="#fee2e2" font-family="Inter, sans-serif" font-size="12">Trình thông dịch</text>
-                <text x="370" y="50" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="600" font-size="14">Vòng lặp đếm histogram, chia nút, duyệt cây</text>
-                <text x="370" y="74" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-size="13">Chậm hàng trăm lần · Bị khóa GIL chặn đa luồng</text>
+                <text x="95" y="74" text-anchor="middle" fill="#fee2e2" font-family="Inter, sans-serif" font-size="12">Chạy thông dịch</text>
+                <text x="370" y="50" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="600" font-size="14">Đọc và dịch từng dòng qua hàng triệu vòng lặp</text>
+                <text x="370" y="74" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-size="13">Chậm hàng trăm lần · Khóa GIL chỉ cho chạy 1 luồng</text>
 
                 <!-- Down arrow 1 -->
                 <line x1="300" y1="100" x2="300" y2="140" stroke="#0f4c5c" stroke-width="2.2" marker-end="url(#arr-nb)" />
-                <text x="318" y="125" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="12.5">Biên dịch JIT · Giải phóng khóa GIL</text>
+                <text x="318" y="125" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="12.5">Vai trò 1 · Dịch thẳng sang mã máy</text>
 
-                <!-- Step 2: Numba LLVM Compiler -->
+                <!-- Step 2: Numba Compiler -->
                 <rect x="24" y="148" width="552" height="86" fill="#0f4c5c" />
-                <text x="300" y="182" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="22" letter-spacing="0.5">TRÌNH BIÊN DỊCH JIT NUMBA → MÃ MÁY LLVM</text>
-                <text x="300" y="210" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="13.5">Dịch 1 lần khi khởi chạy · Tối ưu thanh ghi &amp; SIMD · Không còn đối tượng Python</text>
+                <text x="300" y="182" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="22" letter-spacing="0.5">NUMBA → MÃ MÁY TỐC ĐỘ NGANG C</text>
+                <text x="300" y="210" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="13.5">CPU chạy trực tiếp · Bỏ hoàn toàn bước thông dịch chậm chạp</text>
 
                 <!-- Down arrow 2 -->
                 <line x1="300" y1="234" x2="300" y2="274" stroke="#0f4c5c" stroke-width="2.2" marker-end="url(#arr-nb)" />
-                <text x="318" y="259" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="12.5">Vòng lặp song song theo cây</text>
+                <text x="318" y="259" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="12.5">Vai trò 2 · Mở khóa GIL, chạy nhiều luồng</text>
 
                 <!-- Step 3: Shared-memory threads -->
                 <rect x="24" y="282" width="552" height="134" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="2" />
-                <text x="300" y="308" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="17">ĐA LUỒNG NỘI NÚT CHUNG 1 BẢN DỮ LIỆU RAM</text>
+                <text x="300" y="308" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="17">ĐA LUỒNG TRÊN CÙNG 1 MÁY — KHÔNG NHÂN BẢN RAM</text>
 
                 <!-- Thread boxes -->
                 <rect x="44" y="322" width="114" height="36" fill="#0f4c5c" />
@@ -1503,7 +1503,7 @@
 
                 <!-- Shared RAM strip -->
                 <rect x="44" y="372" width="512" height="28" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.2" />
-                <text x="300" y="391" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="600" font-size="12.5">Chung 1 bản dữ liệu nén 8-bit + Bộ đệm làm việc cấp phát sẵn</text>
+                <text x="300" y="391" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="600" font-size="12.5">Mọi luồng đọc chung 1 bản dữ liệu duy nhất trong RAM</text>
               </svg>
             </div>
 
@@ -1512,22 +1512,22 @@
               <div class="icon-row">
                 <div class="icon-dot">1</div>
                 <div>
-                  <h3>Mã máy bản địa tốc độ C</h3>
-                  <p>Biên dịch toàn bộ vòng lặp đếm biểu đồ, quét Gini và duyệt cây sang <strong>mã máy LLVM</strong>, xóa bỏ hoàn toàn chi phí trình thông dịch Python.</p>
+                  <h3>Vì sao Python thuần chậm?</h3>
+                  <p>Python phải đọc và <strong>thông dịch từng dòng lệnh</strong> khi chạy vòng lặp, đồng thời bị <strong>khóa GIL</strong> nên mỗi lúc chỉ chạy được 1 luồng CPU.</p>
                 </div>
               </div>
               <div class="icon-row">
                 <div class="icon-dot">2</div>
                 <div>
-                  <h3>Thoát khóa GIL &amp; đa luồng nội nút</h3>
-                  <p>Giải phóng <strong>khóa thông dịch toàn cục (GIL)</strong> để nhiều luồng chạy song song trên <strong>chung một bản dữ liệu RAM</strong>, tiết kiệm bộ nhớ hơn hẳn đa tiến trình.</p>
+                  <h3>Vai trò 1: Dịch sang mã máy ngang C</h3>
+                  <p>Numba tự động <strong>dịch vòng lặp Python sang mã máy</strong> để CPU chạy trực tiếp, bỏ hoàn toàn bước thông dịch chậm chạp.</p>
                 </div>
               </div>
               <div class="icon-row">
                 <div class="icon-dot">3</div>
                 <div>
-                  <h3>Tiền cấp phát bộ đệm &amp; Khởi chạy trước</h3>
-                  <p>Dùng lại vùng đệm cấp phát sẵn để tránh cấp phát động trong vòng lặp; thực hiện <strong>khởi chạy làm nóng (Warmup)</strong> để tách chi phí biên dịch JIT.</p>
+                  <h3>Vai trò 2: Đa luồng không nhân bản RAM</h3>
+                  <p>Mở khóa GIL để nhiều nhân CPU cùng chia việc xây cây trên <strong>chung 1 bản dữ liệu RAM (0× nhân bản)</strong>, tiết kiệm bộ nhớ tối đa.</p>
                 </div>
               </div>
             </div>
@@ -1543,120 +1543,127 @@
       </section>
 
       <!-- ============================================================
-           SLIDE 8: PHẦN 2 — RỜI RẠC HÓA UINT8 & WEIGHTED POISSON(1)
+           SLIDE 8: PHẦN 2 — LƯỢNG TỬ HÓA DỮ LIỆU SANG 8-BIT (UINT8)
            ============================================================ -->
       <section class="slide" data-slide="8">
-        <h2 class="slide-title">Lượng tử hóa uint8 và lấy mẫu Weighted Poisson(1)</h2>
+        <h2 class="slide-title">Lượng tử hóa dữ liệu số thực sang số nguyên 8-bit</h2>
 
         <div class="slide-body">
-          <div class="split-rows-2">
-            <!-- Row 1: uint8 Quantization -->
-            <div class="visual-row">
-              <div>
-                <svg viewBox="0 0 600 170" width="100%" height="auto" role="img" aria-label="Lượng tử hóa float32 sang uint8">
-                  <defs>
-                    <marker id="arr-s7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f4c5c" />
-                    </marker>
-                  </defs>
-                  <!-- Input float32 -->
-                  <rect x="8" y="24" width="170" height="122" fill="#f4f5f7" stroke="#111111" stroke-width="1.5" />
-                  <rect x="8" y="24" width="170" height="30" fill="#111111" />
-                  <text x="93" y="44" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="600" font-size="13">float32 (4 byte)</text>
-                  <text x="93" y="84" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-size="12.5">2596.0, 2590.0,</text>
-                  <text x="93" y="106" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-size="12.5">2804.0, 2785.0…</text>
-                  <text x="93" y="132" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Phải sắp xếp O(N log N)</text>
+          <div class="split-half">
+            <!-- Left Column: BEFORE -->
+            <div>
+              <div class="col-section-head" style="color: #b91c1c; border-bottom-color: #b91c1c;">Trước: Số thực 32-bit (CART truyền thống)</div>
+              <svg viewBox="0 0 540 164" width="100%" height="auto" style="margin-bottom: 10px;" role="img" aria-label="Trước khi thay đổi: dữ liệu float32 lộn xộn phải sắp xếp lại ở mọi nút rồi trượt thử từng điểm cắt">
+                <defs>
+                  <marker id="arr-s8-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c" />
+                  </marker>
+                </defs>
+                <!-- Step 1: Unsorted float32 -->
+                <rect x="6" y="6" width="528" height="54" fill="#f4f5f7" stroke="#b91c1c" stroke-width="1.5" />
+                <rect x="6" y="6" width="154" height="54" fill="#b91c1c" />
+                <text x="83" y="29" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">DỮ LIỆU GỐC (4 BYTE)</text>
+                <text x="83" y="48" text-anchor="middle" fill="#fee2e2" font-family="Inter, sans-serif" font-size="11">Số thực xếp lộn xộn</text>
+                <text x="347" y="38" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-weight="600" font-size="13.5">2804.0 ,  2590.0 ,  2785.0 ,  2596.0 …</text>
 
-                  <!-- Arrow -->
-                  <line x1="186" y1="85" x2="264" y2="85" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s7)" />
-                  <text x="225" y="68" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">PHÂN VỊ</text>
-                  <text x="225" y="108" text-anchor="middle" fill="#525866" font-family="JetBrains Mono, monospace" font-size="11.5">B ≤ 256</text>
+                <!-- Down arrow -->
+                <line x1="270" y1="60" x2="270" y2="94" stroke="#b91c1c" stroke-width="2" marker-end="url(#arr-s8-b)" />
+                <text x="284" y="82" fill="#b91c1c" font-family="Inter, sans-serif" font-weight="600" font-size="12">Phải sắp xếp lại ở MỌI nút · O(N log N)</text>
 
-                  <!-- Output uint8 -->
-                  <rect x="274" y="24" width="146" height="122" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="2" />
-                  <rect x="274" y="24" width="146" height="30" fill="#0f4c5c" />
-                  <text x="347" y="44" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="600" font-size="13">uint8 (1 byte)</text>
-                  <text x="347" y="86" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="15">12, 11, 45, 42</text>
-                  <text x="347" y="114" text-anchor="middle" fill="#d97706" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="22">GIẢM 4× RAM</text>
-                  <text x="347" y="135" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11.5">Đếm tuyến tính O(N)</text>
+                <!-- Step 2: Sorted & scan all N -->
+                <rect x="6" y="100" width="528" height="58" fill="#ffffff" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="5,3" />
+                <text x="270" y="123" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-weight="600" font-size="13">2590.0  <tspan fill="#b91c1c">|</tspan>  2596.0  <tspan fill="#b91c1c">|</tspan>  2785.0  <tspan fill="#b91c1c">|</tspan>  2804.0 …</text>
+                <text x="270" y="145" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-size="12">Trượt thử từng điểm cắt giữa N mẫu để chọn ngưỡng cắt tốt nhất</text>
+              </svg>
 
-                  <!-- Arrow to Histogram -->
-                  <line x1="428" y1="85" x2="462" y2="85" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s7)" />
-
-                  <!-- Mini Histogram bars -->
-                  <rect x="470" y="24" width="122" height="122" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.5" />
-                  <text x="531" y="46" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">BIỂU ĐỒ NGĂN</text>
-                  <rect x="486" y="102" width="14" height="28" fill="#0f4c5c" />
-                  <rect x="505" y="76" width="14" height="54" fill="#0f4c5c" />
-                  <rect x="524" y="62" width="14" height="68" fill="#d97706" />
-                  <rect x="543" y="88" width="14" height="42" fill="#0f4c5c" />
-                  <rect x="562" y="110" width="14" height="20" fill="#0f4c5c" />
-                  <line x1="482" y1="130" x2="580" y2="130" stroke="#111111" stroke-width="1.2" />
-                </svg>
-              </div>
-              <div class="vr-text">
-                <div class="vr-num">1</div>
-                <div>
-                  <h3>Lượng tử hóa phân vị <span class="mono">float32 → uint8</span></h3>
-                  <p>Nén toàn bộ giá trị số thực về tối đa <strong>256 ngăn nguyên 1 byte</strong> ngay ở bước tiền xử lý. Khi chia nút, lõi Numba chỉ cần <strong>đếm tần suất tuyến tính</strong> thay vì sắp xếp lại số thực.</p>
-                  <div class="vr-metric">Giảm 4× RAM đầu vào · Bỏ hoàn toàn bước sắp xếp CART</div>
+              <div class="step-list">
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num" style="color: #b91c1c;">1</div>
+                  <div>
+                    <h4>Mục tiêu chia nút</h4>
+                    <p>Tìm <strong>ngưỡng cắt</strong> tốt nhất để tách dữ liệu thành 2 nhánh Trái / Phải thuần lớp nhất.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num" style="color: #b91c1c;">2</div>
+                  <div>
+                    <h4>Phải sắp xếp lặp lại O(N log N) ở mọi nút</h4>
+                    <p>Vì số thực xếp lộn xộn nên ở <strong>mọi nút, mọi cột</strong> đều phải sắp xếp tăng dần rồi mới trượt thử từng ngưỡng cắt.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0; border-bottom: none;">
+                  <div class="step-num" style="color: #b91c1c;">3</div>
+                  <div>
+                    <h4>Tốn RAM và nhanh đầy bộ nhớ đệm</h4>
+                    <p>Mỗi số thực <strong>float32 chiếm 4 byte</strong>, khiến dữ liệu triệu mẫu nặng RAM và ít dữ liệu lọt vào cache CPU.</p>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Row 2: Weighted Poisson(1) -->
-            <div class="visual-row">
-              <div>
-                <svg viewBox="0 0 600 170" width="100%" height="auto" role="img" aria-label="Lấy mẫu Bootstrap bằng Weighted Poisson(1) theo chỉ số toàn cục gid">
-                  <!-- Original gid array -->
-                  <text x="8" y="34" fill="#111111" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">XẤP XỈ BOOTSTRAP: TRỌNG SỐ w ~ POISSON(1) THEO CHỈ SỐ MẪU</text>
-                  <g font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">
-                    <rect x="8" y="46" width="52" height="44" fill="#0f4c5c" />
-                    <text x="34" y="64" fill="#cbe7ee" font-size="10">Mẫu 0</text>
-                    <text x="34" y="81" fill="#ffffff" font-weight="700">w=1</text>
+            <!-- Right Column: AFTER -->
+            <div>
+              <div class="col-section-head">Sau: Lượng tử hóa 8-bit &amp; Biểu đồ ngăn</div>
+              <svg viewBox="0 0 540 164" width="100%" height="auto" style="margin-bottom: 10px;" role="img" aria-label="Sau khi thay đổi: chia phân vị 1 lần sang ngăn 0 đến 255 giảm 4 lần RAM, khi chia nút chỉ đếm 1 lượt O(N) và quét tối đa 255 điểm cắt">
+                <defs>
+                  <marker id="arr-s8-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f4c5c" />
+                  </marker>
+                </defs>
+                <!-- Step 1: Quantize once -->
+                <rect x="6" y="6" width="528" height="54" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <rect x="6" y="6" width="154" height="54" fill="#0f4c5c" />
+                <text x="83" y="29" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">MÃ NGĂN 8-BIT (1 BYTE)</text>
+                <text x="83" y="48" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="11">Giảm 4× RAM · 0..255</text>
+                <text x="347" y="28" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">2590.0 → ngăn 11  ·  2804.0 → ngăn 45</text>
+                <text x="347" y="48" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11.5">Tính ≤ 255 mốc phân vị 1 lần trên 32.768 mẫu đại diện</text>
 
-                    <rect x="64" y="46" width="52" height="44" fill="#f4f5f7" stroke="#d4d8e0" />
-                    <text x="90" y="64" fill="#8b92a0" font-size="10">Mẫu 1</text>
-                    <text x="90" y="81" fill="#b91c1c" font-weight="700">w=0</text>
+                <!-- Down arrow -->
+                <line x1="270" y1="60" x2="270" y2="94" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s8-a)" />
+                <text x="284" y="82" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="12">Lúc chia nút: Quét 1 lượt đếm vào ngăn · O(N)</text>
 
-                    <rect x="120" y="46" width="52" height="44" fill="#d97706" />
-                    <text x="146" y="64" fill="#fef3c7" font-size="10">Mẫu 2</text>
-                    <text x="146" y="81" fill="#ffffff" font-weight="700">w=2</text>
+                <!-- Step 2: Ordered bins & <=255 splits -->
+                <rect x="6" y="100" width="528" height="58" fill="#ffffff" stroke="#0f4c5c" stroke-width="1.8" />
+                <g font-family="JetBrains Mono, monospace" font-size="11.5" text-anchor="middle">
+                  <rect x="20" y="108" width="56" height="22" fill="#0f4c5c" />
+                  <text x="48" y="123" fill="#ffffff" font-weight="700">Ngăn 0</text>
+                  <rect x="82" y="108" width="56" height="22" fill="#0f4c5c" />
+                  <text x="110" y="123" fill="#ffffff" font-weight="700">Ngăn 1</text>
+                  <text x="156" y="123" fill="#525866" font-weight="700">…</text>
+                  <rect x="174" y="108" width="64" height="22" fill="#d97706" />
+                  <text x="206" y="123" fill="#ffffff" font-weight="700">Ngăn 11</text>
+                  <text x="256" y="123" fill="#525866" font-weight="700">…</text>
+                  <rect x="274" y="108" width="64" height="22" fill="#0f4c5c" />
+                  <text x="306" y="123" fill="#ffffff" font-weight="700">Ngăn 45</text>
+                  <text x="356" y="123" fill="#525866" font-weight="700">…</text>
+                  <rect x="374" y="108" width="68" height="22" fill="#0f4c5c" />
+                  <text x="408" y="123" fill="#ffffff" font-weight="700">Ngăn 255</text>
+                  <text x="486" y="123" fill="#d97706" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="14">≤ 255 CẮT</text>
+                </g>
+                <text x="270" y="148" text-anchor="middle" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="11.5">Các ngăn đã tăng dần sẵn → cộng dồn trái sang phải để chọn ngưỡng cắt</text>
+              </svg>
 
-                    <rect x="176" y="46" width="52" height="44" fill="#f4f5f7" stroke="#d4d8e0" />
-                    <text x="202" y="64" fill="#8b92a0" font-size="10">Mẫu 3</text>
-                    <text x="202" y="81" fill="#b91c1c" font-weight="700">w=0</text>
-
-                    <rect x="232" y="46" width="52" height="44" fill="#0f4c5c" />
-                    <text x="258" y="64" fill="#cbe7ee" font-size="10">Mẫu 4</text>
-                    <text x="258" y="81" fill="#ffffff" font-weight="700">w=1</text>
-
-                    <rect x="288" y="46" width="52" height="44" fill="#0f4c5c" />
-                    <text x="314" y="64" fill="#cbe7ee" font-size="10">Mẫu 5</text>
-                    <text x="314" y="81" fill="#ffffff" font-weight="700">w=1</text>
-                  </g>
-
-                  <!-- Arrow -->
-                  <line x1="350" y1="68" x2="394" y2="68" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s7)" />
-                  <text x="372" y="54" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">LỌC w=0</text>
-
-                  <!-- Compacted Active Samples -->
-                  <rect x="404" y="20" width="188" height="102" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="2" />
-                  <rect x="404" y="20" width="188" height="28" fill="#0f4c5c" />
-                  <text x="498" y="39" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">MẪU HOẠT ĐỘNG TẠI GỐC</text>
-                  <text x="498" y="75" text-anchor="middle" fill="#d97706" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="27">LOẠI 36,8% MẪU</text>
-                  <text x="498" y="102" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="12">Mẫu w ≥ 2: quét 1 lần, cộng +w</text>
-
-                  <!-- Bottom note inside SVG -->
-                  <text x="8" y="152" fill="#525866" font-family="Inter, sans-serif" font-size="12">Hàm băm tất định theo hạt giống, mã cây &amp; chỉ số mẫu → mọi tiến trình tự sinh khớp nhau</text>
-                </svg>
-              </div>
-              <div class="vr-text">
-                <div class="vr-num">2</div>
-                <div>
-                  <h3>Xấp xỉ Bootstrap bằng <span class="mono">Weighted Poisson(1)</span></h3>
-                  <p>Thay bốc có hoàn lại bằng trọng số <strong><span class="mono">w ~ Poisson(1)</span></strong> sinh độc lập theo chỉ số mẫu toàn cục. Loại ngay <strong>36,8% mẫu <span class="mono">w = 0</span></strong> tại gốc; mẫu lặp (<span class="mono" style="white-space:nowrap;">w ≥ 2</span>) chỉ quét <strong>1 lần</strong> rồi cộng thẳng <span class="mono">+w</span>.</p>
-                  <div class="vr-metric">Giảm 36,8% khối lượng quét · 0 byte truyền bootstrap qua MPI</div>
+              <div class="step-list">
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num">1</div>
+                  <div>
+                    <h4>Tiền xử lý 1 lần duy nhất → Giảm 4× RAM</h4>
+                    <p>Rút <strong>32.768 mẫu đại diện</strong> tìm ≤ 255 mốc phân vị (chia đều lượng mẫu), rồi đổi <strong>100% dữ liệu</strong> sang mã ngăn 0..255 (1 byte).</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num">2</div>
+                  <div>
+                    <h4>Đếm 1 lượt O(N), 0 lần sắp xếp khi học cây</h4>
+                    <p>Khi chia nút, chỉ quét các mẫu <strong>đúng 1 vòng</strong>: mẫu thuộc ngăn nào thì cộng trực tiếp số đếm theo lớp vào ngăn đó.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0; border-bottom: none;">
+                  <div class="step-num">3</div>
+                  <div>
+                    <h4>Cộng dồn qua tối đa 255 điểm cắt</h4>
+                    <p>Vì ngăn <strong>0 → 255 đã có thứ tự sẵn</strong>, chỉ cần cộng dồn từ trái sang phải qua tối đa 255 điểm cắt để chọn ngưỡng cắt tốt nhất.</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1672,98 +1679,158 @@
       </section>
 
       <!-- ============================================================
-           SLIDE 9: PHẦN 2 — TỐI ƯU CACHE KHI HUẤN LUYỆN
+           SLIDE 9: PHẦN 2 — LẤY MẪU WEIGHTED POISSON(1)
            ============================================================ -->
       <section class="slide" data-slide="9">
-        <h2 class="slide-title">Tối ưu bộ nhớ đệm tăng tốc lõi đơn nhân gần gấp đôi</h2>
+        <h2 class="slide-title">Lấy mẫu Bootstrap bằng trọng số Weighted Poisson(1)</h2>
 
         <div class="slide-body">
-          <div class="opt-grid-3">
-            <!-- Opt 1: Feature-Major -->
-            <div class="opt-col">
-              <div class="opt-bar">1. Bố cục Feature-Major (D, N)</div>
-              <div class="opt-body">
-                <div class="opt-svg">
-                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Bố cục Feature-Major liên tiếp theo đặc trưng">
-                    <text x="140" y="20" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">ĐỌC TUẦN TỰ TRÚNG CACHE LINE</text>
-                    <!-- Rows for features -->
-                    <text x="20" y="46" fill="#525866" font-family="JetBrains Mono, monospace" font-size="11">f0</text>
-                    <rect x="42" y="32" width="218" height="20" fill="#0f4c5c" />
-                    <text x="151" y="46" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10.5">x[0,0] x[0,1] x[0,2] … x[0,N-1]</text>
+          <div class="split-half">
+            <!-- Left Column: BEFORE -->
+            <div>
+              <div class="col-section-head" style="color: #b91c1c; border-bottom-color: #b91c1c;">Trước: Bốc mẫu có hoàn lại truyền thống</div>
+              <svg viewBox="0 0 540 164" width="100%" height="auto" style="margin-bottom: 10px;" role="img" aria-label="Trước khi thay đổi: bốc mẫu Bootstrap có hoàn lại tạo nhiều mẫu trùng phải đọc lặp đủ 100% N mẫu">
+                <defs>
+                  <marker id="arr-s9-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c" />
+                  </marker>
+                </defs>
+                <!-- Step 1: Original N samples -->
+                <rect x="6" y="6" width="528" height="50" fill="#f4f5f7" stroke="#b91c1c" stroke-width="1.5" />
+                <rect x="6" y="6" width="144" height="50" fill="#b91c1c" />
+                <text x="78" y="28" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">DỮ LIỆU GỐC</text>
+                <text x="78" y="45" text-anchor="middle" fill="#fee2e2" font-family="Inter, sans-serif" font-size="11">N mẫu huấn luyện</text>
+                <text x="342" y="36" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-weight="600" font-size="12.5">Mẫu 0 , Mẫu 1 , Mẫu 2 , Mẫu 3 , Mẫu 4 , Mẫu 5</text>
 
-                    <text x="20" y="72" fill="#525866" font-family="JetBrains Mono, monospace" font-size="11">f1</text>
-                    <rect x="42" y="58" width="218" height="20" fill="#e5e7eb" stroke="#d4d8e0" />
-                    <text x="151" y="72" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-size="10.5">x[1,0] x[1,1] x[1,2] … x[1,N-1]</text>
+                <!-- Down arrow -->
+                <line x1="270" y1="56" x2="270" y2="90" stroke="#b91c1c" stroke-width="2" marker-end="url(#arr-s9-b)" />
+                <text x="284" y="78" fill="#b91c1c" font-family="Inter, sans-serif" font-weight="600" font-size="12">Bốc ngẫu nhiên N lần có hoàn lại</text>
 
-                    <text x="20" y="98" fill="#525866" font-family="JetBrains Mono, monospace" font-size="11">fD</text>
-                    <rect x="42" y="84" width="218" height="20" fill="#e5e7eb" stroke="#d4d8e0" />
-                    <text x="151" y="98" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-size="10.5">x[D,0] x[D,1] x[D,2] … x[D,N-1]</text>
+                <!-- Step 2: Duplicated list -->
+                <rect x="6" y="96" width="528" height="62" fill="#ffffff" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="5,3" />
+                <g font-family="JetBrains Mono, monospace" font-size="11.5" text-anchor="middle">
+                  <rect x="20" y="105" width="60" height="24" fill="#f4f5f7" stroke="#d4d8e0" />
+                  <text x="50" y="121" fill="#111111" font-weight="600">Mẫu 0</text>
+                  <rect x="88" y="105" width="60" height="24" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.4" />
+                  <text x="118" y="121" fill="#b91c1c" font-weight="700">Mẫu 2</text>
+                  <rect x="156" y="105" width="60" height="24" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.4" />
+                  <text x="186" y="121" fill="#b91c1c" font-weight="700">Mẫu 2</text>
+                  <rect x="224" y="105" width="60" height="24" fill="#f4f5f7" stroke="#d4d8e0" />
+                  <text x="254" y="121" fill="#111111" font-weight="600">Mẫu 4</text>
+                  <rect x="292" y="105" width="60" height="24" fill="#f4f5f7" stroke="#d4d8e0" />
+                  <text x="322" y="121" fill="#111111" font-weight="600">Mẫu 5</text>
+                  <rect x="360" y="105" width="60" height="24" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.4" />
+                  <text x="390" y="121" fill="#b91c1c" font-weight="700">Mẫu 2</text>
+                  <text x="476" y="121" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="14">QUÉT ĐỦ 100% N</text>
+                </g>
+                <text x="270" y="149" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-size="11.5">Mẫu 2 bị lặp 3 lần → phải đọc từ RAM &amp; tính lặp nhiều lần; khó đồng bộ qua mạng</text>
+              </svg>
 
-                    <text x="140" y="124" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Hoare đồng phân hoạch chỉ số, trọng số và nhãn</text>
-                  </svg>
+              <div class="step-list">
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num" style="color: #b91c1c;">1</div>
+                  <div>
+                    <h4>Mục tiêu lấy mẫu Bootstrap</h4>
+                    <p>Mỗi cây cần <strong>1 tập mẫu ngẫu nhiên riêng</strong> (bốc N lần có hoàn lại) để các cây trong rừng học đa dạng nhau.</p>
+                  </div>
                 </div>
-                <p>Chuyển ma trận sang lưu <strong>liên tiếp theo từng cột đặc trưng</strong> kết hợp đồng phân hoạch Hoare tại chỗ giúp CPU nạp dữ liệu tuần tự trúng <em>cache line</em>.</p>
-                <div class="opt-foot">Tăng tốc đơn nhân <strong>1,91×</strong> (<span class="mono">31,46s → 16,43s</span>).</div>
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num" style="color: #b91c1c;">2</div>
+                  <div>
+                    <h4>Đọc và đếm lặp lại cùng một mẫu</h4>
+                    <p>Mẫu xuất hiện 2–3 lần vẫn nằm tách rời nên CPU phải <strong>nạp lại từ RAM và đếm lặp nhiều lần</strong> ở mọi tầng cây.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0; border-bottom: none;">
+                  <div class="step-num" style="color: #b91c1c;">3</div>
+                  <div>
+                    <h4>Tốn chi phí đồng bộ khi chạy nhiều máy</h4>
+                    <p>Khi nhiều tiến trình cùng chia dữ liệu xây 1 cây, phải <strong>gửi danh sách chỉ số bốc mẫu</strong> qua mạng để đồng bộ.</p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <!-- Opt 2: eff_bins[f] -->
-            <div class="opt-col">
-              <div class="opt-bar">2. Rút gọn số ngăn thực tế</div>
-              <div class="opt-body">
-                <div class="opt-svg">
-                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Rút gọn số ngăn thực tế">
-                    <text x="140" y="20" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">QUÉT ĐÚNG SỐ NGĂN THỰC TẾ</text>
-                    <!-- Full 256 bins -->
-                    <text x="16" y="48" fill="#525866" font-family="Inter, sans-serif" font-size="11">Cố định:</text>
-                    <rect x="74" y="35" width="188" height="20" fill="#e5e7eb" stroke="#b91c1c" stroke-width="1.2" />
-                    <text x="168" y="49" text-anchor="middle" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-size="11">256 ngăn (dư 254 ngăn rỗng)</text>
+            <!-- Right Column: AFTER -->
+            <div>
+              <div class="col-section-head">Sau: Trọng số Weighted Poisson(1)</div>
+              <svg viewBox="0 0 540 164" width="100%" height="auto" style="margin-bottom: 10px;" role="img" aria-label="Sau khi thay đổi: gán trọng số Poisson(1), loại ngay 36,8% mẫu w=0 tại gốc, mẫu lặp chỉ quét 1 lần và 0 byte truyền mạng">
+                <defs>
+                  <marker id="arr-s9-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f4c5c" />
+                  </marker>
+                </defs>
+                <!-- Step 1: Assign weights -->
+                <rect x="6" y="6" width="528" height="50" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <g font-family="JetBrains Mono, monospace" font-size="11.5" text-anchor="middle">
+                  <rect x="16" y="13" width="76" height="36" fill="#0f4c5c" />
+                  <text x="54" y="28" fill="#cbe7ee" font-size="9.5">Mẫu 0</text>
+                  <text x="54" y="43" fill="#ffffff" font-weight="700">w = 1</text>
 
-                    <!-- Compact 2 bins -->
-                    <text x="16" y="84" fill="#111111" font-family="Inter, sans-serif" font-weight="600" font-size="11">Thực tế:</text>
-                    <rect x="74" y="71" width="38" height="20" fill="#0f4c5c" />
-                    <text x="93" y="85" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="700" font-size="11">2</text>
-                    <text x="122" y="85" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="11.5">44 cột nhị phân Covertype</text>
+                  <rect x="102" y="13" width="76" height="36" fill="#ffffff" stroke="#d4d8e0" />
+                  <text x="140" y="28" fill="#8b92a0" font-size="9.5">Mẫu 1</text>
+                  <text x="140" y="43" fill="#b91c1c" font-weight="700">w = 0</text>
 
-                    <text x="140" y="118" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Bỏ qua hoàn toàn cột hằng số (chỉ có 1 ngăn)</text>
-                  </svg>
+                  <rect x="188" y="13" width="76" height="36" fill="#d97706" />
+                  <text x="226" y="28" fill="#fef3c7" font-size="9.5">Mẫu 2</text>
+                  <text x="226" y="43" fill="#ffffff" font-weight="700">w = 2</text>
+
+                  <rect x="274" y="13" width="76" height="36" fill="#ffffff" stroke="#d4d8e0" />
+                  <text x="312" y="28" fill="#8b92a0" font-size="9.5">Mẫu 3</text>
+                  <text x="312" y="43" fill="#b91c1c" font-weight="700">w = 0</text>
+
+                  <rect x="360" y="13" width="76" height="36" fill="#0f4c5c" />
+                  <text x="398" y="28" fill="#cbe7ee" font-size="9.5">Mẫu 4</text>
+                  <text x="398" y="43" fill="#ffffff" font-weight="700">w = 1</text>
+
+                  <rect x="446" y="13" width="78" height="36" fill="#0f4c5c" />
+                  <text x="485" y="28" fill="#cbe7ee" font-size="9.5">Mẫu 5</text>
+                  <text x="485" y="43" fill="#ffffff" font-weight="700">w = 1</text>
+                </g>
+
+                <!-- Down arrow -->
+                <line x1="270" y1="56" x2="270" y2="90" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s9-a)" />
+                <text x="284" y="78" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="12">Lọc bỏ ngay toàn bộ mẫu w = 0 tại gốc cây</text>
+
+                <!-- Step 2: Compacted active samples -->
+                <rect x="6" y="96" width="528" height="62" fill="#ffffff" stroke="#0f4c5c" stroke-width="1.8" />
+                <g font-family="JetBrains Mono, monospace" font-size="11.5" text-anchor="middle">
+                  <rect x="20" y="105" width="78" height="24" fill="#0f4c5c" />
+                  <text x="59" y="121" fill="#ffffff" font-weight="700">Mẫu 0 (+1)</text>
+                  <rect x="106" y="105" width="78" height="24" fill="#d97706" />
+                  <text x="145" y="121" fill="#ffffff" font-weight="700">Mẫu 2 (+2)</text>
+                  <rect x="192" y="105" width="78" height="24" fill="#0f4c5c" />
+                  <text x="231" y="121" fill="#ffffff" font-weight="700">Mẫu 4 (+1)</text>
+                  <rect x="278" y="105" width="78" height="24" fill="#0f4c5c" />
+                  <text x="317" y="121" fill="#ffffff" font-weight="700">Mẫu 5 (+1)</text>
+                  <rect x="372" y="104" width="148" height="26" fill="#d97706" />
+                  <text x="446" y="122" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="15">LOẠI 36,8% MẪU</text>
+                </g>
+                <text x="270" y="149" text-anchor="middle" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="11.5">Mẫu lặp (w ≥ 2) chỉ quét 1 lần rồi cộng +w · 0 byte truyền mạng qua MPI</text>
+              </svg>
+
+              <div class="step-list">
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num">1</div>
+                  <div>
+                    <h4>Gán trọng số w ~ Poisson(1) độc lập từng mẫu</h4>
+                    <p>Thay bốc có hoàn lại bằng <strong>số lần xuất hiện w</strong> cho từng mẫu (tương đương toán học với Bootstrap khi N lớn).</p>
+                  </div>
                 </div>
-                <p>Ghi nhận <strong>số ngăn thực tế</strong> của từng đặc trưng; thu hẹp vòng quét từ <span class="mono">256</span> xuống <strong>2 ngăn</strong> trên 44 cột nhị phân của Covertype và bỏ qua cột hằng số.</p>
-                <div class="opt-foot">Hiệu quả: nhẹ hơn <strong>128×</strong> trên đặc trưng nhị phân, giảm cả dung lượng <span class="mono">Allreduce</span>.</div>
-              </div>
-            </div>
-
-            <!-- Opt 3: Histogram Subtraction -->
-            <div class="opt-col">
-              <div class="opt-bar">3. Phép trừ biểu đồ (theo cây)</div>
-              <div class="opt-body">
-                <div class="opt-svg">
-                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Phép trừ biểu đồ Con lớn bằng Cha trừ Con nhỏ">
-                    <text x="140" y="20" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">CHỈ ĐẾM NÚT CON ÍT MẪU HƠN</text>
-                    <!-- Parent -->
-                    <rect x="14" y="38" width="66" height="44" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.5" />
-                    <text x="47" y="58" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">H(CHA)</text>
-                    <text x="47" y="74" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="10.5">Đã có sẵn</text>
-
-                    <text x="92" y="66" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="800" font-size="18">−</text>
-
-                    <!-- Small child -->
-                    <rect x="104" y="38" width="70" height="44" fill="#0f4c5c" />
-                    <text x="139" y="58" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">H(NHỎ)</text>
-                    <text x="139" y="74" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="10.5">Quét trực tiếp</text>
-
-                    <text x="186" y="66" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="800" font-size="18">=</text>
-
-                    <!-- Large child -->
-                    <rect x="198" y="38" width="68" height="44" fill="#d97706" />
-                    <text x="232" y="58" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">H(LỚN)</text>
-                    <text x="232" y="74" text-anchor="middle" fill="#fef3c7" font-family="Inter, sans-serif" font-size="10.5">Suy ra O(B)</text>
-
-                    <text x="140" y="116" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Áp dụng khi chọn cột theo cây (đổi theo nút không trừ)</text>
-                  </svg>
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num">2</div>
+                  <div>
+                    <h4>Loại 36,8% mẫu thừa, không quét lặp</h4>
+                    <p>Bỏ ngay <strong>36,8% mẫu w = 0</strong> tại gốc; mẫu lặp (<strong>w ≥ 2</strong>) chỉ quét <strong>1 lần duy nhất</strong> rồi cộng thẳng <strong>+w</strong> vào biểu đồ ngăn.</p>
+                  </div>
                 </div>
-                <p>Chỉ tính biểu đồ cho <strong>nút con ít mẫu hơn</strong> rồi suy ra nút lớn bằng phép trừ <span class="mono">Cha − Con nhỏ</span>. Chỉ áp dụng khi <strong>tập đặc trưng cố định suốt cây</strong>.</p>
-                <div class="opt-foot">Hiệu quả: tăng tốc <strong>2,47×</strong> (<span class="mono">21,02s → 8,52s</span>) khi chọn cột theo cây.</div>
+                <div class="step-row" style="padding: 10px 0; border-bottom: none;">
+                  <div class="step-num">3</div>
+                  <div>
+                    <h4>0 byte truyền bootstrap qua mạng MPI</h4>
+                    <p>Trọng số sinh bằng <strong>hàm băm tất định</strong> theo hạt giống, mã cây và chỉ số mẫu → mọi tiến trình tự sinh khớp hệt nhau.</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1778,116 +1845,112 @@
       </section>
 
       <!-- ============================================================
-           SLIDE 10: PHẦN 2 — NÉN RỪNG CSR & SUY LUẬN CACHE-BLOCKED
+           SLIDE 10: PHẦN 2 — TỐI ƯU CACHE KHI HUẤN LUYỆN
            ============================================================ -->
       <section class="slide" data-slide="10">
-        <h2 class="slide-title">Nén rừng CSR và suy luận Cache-Blocked</h2>
+        <h2 class="slide-title">Tối ưu bộ nhớ đệm</h2>
 
         <div class="slide-body">
-          <div class="split-csr">
-            <!-- Left: 2 Stacked Flat SVG Diagrams -->
-            <div>
-              <svg viewBox="0 0 620 430" width="100%" height="auto" role="img" aria-label="Nén rừng CSR và suy luận theo khối 512 mẫu">
-                <defs>
-                  <marker id="arr-s9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f4c5c" />
-                  </marker>
-                </defs>
+          <div class="opt-grid-3">
+            <!-- Opt 1: Feature-Major -->
+            <div class="opt-col">
+              <div class="opt-bar">1. Lưu dữ liệu theo cột (Feature-Major)</div>
+              <div class="opt-body">
+                <div class="opt-svg">
+                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Minh họa 1 gói nạp Cache Line từ RAM: lưu theo dòng chỉ dùng 1 ô còn lại bỏ phí, lưu theo cột dùng hết 100% gói nạp">
+                    <text x="140" y="15" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="12.5">TRƯỚC (THEO DÒNG): BỎ PHÍ PHẦN LỚN CACHE LINE</text>
+                    <!-- 1 Cache Line box (Before) -->
+                    <rect x="14" y="22" width="180" height="28" fill="#ffffff" stroke="#b91c1c" stroke-width="1.4" stroke-dasharray="4,2" />
+                    <g font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="middle">
+                      <rect x="18" y="27" width="32" height="18" fill="#b91c1c" />
+                      <text x="34" y="39" fill="#ffffff" font-weight="700">f0</text>
+                      <rect x="53" y="27" width="32" height="18" fill="#e5e7eb" />
+                      <text x="69" y="39" fill="#8b92a0">f1</text>
+                      <rect x="88" y="27" width="32" height="18" fill="#e5e7eb" />
+                      <text x="104" y="39" fill="#8b92a0">f2</text>
+                      <rect x="123" y="27" width="32" height="18" fill="#e5e7eb" />
+                      <text x="139" y="39" fill="#8b92a0">f3</text>
+                      <rect x="158" y="27" width="32" height="18" fill="#e5e7eb" />
+                      <text x="174" y="39" fill="#8b92a0">f4</text>
+                    </g>
+                    <text x="236" y="35" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="13">CHỈ DÙNG 1 Ô</text>
+                    <text x="236" y="48" text-anchor="middle" fill="#8b92a0" font-family="Inter, sans-serif" font-size="9.5">4 ô bị bỏ phí</text>
 
-                <!-- TOP DIAGRAM: CSR Compression -->
-                <rect x="8" y="12" width="604" height="190" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
-                <rect x="8" y="12" width="604" height="32" fill="#0f4c5c" />
-                <text x="24" y="33" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16.5" letter-spacing="0.4">1. NÉN BỎ NÚT RỖNG THÀNH 6 MẢNG PHẲNG CSR</text>
-
-                <!-- Sparse full tree -->
-                <rect x="26" y="62" width="194" height="120" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.5" />
-                <text x="123" y="84" text-anchor="middle" fill="#111111" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16">CẤP PHÁT ĐỦ (2^15 − 1)</text>
-                <!-- grid of mostly empty cells -->
-                <g transform="translate(42, 96)">
-                  <rect x="0" y="0" width="18" height="18" fill="#0f4c5c" />
-                  <rect x="22" y="0" width="18" height="18" fill="#0f4c5c" />
-                  <rect x="44" y="0" width="18" height="18" fill="#e5e7eb" />
-                  <rect x="66" y="0" width="18" height="18" fill="#0f4c5c" />
-                  <rect x="88" y="0" width="18" height="18" fill="#e5e7eb" />
-                  <rect x="110" y="0" width="18" height="18" fill="#e5e7eb" />
-                  <rect x="132" y="0" width="18" height="18" fill="#e5e7eb" />
-                  <rect x="0" y="22" width="18" height="18" fill="#e5e7eb" />
-                  <rect x="22" y="22" width="18" height="18" fill="#e5e7eb" />
-                  <rect x="44" y="22" width="18" height="18" fill="#e5e7eb" />
-                  <rect x="66" y="22" width="18" height="18" fill="#0f4c5c" />
-                  <rect x="88" y="22" width="18" height="18" fill="#e5e7eb" />
-                  <rect x="110" y="22" width="18" height="18" fill="#e5e7eb" />
-                  <rect x="132" y="22" width="18" height="18" fill="#e5e7eb" />
-                </g>
-                <text x="123" y="166" text-anchor="middle" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="11.5">82,00 MB (nhiều nút rỗng)</text>
-
-                <!-- Arrow -->
-                <line x1="230" y1="122" x2="294" y2="122" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s9)" />
-                <text x="262" y="108" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">NÉN CSR</text>
-                <text x="262" y="144" text-anchor="middle" fill="#d97706" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="17">17,54×</text>
-
-                <!-- Compact CSR -->
-                <rect x="304" y="62" width="290" height="120" fill="#ffffff" stroke="#0f4c5c" stroke-width="1.8" />
-                <text x="449" y="84" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16">6 MẢNG PHẲNG LIÊN TIẾP</text>
-                <text x="449" y="110" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="12">Đặc trưng · Ngưỡng · Con trái/phải</text>
-                <text x="449" y="130" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="12">Xác suất lá · Độ lệch từng cây</text>
-                <text x="449" y="164" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13.5">4,67 MB (13 + 4K byte/nút)</text>
-
-                <!-- BOTTOM DIAGRAM: Cache-Blocked 512 -->
-                <rect x="8" y="224" width="604" height="194" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
-                <rect x="8" y="224" width="604" height="32" fill="#0f4c5c" />
-                <text x="24" y="245" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16.5" letter-spacing="0.4">2. ĐẢO VÒNG LẶP SUY LUẬN: TREE-OUTER THEO KHỐI 512 MẪU</text>
-
-                <!-- Block of 512 samples -->
-                <rect x="26" y="276" width="150" height="120" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-                <text x="101" y="302" text-anchor="middle" fill="#111111" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16">KHỐI 512 MẪU</text>
-                <rect x="42" y="316" width="118" height="18" fill="#0f4c5c" />
-                <text x="101" y="329" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10.5">Block b (512 dòng)</text>
-                <rect x="42" y="340" width="118" height="16" fill="#e5e7eb" />
-                <rect x="42" y="362" width="118" height="16" fill="#e5e7eb" />
-
-                <!-- Arrow -->
-                <line x1="184" y1="336" x2="226" y2="336" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s9)" />
-
-                <!-- Trees staying hot in L1/L2 -->
-                <rect x="234" y="276" width="360" height="120" fill="#ffffff" stroke="#0f4c5c" stroke-width="1.8" />
-                <text x="414" y="298" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15.5">VÒNG NGOÀI THEO CÂY — NÓNG TRONG L1/L2 CACHE</text>
-
-                <rect x="252" y="314" width="94" height="44" fill="#0f4c5c" />
-                <text x="299" y="334" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">CÂY 1</text>
-                <text x="299" y="350" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="10.5">Chạy cả 512 mẫu</text>
-
-                <line x1="350" y1="336" x2="368" y2="336" stroke="#0f4c5c" stroke-width="1.8" marker-end="url(#arr-s9)" />
-
-                <rect x="374" y="314" width="94" height="44" fill="#0f4c5c" />
-                <text x="421" y="334" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">CÂY 2</text>
-                <text x="421" y="350" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="10.5">Chạy cả 512 mẫu</text>
-
-                <text x="482" y="341" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-weight="700" font-size="15">…</text>
-
-                <rect x="496" y="314" width="84" height="44" fill="#d97706" />
-                <text x="538" y="334" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">CÂY M</text>
-                <text x="538" y="350" text-anchor="middle" fill="#fef3c7" font-family="Inter, sans-serif" font-size="10.5">Cộng xác suất</text>
-
-                <text x="414" y="382" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11.5">Tránh nạp đi nạp lại toàn bộ rừng cho từng mẫu đơn lẻ</text>
-              </svg>
+                    <text x="140" y="69" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="12.5">SAU (THEO CỘT): DÙNG HẾT 100% CACHE LINE</text>
+                    <!-- 1 Cache Line box (After) -->
+                    <rect x="14" y="76" width="180" height="28" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.6" />
+                    <g font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">
+                      <rect x="18" y="81" width="32" height="18" fill="#0f4c5c" />
+                      <text x="34" y="93" fill="#ffffff" font-weight="700">f0[0]</text>
+                      <rect x="53" y="81" width="32" height="18" fill="#0f4c5c" />
+                      <text x="69" y="93" fill="#ffffff" font-weight="700">f0[1]</text>
+                      <rect x="88" y="81" width="32" height="18" fill="#0f4c5c" />
+                      <text x="104" y="93" fill="#ffffff" font-weight="700">f0[2]</text>
+                      <rect x="123" y="81" width="32" height="18" fill="#0f4c5c" />
+                      <text x="139" y="93" fill="#ffffff" font-weight="700">f0[3]</text>
+                      <rect x="158" y="81" width="32" height="18" fill="#0f4c5c" />
+                      <text x="174" y="93" fill="#ffffff" font-weight="700">f0[4]</text>
+                    </g>
+                    <text x="236" y="89" text-anchor="middle" fill="#d97706" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="13.5">DÙNG 100%</text>
+                    <text x="236" y="102" text-anchor="middle" fill="#0f4c5c" font-family="Inter, sans-serif" font-size="9.5">1 lần nạp RAM</text>
+                  </svg>
+                </div>
+                <p><strong>Trước:</strong> Lưu theo dòng khiến CPU phải <strong>nhảy cóc qua nhiều vùng RAM</strong> khi quét 1 cột.<br /><strong>Sau:</strong> Xếp <strong>liên tiếp theo từng cột</strong> giúp đọc tuần tự trúng <em>cache line</em>.</p>
+                <div class="opt-foot">Hiệu quả: tăng tốc đơn nhân <strong>1,91×</strong> (<span class="mono">31,46s → 16,43s</span>).</div>
+              </div>
             </div>
 
-            <!-- Right: 2 Clean Hairline Blocks -->
-            <div class="csr-stack">
-              <div class="csr-item">
-                <div class="csr-kpi-head">
-                  <div class="csr-kpi-val">17,54×</div>
-                  <div class="csr-kpi-title">Nén gọn dung lượng rừng</div>
+            <!-- Opt 2: eff_bins[f] -->
+            <div class="opt-col">
+              <div class="opt-bar">2. Quét đúng số ngăn thực tế</div>
+              <div class="opt-body">
+                <div class="opt-svg">
+                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="So sánh quét cố định 256 ngăn và quét đúng số ngăn thực tế">
+                    <text x="140" y="18" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="13">TRƯỚC: CỘT NÀO CŨNG QUÉT ĐỦ 256 NGĂN</text>
+                    <rect x="18" y="26" width="244" height="22" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.2" />
+                    <text x="140" y="41" text-anchor="middle" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-weight="600" font-size="11">256 ngăn (dư 254 ngăn rỗng)</text>
+
+                    <text x="140" y="72" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="13">SAU: QUÉT ĐÚNG SỐ NGĂN THỰC TẾ</text>
+                    <rect x="18" y="81" width="44" height="20" fill="#0f4c5c" />
+                    <text x="40" y="95" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="700" font-size="11">2</text>
+                    <text x="72" y="95" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="11.5">44 cột nhị phân Covertype</text>
+                  </svg>
                 </div>
-                <p>Loại bỏ toàn bộ nút rỗng thành <strong>6 mảng phẳng CSR</strong> (<span class="mono">13 + 4K</span> byte/nút), thu gọn mô hình từ <strong>82,00 MB xuống 4,67 MB</strong> để từng cây nằm vừa trong bộ nhớ đệm L1/L2.</p>
+                <p><strong>Trước:</strong> Mọi cột đều quét đủ <strong>256 ngăn</strong> dù phần lớn là ngăn rỗng.<br /><strong>Sau:</strong> Thu hẹp về <strong>đúng số ngăn thực tế</strong> (2 ngăn cho cột nhị phân) và bỏ cột hằng số.</p>
+                <div class="opt-foot">Hiệu quả: nhẹ hơn <strong>128×</strong> trên cột nhị phân, giảm cả dung lượng <span class="mono">Allreduce</span>.</div>
               </div>
-              <div class="csr-item">
-                <div class="csr-kpi-head">
-                  <div class="csr-kpi-val is-accent">2,50×</div>
-                  <div class="csr-kpi-title">Tăng tốc giai đoạn suy luận</div>
+            </div>
+
+            <!-- Opt 3: Histogram Subtraction -->
+            <div class="opt-col">
+              <div class="opt-bar">3. Phép trừ biểu đồ (theo cây)</div>
+              <div class="opt-body">
+                <div class="opt-svg">
+                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="So sánh đếm lại cả 2 nút con và phép trừ biểu đồ Con lớn bằng Cha trừ Con nhỏ">
+                    <text x="140" y="18" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="13">TRƯỚC: ĐẾM LẠI CẢ 2 NÚT CON (100% MẪU)</text>
+                    <text x="140" y="36" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="13">SAU: CHỈ ĐẾM NÚT CON ÍT MẪU HƠN (≤ 50%)</text>
+                    <!-- Parent -->
+                    <rect x="14" y="48" width="66" height="44" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.5" />
+                    <text x="47" y="68" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">H(CHA)</text>
+                    <text x="47" y="84" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="10.5">Đã có sẵn</text>
+
+                    <text x="92" y="76" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="800" font-size="18">−</text>
+
+                    <!-- Small child -->
+                    <rect x="104" y="48" width="70" height="44" fill="#0f4c5c" />
+                    <text x="139" y="68" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">H(NHỎ)</text>
+                    <text x="139" y="84" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="10.5">Quét trực tiếp</text>
+
+                    <text x="186" y="76" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="800" font-size="18">=</text>
+
+                    <!-- Large child -->
+                    <rect x="198" y="48" width="68" height="44" fill="#d97706" />
+                    <text x="232" y="68" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">H(LỚN)</text>
+                    <text x="232" y="84" text-anchor="middle" fill="#fef3c7" font-family="Inter, sans-serif" font-size="10.5">Trừ ra O(B)</text>
+                  </svg>
                 </div>
-                <p>Đảo thứ tự duyệt sang <strong>khối 512 mẫu với cây ở vòng ngoài</strong> (<em>Tree-Outer</em>), giữ nóng dữ liệu mỗi cây trong cache cho cả 512 mẫu, rút thời gian dự đoán từ <strong>2,46s xuống 0,985s</strong>.</p>
+                <p><strong>Trước:</strong> Sau khi chia nút cha phải quét lại dữ liệu cho <strong>cả 2 nút con</strong>.<br /><strong>Sau:</strong> Chỉ đếm <strong>nút con nhỏ hơn</strong> rồi suy ra nút lớn bằng phép trừ <strong>Cha − Con nhỏ</strong>.</p>
+                <div class="opt-foot">Hiệu quả: tăng tốc <strong>2,47×</strong> (<span class="mono">21,02s → 8,52s</span>) khi chọn cột theo cây.</div>
               </div>
             </div>
           </div>
@@ -1902,9 +1965,306 @@
       </section>
 
       <!-- ============================================================
-           SLIDE 11: PHẦN 3 — LƯỚI TIẾN TRÌNH HAI CHIỀU P_ens × P_data
+           SLIDE 11: PHẦN 2 — NÉN RỪNG COMPRESSED SPARSE ROW (CSR)
            ============================================================ -->
       <section class="slide" data-slide="11">
+        <h2 class="slide-title">Nén rừng Compressed Sparse Row (CSR)</h2>
+
+        <div class="slide-body">
+          <div class="split-half">
+            <!-- Left Column: BEFORE -->
+            <div>
+              <div class="col-section-head" style="color: #b91c1c; border-bottom-color: #b91c1c;">Trước: Cấp phát đủ cây đầy đủ (nhiều nút rỗng)</div>
+              <svg viewBox="0 0 540 164" width="100%" height="auto" style="margin-bottom: 10px;" role="img" aria-label="Trước khi nén: cấp phát đủ 2^15 - 1 vị trí cho mỗi cây tạo nhiều nút rỗng, tốn 82 MB RAM">
+                <rect x="6" y="6" width="528" height="152" fill="#f4f5f7" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="5,3" />
+                <text x="270" y="29" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15.5">MỖI CÂY ĐỘ SÂU 14 PHẢI CẤP ĐỦ 2^15 − 1 = 32.767 VỊ TRÍ</text>
+
+                <!-- Sparse grid of mostly empty slots -->
+                <g transform="translate(26, 44)">
+                  <rect x="0" y="0" width="24" height="22" fill="#0f4c5c" />
+                  <rect x="30" y="0" width="24" height="22" fill="#0f4c5c" />
+                  <rect x="60" y="0" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="90" y="0" width="24" height="22" fill="#0f4c5c" />
+                  <rect x="120" y="0" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="150" y="0" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="180" y="0" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="210" y="0" width="24" height="22" fill="#0f4c5c" />
+                  <rect x="240" y="0" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="270" y="0" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+
+                  <rect x="0" y="28" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="30" y="28" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="60" y="28" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="90" y="28" width="24" height="22" fill="#0f4c5c" />
+                  <rect x="120" y="28" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="150" y="28" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="180" y="28" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="210" y="28" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="240" y="28" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                  <rect x="270" y="28" width="24" height="22" fill="#e5e7eb" stroke="#d4d8e0" />
+                </g>
+
+                <!-- Right KPI callout inside SVG -->
+                <rect x="344" y="44" width="170" height="50" fill="#ffffff" stroke="#b91c1c" stroke-width="1.4" />
+                <text x="429" y="67" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="22">82,00 MB</text>
+                <text x="429" y="85" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">64 cây · phần lớn là ô rỗng</text>
+
+                <!-- Legend -->
+                <rect x="26" y="116" width="14" height="14" fill="#0f4c5c" />
+                <text x="46" y="128" fill="#111111" font-family="Inter, sans-serif" font-size="11.5">Nút có thật</text>
+                <rect x="132" y="116" width="14" height="14" fill="#e5e7eb" stroke="#d4d8e0" />
+                <text x="152" y="128" fill="#525866" font-family="Inter, sans-serif" font-size="11.5">Nút rỗng bị bỏ phí (nhánh dừng sớm)</text>
+                <text x="270" y="149" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-weight="600" font-size="11.5">Cả rừng quá lớn so với L1/L2 cache → CPU liên tục phải đọc từ RAM</text>
+              </svg>
+
+              <div class="step-list">
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num" style="color: #b91c1c;">1</div>
+                  <div>
+                    <h4>Cấp phát cố định theo độ sâu tối đa</h4>
+                    <p>Đặt chỗ sẵn cho đủ <strong>2^(d+1) − 1 vị trí</strong> mỗi cây để tính nhanh chỉ số nút con, kể cả khi cây thực tế rất thưa.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num" style="color: #b91c1c;">2</div>
+                  <div>
+                    <h4>Lãng phí lớn RAM cho nút rỗng (82,00 MB)</h4>
+                    <p>Đa số nhánh dừng sớm do đã thuần lớp hoặc ít mẫu, khiến <strong>phần lớn bộ nhớ là ô rỗng</strong> không chứa thông tin.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0; border-bottom: none;">
+                  <div class="step-num" style="color: #b91c1c;">3</div>
+                  <div>
+                    <h4>Quá lớn để nằm trong bộ nhớ đệm CPU</h4>
+                    <p>Kích thước mô hình phình to vượt xa dung lượng <strong>L1/L2 cache</strong>, làm chậm tốc độ duyệt cây khi dự đoán.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: AFTER -->
+            <div>
+              <div class="col-section-head">Sau: Nén 6 mảng phẳng liên tiếp (CSR)</div>
+              <svg viewBox="0 0 540 164" width="100%" height="auto" style="margin-bottom: 10px;" role="img" aria-label="Sau khi nén CSR: loại bỏ toàn bộ nút rỗng thành 6 mảng phẳng liên tiếp, giảm 17,54 lần từ 82 MB xuống 4,67 MB">
+                <rect x="6" y="6" width="528" height="152" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="270" y="27" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15.5">CHỈ LƯU NÚT CÓ THẬT TRONG 6 MẢNG PHẲNG LIÊN TIẾP</text>
+
+                <!-- Compacted contiguous trees bar -->
+                <g font-family="JetBrains Mono, monospace" font-size="11.5" text-anchor="middle">
+                  <rect x="24" y="40" width="98" height="28" fill="#0f4c5c" />
+                  <text x="73" y="58" fill="#ffffff" font-weight="700">Cây 0</text>
+                  <rect x="126" y="40" width="98" height="28" fill="#16697a" />
+                  <text x="175" y="58" fill="#ffffff" font-weight="700">Cây 1</text>
+                  <rect x="228" y="40" width="104" height="28" fill="#0f4c5c" />
+                  <text x="280" y="58" fill="#ffffff" font-weight="700">… Cây 63</text>
+                </g>
+
+                <!-- Right KPI badge -->
+                <rect x="348" y="40" width="168" height="62" fill="#ffffff" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="432" y="63" text-anchor="middle" fill="#d97706" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="22">4,67 MB</text>
+                <text x="432" y="80" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="13.5">NÉN GỌN 17,54×</text>
+                <text x="432" y="95" text-anchor="middle" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10">13 + 4K byte / nút</text>
+
+                <!-- Offset array strip -->
+                <rect x="24" y="76" width="308" height="26" fill="#ffffff" stroke="#d97706" stroke-width="1.4" />
+                <text x="178" y="93" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="600" font-size="11">Độ lệch CSR: [ 0 , n0 , n0+n1 , … , Tổng nút ]</text>
+
+                <!-- 6 flat arrays summary (valid SVG tspan) -->
+                <text x="270" y="124" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="11.5"><tspan font-weight="700" fill="#0f4c5c">6 mảng phẳng:</tspan> Đặc trưng · Ngưỡng · Con trái · Con phải · Xác suất · Độ lệch</text>
+                <text x="270" y="146" text-anchor="middle" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="11.5">Mỗi cây chỉ còn vài chục KB → nằm gọn trong bộ nhớ đệm L1/L2</text>
+              </svg>
+
+              <div class="step-list">
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num">1</div>
+                  <div>
+                    <h4>Loại bỏ 100% nút rỗng thành mảng phẳng</h4>
+                    <p>Chỉ giữ đúng các nút thực sự tồn tại, đánh số liên tiếp từ 0 và <strong>nối liền toàn bộ các cây</strong> vào 6 mảng phẳng.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num">2</div>
+                  <div>
+                    <h4>Định vị từng cây bằng mảng độ lệch (CSR)</h4>
+                    <p>Lưu vị trí bắt đầu của mỗi cây (nguyên lý <em>Compressed Sparse Row</em>) để biết chính xác phạm vi nút của từng cây.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0; border-bottom: none;">
+                  <div class="step-num">3</div>
+                  <div>
+                    <h4>Nén gọn 17,54× (82,00 MB → 4,67 MB)</h4>
+                    <p>Mỗi nút chỉ tốn <strong>13 + 4K byte</strong>, giúp từng cây <strong>nằm vừa trong L1/L2 cache</strong> và truy cập cực nhanh trên Numba.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-meta">
+          <div class="slide-footer">
+            <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
+            <span class="page-num">11</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 12: PHẦN 2 — SUY LUẬN THEO KHỐI DỮ LIỆU (CACHE-BLOCKED)
+           ============================================================ -->
+      <section class="slide" data-slide="12">
+        <h2 class="slide-title">Suy luận theo khối dữ liệu (Cache-Blocked)</h2>
+
+        <div class="slide-body">
+          <div class="split-half">
+            <!-- Left Column: BEFORE -->
+            <div>
+              <div class="col-section-head" style="color: #b91c1c; border-bottom-color: #b91c1c;">Trước: Duyệt từng mẫu qua hết cả rừng</div>
+              <svg viewBox="0 0 540 164" width="100%" height="auto" style="margin-bottom: 10px;" role="img" aria-label="Trước khi tối ưu suy luận: duyệt từng mẫu qua hết 64 cây khiến cây bị đẩy khỏi cache và phải nạp lại liên tục từ RAM">
+                <defs>
+                  <marker id="arr-s12-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c" />
+                  </marker>
+                </defs>
+                <!-- Sample 0 loop -->
+                <rect x="6" y="6" width="528" height="58" fill="#f4f5f7" stroke="#b91c1c" stroke-width="1.5" />
+                <rect x="14" y="18" width="76" height="34" fill="#b91c1c" />
+                <text x="52" y="39" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">MẪU 0</text>
+                <line x1="94" y1="35" x2="116" y2="35" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arr-s12-b)" />
+                <rect x="122" y="18" width="78" height="34" fill="#ffffff" stroke="#b91c1c" />
+                <text x="161" y="39" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-size="11.5">Cây 1</text>
+                <line x1="204" y1="35" x2="222" y2="35" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#arr-s12-b)" />
+                <rect x="228" y="18" width="78" height="34" fill="#ffffff" stroke="#b91c1c" />
+                <text x="267" y="39" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-size="11.5">Cây 2</text>
+                <text x="328" y="40" text-anchor="middle" fill="#525866" font-weight="700" font-size="15">…</text>
+                <rect x="348" y="18" width="84" height="34" fill="#ffffff" stroke="#b91c1c" />
+                <text x="390" y="39" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-size="11.5">Cây 64</text>
+                <text x="484" y="32" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="12.5">ĐẨY CÂY 1</text>
+                <text x="484" y="47" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="12.5">KHỎI CACHE</text>
+
+                <!-- Sample 1 repeats -->
+                <rect x="6" y="76" width="528" height="58" fill="#ffffff" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="5,3" />
+                <rect x="14" y="88" width="76" height="34" fill="#b91c1c" />
+                <text x="52" y="109" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">MẪU 1</text>
+                <line x1="94" y1="105" x2="116" y2="105" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arr-s12-b)" />
+                <rect x="122" y="88" width="290" height="34" fill="#fee2e2" stroke="#b91c1c" />
+                <text x="267" y="109" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-weight="600" font-size="12">Phải nạp lại Cây 1, Cây 2 … từ RAM (rớt cache)</text>
+                <text x="472" y="111" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="20">2,46s</text>
+
+                <text x="270" y="154" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-size="11.5">Mỗi mẫu mới lại phải tải lại cả rừng 4,67 MB từ RAM vào L1/L2</text>
+              </svg>
+
+              <div class="step-list">
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num" style="color: #b91c1c;">1</div>
+                  <div>
+                    <h4>Thứ tự duyệt tự nhiên (Mẫu ở vòng ngoài)</h4>
+                    <p>Lấy từng dòng dữ liệu test, cho đi qua lần lượt <strong>toàn bộ M cây</strong> để cộng dồn xác suất dự đoán.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num" style="color: #b91c1c;">2</div>
+                  <div>
+                    <h4>Cây bị đẩy khỏi bộ nhớ đệm liên tục</h4>
+                    <p>Cả rừng (4,67 MB) lớn hơn <strong>L1/L2 cache</strong> nên khi duyệt tới Cây 64 thì dữ liệu Cây 1 đã bị đẩy ra ngoài.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0; border-bottom: none;">
+                  <div class="step-num" style="color: #b91c1c;">3</div>
+                  <div>
+                    <h4>Nghẽn băng thông RAM (2,46s)</h4>
+                    <p>Sang mẫu tiếp theo CPU lại phải <strong>nạp lại toàn bộ rừng từ RAM</strong>, lặp lại hàng trăm nghìn lần gây chậm suy luận.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: AFTER -->
+            <div>
+              <div class="col-section-head">Sau: Đảo vòng lặp theo khối 512 mẫu</div>
+              <svg viewBox="0 0 540 164" width="100%" height="auto" style="margin-bottom: 10px;" role="img" aria-label="Sau khi tối ưu suy luận: chia khối 512 mẫu và đặt cây ở vòng ngoài để mỗi cây chạy hết 512 mẫu khi đang nóng trong L1/L2 cache, nhanh hơn 2,50 lần">
+                <defs>
+                  <marker id="arr-s12-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f4c5c" />
+                  </marker>
+                </defs>
+                <!-- Block box -->
+                <rect x="6" y="6" width="128" height="128" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="70" y="28" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">KHỐI 512 MẪU</text>
+                <rect x="18" y="40" width="104" height="22" fill="#0f4c5c" />
+                <text x="70" y="55" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="10.5">Khối 0 (512 dòng)</text>
+                <rect x="18" y="68" width="104" height="18" fill="#e5e7eb" />
+                <text x="70" y="81" text-anchor="middle" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10">Khối 1 (512 dòng)</text>
+                <rect x="18" y="92" width="104" height="18" fill="#e5e7eb" />
+                <text x="70" y="105" text-anchor="middle" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10">… Khối cuối</text>
+
+                <!-- Arrow -->
+                <line x1="140" y1="70" x2="168" y2="70" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s12-a)" />
+
+                <!-- Tree-Outer box -->
+                <rect x="176" y="6" width="358" height="128" fill="#ffffff" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="355" y="28" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">GIỮ TỪNG CÂY TRONG L1/L2 CACHE CHO CẢ 512 MẪU</text>
+
+                <rect x="190" y="44" width="90" height="48" fill="#0f4c5c" />
+                <text x="235" y="65" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">CÂY 1</text>
+                <text x="235" y="82" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="10.5">Chạy cả 512 mẫu</text>
+
+                <line x1="284" y1="68" x2="300" y2="68" stroke="#0f4c5c" stroke-width="1.8" marker-end="url(#arr-s12-a)" />
+
+                <rect x="306" y="44" width="90" height="48" fill="#0f4c5c" />
+                <text x="351" y="65" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">CÂY 2</text>
+                <text x="351" y="82" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="10.5">Chạy cả 512 mẫu</text>
+
+                <text x="412" y="73" text-anchor="middle" fill="#525866" font-weight="700" font-size="15">…</text>
+
+                <rect x="428" y="44" width="92" height="48" fill="#d97706" />
+                <text x="474" y="65" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">CÂY 64</text>
+                <text x="474" y="82" text-anchor="middle" fill="#fef3c7" font-family="Inter, sans-serif" font-size="10.5">Cộng xác suất</text>
+
+                <text x="355" y="118" text-anchor="middle" fill="#d97706" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="18">NHANH HƠN 2,50× (2,46s → 0,985s)</text>
+
+                <text x="270" y="154" text-anchor="middle" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="11.5">Giảm 512× số lần nạp lại mỗi cây từ RAM · Dễ chạy đa luồng theo từng khối</text>
+              </svg>
+
+              <div class="step-list">
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num">1</div>
+                  <div>
+                    <h4>Gom dữ liệu test thành từng khối 512 mẫu</h4>
+                    <p>Mỗi khối đủ nhỏ để <strong>bảng cộng dồn xác suất</strong> của cả 512 mẫu nằm gọn ngay trong <strong>L1 cache</strong>.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0;">
+                  <div class="step-num">2</div>
+                  <div>
+                    <h4>Đảo vòng lặp — đặt Cây ở vòng ngoài</h4>
+                    <p>Nạp đúng <strong>1 cây</strong> vào L1/L2 cache rồi cho chạy liền mạch qua <strong>cả 512 mẫu</strong> trước khi chuyển sang cây kế tiếp.</p>
+                  </div>
+                </div>
+                <div class="step-row" style="padding: 10px 0; border-bottom: none;">
+                  <div class="step-num">3</div>
+                  <div>
+                    <h4>Tăng tốc suy luận 2,50× (2,46s → 0,985s)</h4>
+                    <p>Tránh nạp lại toàn bộ rừng cho từng mẫu lẻ, đồng thời <strong>các khối 512 mẫu hoàn toàn độc lập</strong> để chạy đa luồng.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-meta">
+          <div class="slide-footer">
+            <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
+            <span class="page-num">12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 13: PHẦN 3 — LƯỚI TIẾN TRÌNH HAI CHIỀU P_ens × P_data
+           ============================================================ -->
+      <section class="slide" data-slide="13">
         <h2 class="slide-title">Kiến trúc lưới tiến trình hai chiều</h2>
 
         <div class="slide-body">
@@ -2005,15 +2365,15 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">11</span>
+            <span class="page-num">13</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 12: PHẦN 3 — ĐỐI CHIẾU 3 MÔ HÌNH SONG SONG HÓA
+           SLIDE 14: PHẦN 3 — ĐỐI CHIẾU 3 MÔ HÌNH SONG SONG HÓA
            ============================================================ -->
-      <section class="slide" data-slide="12">
+      <section class="slide" data-slide="14">
         <h2 class="slide-title">Đối chiếu ba mô hình song song hóa Random Forest</h2>
 
         <div class="slide-body">
@@ -2058,15 +2418,15 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">12</span>
+            <span class="page-num">14</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 13: PHẦN 3 — CÂN BẰNG TẢI KHÔNG KHÓA MPI-3 RMA
+           SLIDE 15: PHẦN 3 — CÂN BẰNG TẢI KHÔNG KHÓA MPI-3 RMA
            ============================================================ -->
-      <section class="slide" data-slide="13">
+      <section class="slide" data-slide="15">
         <h2 class="slide-title">Ba cơ chế chia việc khi song song theo cây</h2>
 
         <div class="slide-body">
@@ -2159,15 +2519,15 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">13</span>
+            <span class="page-num">15</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 14: PHẦN 3 — BATCHED ALLREDUCE & ĐỒNG NHẤT MÔ HÌNH
+           SLIDE 16: PHẦN 3 — BATCHED ALLREDUCE & ĐỒNG NHẤT MÔ HÌNH
            ============================================================ -->
-      <section class="slide" data-slide="14">
+      <section class="slide" data-slide="16">
         <h2 class="slide-title">Gom lô Batched Allreduce và giữ mô hình đồng nhất khi chia tải</h2>
 
         <div class="slide-body">
@@ -2249,15 +2609,15 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">14</span>
+            <span class="page-num">16</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 15: PHẦN 4 — 3 THƯỚC ĐO TÍNH TOÁN SONG SONG
+           SLIDE 17: PHẦN 4 — 3 THƯỚC ĐO TÍNH TOÁN SONG SONG
            ============================================================ -->
-      <section class="slide" data-slide="15">
+      <section class="slide" data-slide="17">
         <h2 class="slide-title">Ba thước đo cốt lõi trong tính toán song song</h2>
 
         <div class="slide-body">
@@ -2294,15 +2654,15 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">15</span>
+            <span class="page-num">17</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 16: PHẦN 4 — CẤU HÌNH ĐO ĐẠC & HAI THÁI CỰC DỮ LIỆU
+           SLIDE 18: PHẦN 4 — CẤU HÌNH ĐO ĐẠC & HAI THÁI CỰC DỮ LIỆU
            ============================================================ -->
-      <section class="slide" data-slide="16">
+      <section class="slide" data-slide="18">
         <h2 class="slide-title">Cấu hình máy và hai thái cực dữ liệu kiểm thử</h2>
 
         <div class="slide-body">
@@ -2375,15 +2735,15 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">16</span>
+            <span class="page-num">18</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 17: EXP 1 — ABLATION & VS SCIKIT-LEARN (PURE SVG CHART)
+           SLIDE 19: EXP 1 — ABLATION & VS SCIKIT-LEARN (PURE SVG CHART)
            ============================================================ -->
-      <section class="slide" data-slide="17">
+      <section class="slide" data-slide="19">
         <h2 class="slide-title"><span class="t-primary">Exp 1:</span> Nhanh hơn scikit-learn tới 15,83× trên dữ liệu triệu mẫu</h2>
 
         <div class="slide-body">
@@ -2469,15 +2829,15 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">17</span>
+            <span class="page-num">19</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 18: EXP 2 — STRONG SCALING 3 MÔ HÌNH (PURE SVG CHART)
+           SLIDE 20: EXP 2 — STRONG SCALING 3 MÔ HÌNH (PURE SVG CHART)
            ============================================================ -->
-      <section class="slide" data-slide="18">
+      <section class="slide" data-slide="20">
         <h2 class="slide-title"><span class="t-primary">Exp 2:</span> Lưới lai 2D cắt giảm 6× thời gian chờ Allreduce</h2>
 
         <div class="slide-body">
@@ -2588,15 +2948,15 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">18</span>
+            <span class="page-num">20</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 19: EXP 3 — CÂN BẰNG TẢI MPI-3 RMA (PURE SVG CHART)
+           SLIDE 21: EXP 3 — CÂN BẰNG TẢI MPI-3 RMA (PURE SVG CHART)
            ============================================================ -->
-      <section class="slide" data-slide="19">
+      <section class="slide" data-slide="21">
         <h2 class="slide-title"><span class="t-primary">Exp 3:</span> MPI-3 RMA kéo hệ số lệch tải LIF xuống 1,07</h2>
 
         <div class="slide-body">
@@ -2693,15 +3053,15 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">19</span>
+            <span class="page-num">21</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 20: PHẦN 5 — KHUYẾN NGHỊ CHỌN CẤU HÌNH THỰC CHIẾN
+           SLIDE 22: PHẦN 5 — KHUYẾN NGHỊ CHỌN CẤU HÌNH THỰC CHIẾN
            ============================================================ -->
-      <section class="slide" data-slide="20">
+      <section class="slide" data-slide="22">
         <h2 class="slide-title">Khuyến nghị chọn cấu hình theo tài nguyên hệ thống</h2>
 
         <div class="slide-body">
@@ -2741,15 +3101,15 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">20</span>
+            <span class="page-num">22</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 21: THANK YOU (MINIMALIST WHITE)
+           SLIDE 23: THANK YOU (MINIMALIST WHITE)
            ============================================================ -->
-      <section class="slide" data-slide="21">
+      <section class="slide" data-slide="23">
         <div class="slide-body">
           <div class="thanks-wrap">
             <div class="thanks-rule"></div>
@@ -2757,7 +3117,7 @@
             <p class="thanks-sub">Cảm ơn thầy và các bạn đã lắng nghe — Nhóm rất mong nhận được câu hỏi và góp ý.</p>
             <div class="thanks-team">
               <strong>Nhóm thực hiện (Lớp K68A5 Khoa học dữ liệu):</strong> Nguyễn Hữu Quyết · Nguyễn Lê Tùng Dương · Đặng Phương Nam<br />
-              <strong>Giảng viên hướng dẫn:</strong> TS. Mạc Đăng Trường · Học phần Tính toán song song (TTSS)
+              <strong>Giảng viên hướng dẫn:</strong> TS. Nguyễn Hải Vinh · Học phần Tính toán song song (TTSS)
             </div>
           </div>
         </div>
@@ -2765,7 +3125,7 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">21</span>
+            <span class="page-num">23</span>
           </div>
         </div>
       </section>

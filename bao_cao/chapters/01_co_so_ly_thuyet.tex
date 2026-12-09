@@ -23,7 +23,7 @@ Khi dự đoán một mẫu mới $\mathbf{x}$, mẫu đi tới đúng một nú
 \hat{\mathbf{p}}(\mathbf{x}) = \frac{1}{M} \sum_{t=1}^{M} \mathbf{p}_t(\mathbf{x}), \qquad
 \hat{y}(\mathbf{x}) = \arg\max_{c \in \{0,\dots,K-1\}} \hat{p}_c(\mathbf{x}).
 \end{equation}
-Công thức~\eqref{eq:soft_voting} cộng dồn tuyến tính xác suất giữa các cây, nên dễ dàng gộp trên nhiều tiến trình bằng phép toán tập thể cộng dồn (\texttt{Reduce}) rồi chia $M$ ở bước cuối.
+Trong đó: $M$ là tổng số cây trong rừng; $\mathbf{p}_t(\mathbf{x}) \in [0,1]^K$ là vector xác suất dự đoán của cây thứ $t$ trên mẫu $\mathbf{x}$; $\hat{\mathbf{p}}(\mathbf{x})$ là vector xác suất trung bình của cả rừng với thành phần thứ $c$ là $\hat{p}_c(\mathbf{x})$; $K$ là số lớp phân loại và $\hat{y}(\mathbf{x})$ là nhãn lớp dự đoán cuối cùng. Công thức~\eqref{eq:soft_voting} cộng dồn tuyến tính xác suất giữa các cây, nên dễ dàng gộp trên nhiều tiến trình bằng phép toán tập thể cộng dồn (\texttt{Reduce}) rồi chia $M$ ở bước cuối.
 
 \subsection{Lấy mẫu Weighted Poisson(1) và tính độc lập theo hàng}
 
@@ -32,6 +32,7 @@ Trong bootstrap chuẩn, số lần xuất hiện $W_{t,i}$ của mẫu $i$ tron
 W_{t,i} \sim \mathrm{Binomial}\!\left(N, \frac{1}{N}\right) \xrightarrow[N \to \infty]{d} \mathrm{Poisson}(1), \qquad
 \Pr(W_{t,i} = k) = \frac{e^{-1}}{k!}, \quad k \in \mathbb{N}_0.
 \end{equation}
+Trong đó: $W_{t,i}$ là trọng số (số lần xuất hiện) của mẫu huấn luyện thứ $i$ trong cây $T_t$; $N$ là tổng số mẫu huấn luyện; $e \approx 2{,}71828$ là cơ số logarit tự nhiên; và $k \in \mathbb{N}_0 = \{0, 1, 2, \dots\}$ là số lần mẫu được chọn.
 
 Cách lấy mẫu theo phương trình~\eqref{eq:poisson_bootstrap} mang lại ba lợi thế rõ rệt cho tính toán song song:
 \begin{itemize}
@@ -46,10 +47,13 @@ Tại một nút $v$ chứa tập mẫu hoạt động $I_v$, đặt $n_c = \sum
 \begin{equation}\label{eq:gini}
 G(v) = 1 - \sum_{c=0}^{K-1} \left(\frac{n_c}{n}\right)^2 = 1 - \frac{1}{n^2}\sum_{c=0}^{K-1} n_c^2.
 \end{equation}
+Trong đó: $G(v) \in [0, 1 - 1/K]$ là độ bất thuần Gini tại nút $v$ (bằng $0$ khi nút thuần một lớp); $K$ là tổng số lớp; $n_c$ là tổng trọng số các mẫu thuộc lớp $c$ tại nút $v$; và $n = \sum_{c=0}^{K-1} n_c$ là tổng trọng số tại nút.
+
 Khi chia $I_v$ theo ngưỡng $\tau$ trên đặc trưng $f$ thành nút trái $v_L$ (có tổng lớp $L_c$, tổng $n_L > 0$) và nút phải $v_R$ (có tổng lớp $R_c = n_c - L_c$, tổng $n_R = n - n_L > 0$), \textbf{Độ lợi Gini} là:
 \begin{equation}\label{eq:gini_gain}
 \Delta G(f, \tau) = G(v) - \left(\frac{n_L}{n} G(v_L) + \frac{n_R}{n} G(v_R)\right).
 \end{equation}
+Trong đó: $\Delta G(f, \tau)$ là mức giảm độ bất thuần khi chia nút $v$ theo đặc trưng $f$ tại ngưỡng $\tau$; $G(v_L), G(v_R)$ lần lượt là độ bất thuần Gini của hai nút con trái, phải; và $n_L / n$, $n_R / n$ là tỷ trọng mẫu đi về mỗi nhánh.
 Thay~\eqref{eq:gini} vào~\eqref{eq:gini_gain} và rút gọn với lưu ý $n_L + n_R = n$, ta nhận được:
 \[
 \Delta G(f, \tau) = \frac{1}{n}\left[\left(\frac{\sum_{c=0}^{K-1} L_c^2}{n_L} + \frac{\sum_{c=0}^{K-1} R_c^2}{n_R}\right) - \frac{\sum_{c=0}^{K-1} n_c^2}{n}\right].
@@ -58,7 +62,7 @@ Vì $n$ và $\frac{1}{n}\sum_c n_c^2$ không đổi với mọi phép chia tại
 \begin{equation}\label{eq:gini_proxy}
 \Phi(f, \tau) = \frac{\sum_{c=0}^{K-1} L_c^2}{n_L} + \frac{\sum_{c=0}^{K-1} R_c^2}{n_R},
 \end{equation}
-trong đó phép chia có độ lợi dương ($\Delta G > 0$) khi và chỉ khi $\Phi(f, \tau) > \frac{1}{n}\sum_{c=0}^{K-1} n_c^2$. Biểu thức~\eqref{eq:gini_proxy} cho phép vòng lặp duyệt mẫu chỉ dùng phép cộng số nguyên chính xác để đếm $(L_c, R_c)$, còn phép chia dấu phẩy động \texttt{float64} chỉ thực hiện trên số lượng nhỏ các ngưỡng ngăn rời rạc.
+trong đó: $\Phi(f, \tau)$ là điểm đại diện Gini của phép chia $(f, \tau)$; $L_c, R_c$ lần lượt là tổng trọng số mẫu lớp $c$ ở nhánh trái và nhánh phải; $n_L = \sum_c L_c$ và $n_R = \sum_c R_c$ là tổng trọng số mỗi nhánh; phép chia có độ lợi dương ($\Delta G > 0$) khi và chỉ khi $\Phi(f, \tau) > \frac{1}{n}\sum_{c=0}^{K-1} n_c^2$. Biểu thức~\eqref{eq:gini_proxy} cho phép vòng lặp duyệt mẫu chỉ dùng phép cộng số nguyên chính xác để đếm $(L_c, R_c)$, còn phép chia dấu phẩy động \texttt{float64} chỉ thực hiện trên số lượng nhỏ các ngưỡng ngăn rời rạc.
 
 % =====================================================================
 \section{Lượng tử hóa Histogram và Phép trừ biểu đồ}
@@ -85,7 +89,7 @@ Khi nút cha $v$ chia thành hai nút con $v_{\text{small}}$ và $v_{\text{large
 \begin{equation}\label{eq:hist_sub}
 \mathbf{H}_{\text{large}}[f, b, c] = \mathbf{H}_{\text{parent}}[f, b, c] - \mathbf{H}_{\text{small}}[f, b, c].
 \end{equation}
-Nhờ~\eqref{eq:hist_sub}, ta chỉ cần dựng histogram trực tiếp trên tối đa một nửa số mẫu ($v_{\text{small}}$). Tuy nhiên, khả năng áp dụng trong Random Forest phụ thuộc vào chiến lược lấy mẫu đặc trưng:
+Trong đó: $\mathbf{H}_{\text{parent}}[f, b, c]$, $\mathbf{H}_{\text{small}}[f, b, c]$ và $\mathbf{H}_{\text{large}}[f, b, c]$ lần lượt là tổng trọng số các mẫu thuộc lớp $c$ rơi vào ngăn $b$ của đặc trưng $f$ tại nút cha, nút con ít mẫu hơn ($v_{\text{small}}$) và nút con nhiều mẫu hơn ($v_{\text{large}}$). Nhờ~\eqref{eq:hist_sub}, ta chỉ cần dựng histogram trực tiếp trên tối đa một nửa số mẫu ($v_{\text{small}}$). Tuy nhiên, khả năng áp dụng trong Random Forest phụ thuộc vào chiến lược lấy mẫu đặc trưng:
 \begin{itemize}
     \item \textbf{Không gian con cố định theo cây (\texttt{bytree})}: Cả cây $T_t$ dùng chung một tập đặc trưng $\mathcal{F}_t$, nên $\mathbf{H}_{\text{parent}}$ chứa sẵn đúng các đặc trưng mà $v_{\text{large}}$ cần. Phép trừ~\eqref{eq:hist_sub} cắt giảm được $\sim 50\%$ chi phí dựng biểu đồ và truyền thông.
     \item \textbf{Lấy mẫu ngẫu nhiên theo nút (\texttt{bynode})}: Ở mỗi nút $v$, thuật toán chuẩn của Breiman~\cite{breiman2001} chọn lại một tập $\mathcal{F}_v$ mới cỡ $\sqrt{D}$. Khi đó tập đặc trưng của cha và con ít trùng nhau (trung bình chỉ trùng $\approx m_{\text{try}}^2 / D \approx 1$ cột), nên không thể trừ trực tiếp từ $\mathbf{H}_{\text{parent}}$ nếu không tính thừa toàn bộ $D$ đặc trưng tại nút cha. Vì vậy, nghiên cứu đánh giá riêng phép trừ ở chế độ \texttt{bytree} và dùng phép dựng trực tiếp ở chế độ chuẩn \texttt{bynode}.
@@ -150,16 +154,19 @@ S(p) = \frac{T_{\text{seq}}}{T(p)},
 \begin{equation}\label{eq:efficiency}
 E(p) = \frac{S(p)}{p} = \frac{T_{\text{seq}}}{p \cdot T(p)}.
 \end{equation}
-Để đánh giá độ đồng đều giữa các tiến trình lao động $\mathcal{W}$ (với thời gian huấn luyện riêng $T_r$, lớn nhất $T_{\max}$ và trung bình $\bar{T}$), ta dùng \textbf{Hệ số mất cân bằng tải (Load Imbalance Factor -- LIF)}:
+Trong đó: $p$ là số đơn vị xử lý (tiến trình hoặc luồng) tham gia tính toán; $T_{\text{seq}}$ là thời gian chạy của bản tuần tự tối ưu trên $1$ đơn vị xử lý; $T(p)$ là thời gian chạy thực tế trên $p$ đơn vị xử lý; $S(p)$ đo số lần nhanh hơn so với chạy tuần tự; và $E(p) \in (0, 1]$ đo mức độ tận dụng hiệu quả từng đơn vị xử lý.
+
+Để đánh giá độ đồng đều giữa các tiến trình lao động $\mathcal{W}$ (với thời gian huấn luyện riêng $T_r$, lớn nhất $T_{\max} = \max_{r \in \mathcal{W}} T_r$ và trung bình $\bar{T} = \frac{1}{|\mathcal{W}|}\sum_{r \in \mathcal{W}} T_r$), ta dùng \textbf{Hệ số mất cân bằng tải (Load Imbalance Factor -- LIF)}:
 \begin{equation}\label{eq:lif}
 \mathrm{LIF} = \frac{T_{\max}}{\bar{T}} \ge 1.
 \end{equation}
-Giá trị $\mathrm{LIF} = 1$ biểu thị cân bằng hoàn hảo; hiệu $\mathrm{LIF} - 1$ cho biết phần trăm thời gian các tiến trình khác phải chờ tiến trình chậm nhất tại rào chắn đồng bộ \texttt{Barrier}.
+Trong đó: $T_{\max}$ là thời gian thực thi của tiến trình chậm nhất; $\bar{T}$ là thời gian trung bình trên toàn bộ các tiến trình lao động. Giá trị $\mathrm{LIF} = 1$ biểu thị cân bằng hoàn hảo; hiệu $\mathrm{LIF} - 1$ cho biết phần trăm thời gian các tiến trình khác phải chờ tiến trình chậm nhất tại rào chắn đồng bộ \texttt{Barrier}.
 
 Để phân tích giới hạn tăng tốc khi giữ cố định kích thước bài toán $(N, M)$ và tăng dần số đơn vị xử lý $p$ (\textbf{mở rộng mạnh -- Strong Scaling}), ta áp dụng \textbf{Định luật Amdahl}~\cite{amdahl1967}: nếu phần tuần tự không song song hóa được chiếm tỷ lệ $s \in [0, 1]$, hệ số tăng tốc bị chặn trên bởi:
 \begin{equation}\label{eq:amdahl}
 S_{\text{Amdahl}}(p) = \frac{1}{s + \dfrac{1 - s}{p}} \le \frac{1}{s}.
 \end{equation}
+Trong đó: $s \in [0,1]$ là tỷ lệ khối lượng công việc bắt buộc chạy tuần tự; $1 - s$ là tỷ lệ công việc có thể song song hóa hoàn toàn; $p$ là số đơn vị xử lý; và $1/s$ là giới hạn tăng tốc lý thuyết tối đa dù tăng $p \to \infty$.
 
 \subsection{Mô hình truyền thông Hockney và phép toán tập thể}
 
@@ -167,13 +174,19 @@ Theo mô hình Hockney~\cite{hockney1994}, chi phí truyền một thông điệ
 \begin{equation}\label{eq:hockney}
 T_{\text{comm}}(m) = \alpha + \beta m.
 \end{equation}
-Với một phép toán tập thể \texttt{Reduce} hoặc \texttt{Allreduce} theo cấu trúc cây nhị thức trên $p$ tiến trình, thời gian xấp xỉ $O\!\left(\lceil \log_2 p \rceil (\alpha + \beta m)\right)$. Công thức~\eqref{eq:hockney} cho thấy hai nguyên tắc giảm chi phí mạng: (1) \textbf{gom lô thông điệp} theo tầng để giảm số lần chịu độ trễ $\alpha$, và (2) \textbf{nén kích thước $m$} cùng thu hẹp $p$ về $P_{\text{data}}$ để giảm hạng tử $\beta m$ và $\log_2 p$.
+Trong đó: $T_{\text{comm}}(m)$ là thời gian truyền thông điệp kích thước $m$ byte; $\alpha$ (giây) là độ trễ khởi tạo kết nối cho mỗi lượt gửi; và $\beta$ (giây/byte) là thời gian truyền mỗi byte dữ liệu (nghịch đảo băng thông mạng). Với một phép toán tập thể \texttt{Reduce} hoặc \texttt{Allreduce} theo cấu trúc cây nhị thức trên $p$ tiến trình, thời gian xấp xỉ $O\!\left(\lceil \log_2 p \rceil (\alpha + \beta m)\right)$. Công thức~\eqref{eq:hockney} cho thấy hai nguyên tắc giảm chi phí mạng: (1) \textbf{gom lô thông điệp} theo tầng để giảm số lần chịu độ trễ $\alpha$, và (2) \textbf{nén kích thước $m$} cùng thu hẹp $p$ về $P_{\text{data}}$ để giảm hạng tử $\beta m$ và $\log_2 p$.
 
-\subsection{Công nghệ MPI, \texttt{Numba} và Quá tải luồng}
+\subsection{Công nghệ MPI, Trình biên dịch \texttt{Numba} và Quá tải luồng}
 
-Hệ thống kết hợp song song hai mức giữa tiến trình phân tán và đa luồng nội bộ nút:
+Hệ thống kết hợp song song hai mức giữa tiến trình phân tán (\texttt{MPI}) và đa luồng trên cùng một máy (\texttt{Numba}):
 \begin{itemize}
-    \item \textbf{Truyền thông phân tán MPI-3~\cite{dalcin2011mpi4py,hoefler2015rma}}: Các phép toán tập thể như \texttt{Allreduce}, \texttt{Bcast}, \texttt{Scatter} và \texttt{Gather} truyền thẳng vùng nhớ liên tiếp không qua tuần tự hóa trung gian (zero-copy). Chuẩn MPI-3 còn cung cấp cơ chế truy cập bộ nhớ từ xa một phía (\texttt{RMA}) hỗ trợ thao tác cập nhật nguyên tử cho việc điều phối tác vụ động.
-    \item \textbf{Biên dịch JIT \texttt{Numba}~\cite{lam2015numba}}: Trình biên dịch tức thời dịch các hàm số học viết bằng Python sang mã máy gốc, tự động giải phóng khóa GIL và cho phép chạy song song đa luồng trên cùng vùng nhớ chia sẻ.
-    \item \textbf{Tránh quá tải luồng (\textit{Thread Oversubscription})}: Khi chạy $P$ tiến trình MPI với $T$ luồng tính toán nội bộ trên một nút có $N_{\text{logical}}$ luồng phần cứng, cấu hình hợp lý cần giữ $P \times T \le N_{\text{logical}}$. Vượt quá ngưỡng này sẽ làm hệ điều hành chuyển ngữ cảnh liên tục, tranh chấp CPU giữa các luồng chờ và tiến trình MPI, gây xáo trộn bộ nhớ đệm và kéo giảm hiệu năng.
+    \item \textbf{Điểm nghẽn của Python thuần:} Do Python thực thi qua \textit{trình thông dịch từng dòng}, mỗi phép lặp đếm biểu đồ, tính Gini hay duyệt cây đều chịu chi phí kiểm tra kiểu động và quản lý đối tượng \texttt{PyObject}, chậm hơn mã C/C++ hàng trăm lần. Đồng thời, cơ chế \textit{khóa thông dịch toàn cục (GIL)} chỉ cho phép một luồng thực thi bytecode Python tại một thời điểm, chặn hoàn toàn khả năng chạy đa luồng CPU-bound bằng thư viện chuẩn.
+    \item \textbf{Hai vai trò cốt lõi của trình biên dịch JIT \texttt{Numba}~\cite{lam2015numba}:}
+    \begin{enumerate}
+        \item \textit{Biên dịch mã máy bản địa tốc độ ngang C:} Thông qua nền tảng \textbf{LLVM}, \texttt{Numba} đọc kiểu dữ liệu mảng NumPy đầu vào và dịch thẳng toàn bộ vòng lặp tính toán sang mã máy gốc (tận dụng thanh ghi CPU và lệnh vector SIMD), xóa bỏ hoàn toàn lớp thông dịch Python.
+        \item \textit{Chạy đa luồng trên cùng một máy không nhân bản RAM:} Mã máy sau biên dịch không còn tương tác với đối tượng Python nên tự động giải phóng khóa GIL (\texttt{nogil=True}), cho phép vòng lặp song song \texttt{prange} (qua backend OpenMP/TBB) phân chia các cây hoặc khối suy luận cho nhiều nhân CPU cùng đọc chung \textbf{một bản dữ liệu duy nhất trong RAM} ($0\times$ nhân bản), tiết kiệm bộ nhớ hơn hẳn việc khởi chạy nhiều tiến trình MPI trên cùng một nút.
+    \end{enumerate}
+    Để triệt tiêu độ trễ biên dịch lần đầu của JIT khi đo hiệu năng, hệ thống bật cơ chế lưu mã máy ra đĩa (\texttt{cache=True}), thực hiện bước \textit{khởi chạy làm ấm (JIT Warmup)} trên lát dữ liệu nhỏ trước khi bấm giờ và tiền cấp phát các mảng đệm làm việc để tái sử dụng trong vòng lặp.
+    \item \textbf{Truyền thông phân tán MPI-3~\cite{dalcin2011mpi4py,hoefler2015rma}:} Các phép toán tập thể như \texttt{Allreduce}, \texttt{Bcast}, \texttt{Scatter} và \texttt{Gather} truyền thẳng vùng nhớ liên tiếp không qua tuần tự hóa trung gian (zero-copy). Chuẩn MPI-3 còn cung cấp cơ chế truy cập bộ nhớ từ xa một phía (\texttt{RMA}) hỗ trợ thao tác cập nhật nguyên tử cho việc điều phối tác vụ động.
+    \item \textbf{Tránh quá tải luồng (\textit{Thread Oversubscription}):} Khi chạy $P$ tiến trình MPI với $T$ luồng tính toán \texttt{Numba} trên một nút có $N_{\text{logical}}$ luồng phần cứng, cấu hình hợp lý cần giữ $P \times T \le N_{\text{logical}}$ (đồng thời khóa các thư viện toán học nền ở $1$ luồng). Vượt quá ngưỡng này sẽ làm hệ điều hành chuyển ngữ cảnh liên tục, tranh chấp CPU giữa các luồng chờ và tiến trình MPI, gây xáo trộn bộ nhớ đệm và kéo giảm hiệu năng.
 \end{itemize}

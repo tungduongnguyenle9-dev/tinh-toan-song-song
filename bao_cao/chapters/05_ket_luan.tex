@@ -12,7 +12,7 @@
 
     \item \textbf{Kiến trúc lưới 2D hợp nhất và lập lịch MPI-3 RMA không khóa:} Kiến trúc $P_{\text{ens}} \times P_{\text{data}}$ thống nhất cả ba mô hình song song trong cùng một khung thực thi. Ở nhánh Model-Parallel trên tập cây lệch độ sâu (\texttt{heterogeneous}), cơ chế hồ tác vụ một phía MPI-3 RMA giữ $\mathrm{LIF}$ ở mức thấp $1{,}03$--$1{,}08$ (so với $1{,}42$ của chia tĩnh), giúp huấn luyện nhanh hơn \textbf{$1{,}44\times$} so với chia tĩnh và \textbf{$1{,}20\times$}--$1{,}49\times$ so với Master--Worker.
 
-    \item \textbf{Chứng minh thực nghiệm các định luật HPC và tính tất định Bit-Exact:} Toàn bộ chuỗi tối ưu vượt qua \textbf{5/5 kịch bản kiểm thử tự động} và bảo toàn mã băm dự đoán MD5 giống hệt nhau qua cả $5$ kiến trúc, $19$ cấu hình lưới 2D và $30$ phép thử mở rộng mạnh. Trên tập dữ liệu $1$ triệu mẫu, thực nghiệm chỉ rõ cấu hình lai \texttt{2x1x4} tiết kiệm \textbf{$3{,}74\times$} bộ nhớ RAM (USS) so với Pure MPI và xác định rõ giới hạn quá tải luồng ở ngưỡng $W > N_{\text{logical}}$.
+    \item \textbf{Chứng minh thực nghiệm các định luật HPC và tính tất định Bit-Exact:} Toàn bộ chuỗi tối ưu vượt qua \textbf{5/5 kịch bản kiểm thử tự động} và bảo toàn mã băm dự đoán MD5 giống hệt nhau qua cả $5$ kiến trúc và $30$ phép thử mở rộng mạnh. Lưới lai hai chiều \texttt{hybrid\_2d 4x2} cắt giảm thời gian chờ \texttt{Allreduce} tới \textbf{$5{,}0\times$} trên Covertype và \textbf{$6{,}0\times$} trên Synthetic $1\text{M}$ so với \texttt{Data-Parallel 1D}, đồng thời đạt thời gian suy luận nhanh nhất.
 \end{enumerate}
 
 % =====================================================================
