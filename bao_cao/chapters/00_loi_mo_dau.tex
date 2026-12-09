@@ -19,7 +19,7 @@ Nhằm giải quyết đồng bộ bốn vấn đề trên, đồ án thiết k�
     \item \textbf{Kiến trúc lưới 2D và ba phương thức điều phối song song:} Tổ chức các tiến trình thành lưới $P_{\text{ens}} \times P_{\text{data}}$, hỗ trợ và đối sánh trực tiếp cơ chế truy cập bộ nhớ từ xa không khóa (Lock-Free MPI-3 RMA)~\cite{hoefler2015rma}, đồng bộ biểu đồ theo từng tầng (\textit{Batched Level-Wise} \texttt{Allreduce})~\cite{panda2009planet} và lưới lai hai chiều.
     \item \textbf{Đóng gói CSR và suy luận theo khối bộ nhớ đệm:} Nén rừng cây thành cấu trúc CSR nhỏ gọn và duyệt suy luận theo khối $512$ mẫu với cây ở vòng ngoài để tối ưu truy cập bộ nhớ đệm L1/L2.
     \item \textbf{Bảo đảm tương đương tuyệt đối từng bit (Bit-Exact MD5):} Dùng chỉ số mẫu toàn cục, mã định danh nút chuẩn tắc theo cây nhị phân và số thực chuẩn IEEE-754 \texttt{float64} để cả $5$ kiến trúc cho cùng một rừng cây và mã băm dự đoán.
-    \item \textbf{Đo đạc hiệu năng trên dữ liệu thực tế và dữ liệu triệu mẫu:} Thực hiện $4$ nhóm thực nghiệm trọng tâm (tách lớp lõi và so sánh \texttt{scikit-learn}~\cite{pedregosa2011sklearn}, mở rộng mạnh Strong Scaling, ma trận lưới $P_{\text{ens}} \times P_{\text{data}} \times T$ cùng cân bằng tải MPI-3 RMA) trên tập UCI Forest Covertype ($581\,012$ mẫu)~\cite{blackard1999covtype} và tập tổng hợp $1$ triệu mẫu.
+    \item \textbf{Đo đạc hiệu năng trên dữ liệu thực tế và dữ liệu triệu mẫu:} Thực hiện $3$ nhóm thực nghiệm trọng tâm (tách lớp lõi và so sánh \texttt{scikit-learn}~\cite{pedregosa2011sklearn}, mở rộng mạnh Strong Scaling giữa ba mô hình song song, và cân bằng tải động MPI-3 RMA) trên tập UCI Forest Covertype ($581\,012$ mẫu)~\cite{blackard1999covtype} và tập tổng hợp $1$ triệu mẫu.
 \end{enumerate}
 
 \section*{Bố cục của báo cáo}
@@ -28,6 +28,6 @@ Ngoài Lời mở đầu và Tài liệu tham khảo, nội dung báo cáo gồm
     \item \textbf{Chương 1: Cơ sở lý thuyết và Mô hình song song cho Random Forest} -- Trình bày thuật toán RF, lấy mẫu \textit{Weighted Poisson(1)}, lượng tử hóa histogram, trừ biểu đồ, ba mô hình song song và các thước đo hiệu năng (Speedup, Efficiency, LIF, định luật Amdahl, mô hình truyền thông Hockney~\cite{hockney1994}).
     \item \textbf{Chương 2: Thiết kế Kiến trúc 2D-HistRF} -- Trình bày lưới tiến trình 2D, các kỹ thuật tối ưu lõi tính toán, điều phối song song (\texttt{RMA} và \texttt{Allreduce}), suy luận CSR và phân tích độ phức tạp.
     \item \textbf{Chương 3: Hiện thực Hệ thống} -- Mô tả kiến trúc các phân hệ chức năng, bố cục bộ nhớ tối ưu bộ nhớ đệm, luồng thực thi phân tán, các sự cố kỹ thuật thực tế đã khắc phục và ma trận kiểm thử tự động.
-    \item \textbf{Chương 4: Thực nghiệm và Đánh giá Hiệu năng} -- Phân tích 7 biểu đồ và các bảng số liệu đo đạc thực tế trên hệ thống 8 nhân vật lý / 16 luồng logic.
+    \item \textbf{Chương 4: Thực nghiệm và Đánh giá Hiệu năng} -- Phân tích 5 biểu đồ và các bảng số liệu đo đạc thực tế trên hệ thống 8 nhân vật lý / 16 luồng logic.
     \item \textbf{Chương 5: Kết luận và Hướng Phát triển} -- Tóm tắt đóng góp, nêu rõ các giới hạn phần cứng/truyền thông quan sát được và hướng mở rộng sang cụm đa nút, GPU.
 \end{itemize}

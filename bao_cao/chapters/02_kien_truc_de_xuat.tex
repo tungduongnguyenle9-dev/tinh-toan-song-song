@@ -18,6 +18,7 @@ e &= \left\lfloor \frac{r}{P_{\text{data}}} \right\rfloor \in \{0, \dots, P_{\te
 d &= r \bmod P_{\text{data}} \in \{0, \dots, P_{\text{data}}-1\}.
 \end{aligned}
 \end{equation}
+Trong đó: $r \in \{0, \dots, P-1\}$ là chỉ số (rank) toàn cục của tiến trình; $P_{\text{ens}}$ và $P_{\text{data}}$ lần lượt là số hàng (nhóm cây) và số cột (lát dữ liệu) của lưới tiến trình; $e$ là chỉ số hàng (nhóm cây phụ trách) và $d$ là chỉ số cột (lát dữ liệu phụ trách) của tiến trình $r$.
 Từ tập tiến trình toàn cục, bộ điều phối tách thành hai nhóm giao tiếp trực giao:
 \begin{itemize}
     \item \textbf{Nhóm giao tiếp theo dữ liệu (hàng $e$)}: Gồm $P_{\text{data}}$ tiến trình xây chung một nhóm cây. Mỗi tiến trình giữ $1/P_{\text{data}}$ số mẫu huấn luyện và kiểm thử, phối hợp thực hiện phép \texttt{Allreduce} để cộng tổng biểu đồ cục bộ.
@@ -28,6 +29,7 @@ Từ tập tiến trình toàn cục, bộ điều phối tách thành hai nhóm
     t_e(e) &= t_s(e) + \left\lfloor \frac{M}{P_{\text{ens}}} \right\rfloor + \mathbf{1}_{\{e < M \bmod P_{\text{ens}}\}}.
     \end{aligned}
     \end{equation}
+    Trong đó: $t_s(e)$ và $t_e(e)$ lần lượt là chỉ số cây bắt đầu và kết thúc của nhóm $e$; $M$ là tổng số cây trong rừng; và $\mathbf{1}_{\{\cdot\}}$ là hàm chỉ báo (nhận $1$ khi điều kiện đúng, $0$ khi sai) nhằm phân bổ đều số cây dư $M \bmod P_{\text{ens}}$ cho các nhóm đầu.
 \end{itemize}
 
 Chỉ bằng cặp tham số $(P_{\text{ens}}, P_{\text{data}})$, hệ thống vận hành thống nhất cả $5$ chế độ kiến trúc như trình bày ở Bảng~\ref{tab:arch_modes}.
@@ -180,7 +182,7 @@ Khi phân tách nút, thuật toán phân hoạch Hoare đổi chỗ đồng th�
     \Phi = \frac{\sum_{c=0}^{K-1} L_c^2}{n_L} + \frac{\sum_{c=0}^{K-1} R_c^2}{n_R},
     \label{eq:ch2_gini_proxy}
     \end{equation}
-    chỉ cập nhật điểm cắt tốt nhất khi điểm mới vượt điểm hiện tại lớn hơn ngưỡng $10^{-12}$. Kết hợp làm tròn xác suất tới $11$ chữ số thập phân trước khi chọn nhãn cuối cùng, cả $5$ kiến trúc đạt \textbf{tương đồng tuyệt đối từng bit} về cấu trúc cây và mã băm dự đoán MD5.
+    trong đó $L_c, R_c$ là tổng trọng số mẫu lớp $c$ ở nhánh trái, nhánh phải và $n_L = \sum_c L_c$, $n_R = \sum_c R_c$ là tổng trọng số mỗi nhánh; chỉ cập nhật điểm cắt tốt nhất khi điểm mới vượt điểm hiện tại lớn hơn ngưỡng $10^{-12}$. Kết hợp làm tròn xác suất tới $11$ chữ số thập phân trước khi chọn nhãn cuối cùng, cả $5$ kiến trúc đạt \textbf{tương đồng tuyệt đối từng bit} về cấu trúc cây và mã băm dự đoán MD5.
 \end{itemize}
 
 % =====================================================================
@@ -388,7 +390,7 @@ Gọi $N$ là số mẫu huấn luyện, $N_{\text{test}}$ là số mẫu kiểm
     T_{\text{comp}}(P_{\text{ens}}, P_{\text{data}}, T) \approx \Lambda_{\text{imb}} \cdot \frac{M}{P_{\text{ens}} T} \left[ c_{\text{hist}} \frac{\eta N d_{\text{eff}} m_{\text{try}}}{P_{\text{data}}} + c_{\text{eval}} N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K \right],
     \label{eq:2d_grid_cost}
     \end{equation}
-    trong đó $\Lambda_{\text{imb}} \ge 1$ là hệ số mất cân bằng tải. Lưu ý số hạng đánh giá ngưỡng $c_{\text{eval}} N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K$ không giảm theo $P_{\text{data}}$ (mọi tiến trình đều tự quét biểu đồ toàn cục), đóng vai trò phần tuần tự theo định luật Amdahl dọc trục $P_{\text{data}}$, nhưng giảm tuyến tính theo $P_{\text{ens}} T$.
+    trong đó: $\Lambda_{\text{imb}} \ge 1$ là hệ số mất cân bằng tải; $c_{\text{hist}}$ là chi phí tính toán trung bình cho một lượt tích lũy mẫu vào biểu đồ ngăn; $c_{\text{eval}}$ là chi phí đánh giá điểm chia trên một ô ngăn--lớp; $T$ là số luồng \texttt{Numba} mỗi tiến trình; và các đại lượng $M, N, d_{\text{eff}}, N_{\text{int}}, m_{\text{try}}, \bar{B}_{\text{eff}}, K, \eta$ như đã định nghĩa ở trên. Lưu ý số hạng đánh giá ngưỡng $c_{\text{eval}} N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K$ không giảm theo $P_{\text{data}}$ (mọi tiến trình đều tự quét biểu đồ toàn cục), đóng vai trò phần tuần tự theo định luật Amdahl dọc trục $P_{\text{data}}$, nhưng giảm tuyến tính theo $P_{\text{ens}} T$.
 
     \item \textbf{Chi phí truyền thông \texttt{Allreduce} $T_{\text{comm\_allreduce}}$:} Gọi $R_{\text{rounds}}$ là tổng số lượt \texttt{Allreduce} qua tất cả các vòng mặt trận:
     \begin{equation}
@@ -398,12 +400,13 @@ Gọi $N$ là số mẫu huấn luyện, $N_{\text{test}}$ là số mẫu kiểm
     \end{aligned}
     \label{eq:allreduce_comm}
     \end{equation}
+    Trong đó: số hạng thứ nhất biểu thị tổng độ trễ khởi tạo của $R_{\text{rounds}}$ lượt \texttt{Allreduce} theo thuật toán cây/vòng hai pha trên $P_{\text{data}}$ tiến trình; số hạng thứ hai là chi phí băng thông theo mô hình Hockney $(\alpha, \beta)$ với hệ số $4$ ứng với $4\,\text{byte}$ cho mỗi ô đếm \texttt{int32} của bảng biểu đồ, và $\frac{M}{P_{\text{ens}}} N_{\text{int}} m_{\text{try}} \bar{B}_{\text{eff}} K$ là tổng số ô biểu đồ cần đồng bộ trên mỗi hàng lưới.
     Ở tầng sâu $\ell$, số mẫu trung bình tại nút chỉ còn $\approx \eta N / 2^\ell$. Khi vượt qua ngưỡng chuyển pha:
     \begin{equation}
     \bar{B}_{\text{eff}} \cdot K \;>\; \frac{\eta N}{2^\ell P_{\text{data}}},
     \label{eq:crossover_cond}
     \end{equation}
-    kích thước bảng histogram cần đồng bộ lớn hơn chính số mẫu cần quét trên mỗi tiến trình. Trên tập đặc trưng liên tục dày (như Synthetic 1M có $\bar{B}_{\text{eff}} = 256, K = 8 \Rightarrow 2\,048$ ô/cột), tại $P_{\text{data}} = 8$ ở tầng $\ell = 8$, mỗi tiến trình chỉ còn $\approx 247$ mẫu/nút $\ll 2\,048$, khiến \texttt{data\_allreduce} nghẽn nặng vì truyền histogram thưa. Trái lại, trên tập UCI Covertype nhờ nhiều cột nhị phân rút về $B_{\text{eff}} = 2$ ($B_{\text{eff}} \cdot K = 14$ ô, nhỏ hơn $146\times$), lưu lượng~\eqref{eq:allreduce_comm} giảm mạnh và khả năng mở rộng cải thiện rõ rệt. Lưới 2D (\texttt{hybrid\_2d}) tăng vế phải trong~\eqref{eq:crossover_cond} lên $P_{\text{ens}}$ lần và giảm truyền thông~\eqref{eq:allreduce_comm} đi $P_{\text{ens}}$ lần.
+    trong đó: vế trái $\bar{B}_{\text{eff}} \cdot K$ là số ô trung bình của bảng biểu đồ cần truyền cho một đặc trưng; vế phải $\frac{\eta N}{2^\ell P_{\text{data}}}$ là số mẫu hoạt động trung bình mà mỗi tiến trình xử lý tại một nút ở tầng độ sâu $\ell$. Khi bất đẳng thức~\eqref{eq:crossover_cond} xảy ra, kích thước bảng histogram cần đồng bộ lớn hơn chính số mẫu cần quét trên mỗi tiến trình. Trên tập đặc trưng liên tục dày (như Synthetic 1M có $\bar{B}_{\text{eff}} = 256, K = 8 \Rightarrow 2\,048$ ô/cột), tại $P_{\text{data}} = 8$ ở tầng $\ell = 8$, mỗi tiến trình chỉ còn $\approx 247$ mẫu/nút $\ll 2\,048$, khiến \texttt{data\_allreduce} nghẽn nặng vì truyền histogram thưa. Trái lại, trên tập UCI Covertype nhờ nhiều cột nhị phân rút về $B_{\text{eff}} = 2$ ($B_{\text{eff}} \cdot K = 14$ ô, nhỏ hơn $146\times$), lưu lượng~\eqref{eq:allreduce_comm} giảm mạnh và khả năng mở rộng cải thiện rõ rệt. Lưới 2D (\texttt{hybrid\_2d}) tăng vế phải trong~\eqref{eq:crossover_cond} lên $P_{\text{ens}}$ lần và giảm truyền thông~\eqref{eq:allreduce_comm} đi $P_{\text{ens}}$ lần.
 
     \item \textbf{Chi phí gộp xác suất khi suy luận $T_{\text{pred\_reduce}}$:}
     \begin{equation}
@@ -413,5 +416,5 @@ Gọi $N$ là số mẫu huấn luyện, $N_{\text{test}}$ là số mẫu kiểm
     \end{aligned}
     \label{eq:pred_reduce_cost}
     \end{equation}
-    Thay vì đổ toàn bộ $8 N_{\text{test}} K$ byte về Rank~0 như \textit{Model-Parallel}, lưới 2D chia phép cộng xác suất song song trên $P_{\text{data}}$ cột và chỉ gom nhãn \texttt{uint8} $1\,\text{byte/mẫu}$ về Rank~0.
+    Trong đó: $\mathbf{1}_{\{P_{\text{ens}} > 1\}}$ và $\mathbf{1}_{\{P_{\text{data}} > 1\}}$ là các hàm chỉ báo kích hoạt pha gộp xác suất dọc cột và gom nhãn dọc hàng; $8 N_{\text{test}} K / P_{\text{data}}$ (byte) là dung lượng ma trận xác suất \texttt{float64} ($8\,\text{byte/phần tử}$) trên mỗi lát dữ liệu kiểm thử; và $N_{\text{test}}$ (byte) là dung lượng vector nhãn dự đoán cuối cùng kiểu \texttt{uint8} ($1\,\text{byte/mẫu}$). Thay vì đổ toàn bộ $8 N_{\text{test}} K$ byte về Rank~0 như \textit{Model-Parallel}, lưới 2D chia phép cộng xác suất song song trên $P_{\text{data}}$ cột và chỉ gom nhãn \texttt{uint8} $1\,\text{byte/mẫu}$ về Rank~0.
 \end{itemize}

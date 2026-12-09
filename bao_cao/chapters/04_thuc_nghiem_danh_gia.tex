@@ -1,7 +1,7 @@
 \chapter{THỰC NGHIỆM VÀ ĐÁNH GIÁ HIỆU NĂNG}
 \label{ch:thuc_nghiem}
 
-Chương này đánh giá hiệu năng tính toán song song của hệ thống \textbf{2D-HistRF} qua bốn nhóm thực nghiệm trọng tâm. Mọi phép đo đều tuân thủ quy chuẩn đã nêu ở Chương~\ref{ch:hien_thuc}: làm ấm trình biên dịch JIT trước khi bấm giờ, giới hạn một luồng cho các thư viện toán học nền để tránh xung đột với \texttt{Numba}, lặp số lần lẻ ($3$ hoặc $5$ lần) lấy giá trị trung vị và kiểm tra chéo mã băm dự đoán MD5 để bảo đảm kết quả song song khớp từng bit với bản tuần tự.
+Chương này đánh giá hiệu năng tính toán song song của hệ thống \textbf{2D-HistRF} qua ba nhóm thực nghiệm trọng tâm. Mọi phép đo đều tuân thủ quy chuẩn đã nêu ở Chương~\ref{ch:hien_thuc}: làm ấm trình biên dịch JIT trước khi bấm giờ, giới hạn một luồng cho các thư viện toán học nền để tránh xung đột với \texttt{Numba}, lặp số lần lẻ ($3$ hoặc $5$ lần) lấy giá trị trung vị và kiểm tra chéo mã băm dự đoán MD5 để bảo đảm kết quả song song khớp từng bit với bản tuần tự.
 
 % =====================================================================
 \section{Cấu hình phần cứng, Tập dữ liệu và Kịch bản đo}
@@ -153,68 +153,14 @@ Số liệu ở Bảng~\ref{tab:exp2_strong_scaling}, Hình~\ref{fig:exp2a_stron
 \end{itemize}
 
 % =====================================================================
-\section{Thực nghiệm 3: Ma trận lưới 2D \texorpdfstring{$P_{\text{ens}} \times P_{\text{data}} \times T$}{P\_ens x P\_data x T} và Quá tải luồng (\texorpdfstring{\texttt{Exp~3}}{Exp 3})}
+\section{Thực nghiệm 3: So sánh cân bằng tải MPI-3 RMA (\texorpdfstring{\texttt{Exp~3}}{Exp 3})}
 % =====================================================================
 
-Để tìm điểm cân bằng tối ưu giữa số tiến trình MPI ($P = P_{\text{ens}} \times P_{\text{data}}$) và số luồng \texttt{Numba} ($T$) trên máy $8$ nhân vật lý / $16$ luồng logic, nhóm khảo sát $19$ cấu hình trên Synthetic $1\text{M}$ ($32$ cây, $d_{\max}=12$, $B=64$). Toàn bộ $19$ cấu hình từ $1\times 1\times 1$ đến $8\times 1\times 8$ đều đạt mã MD5 đồng nhất \texttt{e8c72af16ff4}.
+Thực nghiệm~3 đánh giá ba chiến lược điều phối cây trên nhánh Model-Parallel (\texttt{model\_static}, \texttt{model\_mw}, \texttt{model\_rma}) trên tập Covertype ($64$ cây, $d_{\max}=14$, $B=256$) dưới hai phân bố độ sâu: đồng nhất (\texttt{uniform}) và lệch đuôi nặng (\texttt{heterogeneous}). Mọi cấu hình đều cho kết quả khớp tuyệt đối (cùng MD5 \texttt{3e05536ac22a} ở \texttt{uniform} và \texttt{749ae42d5fa4} ở \texttt{heterogeneous}).
 
 \begin{table}[htbp]
 \centering
-\caption{Kết quả tiêu biểu trong ma trận $19$ cấu hình (\texttt{Exp~3}) trên Synthetic $1\text{M}$ ($32$ cây, tất cả MD5=\texttt{e8c72af16ff4}).}
-\label{tab:exp4_2d_matrix}
-\small
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.14}
-\begin{tabularx}{\textwidth}{@{} l l c R R R R @{}}
-\toprule
-\textbf{Cấu hình ($P_{\text{ens}}\!\times\!P_{\text{data}}\!\times\!T$)} & \textbf{Nhóm} & \textbf{$W$} & \textbf{Train (s)} & \textbf{Speedup} & \textbf{USS (MB)} & \textbf{Eff/$W$} \\
-\midrule
-\texttt{1x1x1 (Baseline)} & Baseline & $1$ & $15{,}82$ & $1{,}00\times$ & $217{,}1$ & $100{,}0\%$ \\
-\texttt{1x1x8 (Pure Numba)} & Pure Numba & $8$ & $2{,}82$ & $5{,}61\times$ & $\mathbf{222{,}4}$ & $\mathbf{70{,}1\%}$ \\
-\texttt{1x1x16 (Pure Numba HT)} & Pure Numba & $16$ & $\mathbf{2{,}64}$ & $\mathbf{5{,}99\times}$ & $\mathbf{222{,}7}$ & $37{,}4\%$ \\
-\texttt{8x1x1 (Pure MPI Model)} & Pure MPI & $8$ & $2{,}97$ & $5{,}34\times$ & $1\,273{,}2$ & $66{,}7\%$ \\
-\texttt{2x1x4 (Hybrid 1D)} & Hybrid 1D & $8$ & $2{,}95$ & $5{,}36\times$ & $\mathbf{340{,}3}$ & $67{,}1\%$ \\
-\texttt{4x1x2 (Hybrid 1D)} & Hybrid 1D & $8$ & $2{,}93$ & $5{,}39\times$ & $636{,}9$ & $67{,}4\%$ \\
-\texttt{1x8x1 (Pure MPI Data)} & Pure Data & $8$ & $9{,}85$ & $1{,}61\times$ & $1\,187{,}9$ & $20{,}1\%$ \\
-\texttt{2x2x2 (Hybrid 2D+T)} & Hybrid 2D+T & $8$ & $6{,}92$ & $2{,}29\times$ & $718{,}3$ & $28{,}6\%$ \\
-\texttt{4x2x2 (Hybrid 2D+T HT)} & Hybrid 2D+T & $16$ & $\mathbf{5{,}00}$ & $\mathbf{3{,}16\times}$ & $1\,283{,}2$ & $19{,}8\%$ \\
-\texttt{4x1x8 (Oversub 32w)} & Oversub ($>16$) & $32$ & $2{,}78$ & $5{,}70\times$ & $654{,}5$ & $17{,}8\%$ \\
-\texttt{8x1x4 (Oversub 32w)} & Oversub ($>16$) & $32$ & $3{,}02$ & $5{,}24\times$ & $1\,289{,}5$ & $16{,}4\%$ \\
-\texttt{8x1x8 (Oversub 64w)} & Oversub ($>16$) & $64$ & $2{,}56$ & $6{,}17\times$ & $1\,300{,}0$ & $\mathbf{9{,}6\%}$ \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.92\textwidth]{images/fig_exp3a_2d_ranking.png}
-\caption[Kết quả Thực nghiệm 3: Xếp hạng tăng tốc 19 cấu hình lưới 2D]{Kết quả Thực nghiệm~3: Xếp hạng hệ số tăng tốc của $19$ cấu hình lưới $P_{\text{ens}} \times P_{\text{data}} \times T$ trên Synthetic $1\text{M}$ ($32$ cây).}
-\label{fig:exp3a_2d_ranking}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.92\textwidth]{images/fig_exp3b_pareto.png}
-\caption[Kết quả Thực nghiệm 3: Biên Pareto giữa tăng tốc và bộ nhớ USS]{Kết quả Thực nghiệm~3: Biên Pareto đánh đổi giữa hệ số tăng tốc, tổng bộ nhớ USS và hiện tượng bão hòa khi quá tải luồng ($W > 16$).}
-\label{fig:exp3b_pareto}
-\end{figure}
-
-Biên Pareto trên Hình~\ref{fig:exp3a_2d_ranking}, Hình~\ref{fig:exp3b_pareto} và Bảng~\ref{tab:exp4_2d_matrix} rút ra ba kết luận thực tiễn quan trọng cho việc cấu hình hệ thống:
-\begin{enumerate}
-    \item \textbf{Hybrid 1D (\texttt{2x1x4}) giải quyết đánh đổi RAM trên một nút:} Trong phạm vi $W = 8$ nhân vật lý, \texttt{Pure Numba 1x1x8} ($2{,}82\,\text{s}$, $5{,}61\times$) chỉ tốn $222{,}4\,\text{MB}$ USS vì mọi luồng dùng chung một tiến trình Python duy nhất; còn \texttt{Pure MPI 8x1x1} ($2{,}97\,\text{s}$) tốn tới $1\,273{,}2\,\text{MB}$. Tổ hợp \texttt{Hybrid 1D 2x1x4} ($2{,}95\,\text{s}$, $5{,}36\times$) cho tốc độ ngang ngửa \texttt{Pure MPI 8x1x1} nhưng tiết kiệm tới \textbf{$3{,}74\times$} bộ nhớ USS ($340{,}3\,\text{MB}$).
-    \item \textbf{Đa luồng \texttt{Numba} tăng tốc mạnh cho nhánh \texttt{Hybrid 2D}:} Thay vì dùng \texttt{1x8x1} ($9{,}85\,\text{s}$, $1{,}61\times$), kết hợp lưới 2D với đa luồng \texttt{Numba} theo mẫu \texttt{4x2x2} giúp thời gian giảm xuống còn $5{,}00\,\text{s}$ ($3{,}16\times$ --- nhanh gần gấp đôi \texttt{Pure Data 1x8x1}) nhờ tận dụng song song đa luồng ngay bên trong các lát dữ liệu nhỏ mà không làm phình kích thước nhóm \texttt{Allreduce}.
-    \item \textbf{Tác động của quá tải luồng ($W = 32$ và $64$):} Nhờ kích hoạt chế độ nhường CPU khi tiến trình rỗi và nhánh \texttt{model\_static} không giao tiếp trong khi dựng cây, hệ thống tránh được treo CPU do chờ tích cực. Tuy vậy, khi đẩy $W$ lên $32$--$64$ luồng vượt xa $16$ luồng phần cứng: \texttt{8x1x4 (32w)} chậm đi còn $3{,}02\,\text{s}$ (chậm hơn cả \texttt{8x1x1}), \texttt{4x1x8 (32w)} ($2{,}78\,\text{s}$) chậm hơn \texttt{1x1x16} ($2{,}64\,\text{s}$), còn \texttt{8x1x8 (64w)} chỉ đạt $6{,}17\times$ dù dùng gấp $4\times$ số luồng và $5{,}8\times$ bộ nhớ ($1\,300\,\text{MB}$ vs $222{,}7\,\text{MB}$), kéo hiệu suất mỗi luồng sụp xuống chỉ còn \textbf{$9{,}6\%$}. Do đó, cần giữ chặt điều kiện $P \times T \le N_{\text{logical}}$.
-\end{enumerate}
-
-% =====================================================================
-\section{Thực nghiệm 4: So sánh cân bằng tải MPI-3 RMA (\texorpdfstring{\texttt{Exp~4}}{Exp 4})}
-% =====================================================================
-
-Thực nghiệm~4 đánh giá ba chiến lược điều phối cây trên nhánh Model-Parallel (\texttt{model\_static}, \texttt{model\_mw}, \texttt{model\_rma}) trên tập Covertype ($64$ cây, $d_{\max}=14$, $B=256$) dưới hai phân bố độ sâu: đồng nhất (\texttt{uniform}) và lệch đuôi nặng (\texttt{heterogeneous}). Mọi cấu hình đều cho kết quả khớp tuyệt đối (cùng MD5 \texttt{3e05536ac22a} ở \texttt{uniform} và \texttt{749ae42d5fa4} ở \texttt{heterogeneous}).
-
-\begin{table}[htbp]
-\centering
-\caption{Hiệu quả cân bằng tải (\texttt{Exp~4}) giữa Static, Master--Worker và Lock-Free MPI-3 RMA trên Covertype.}
+\caption{Hiệu quả cân bằng tải (\texttt{Exp~3}) giữa Static, Master--Worker và Lock-Free MPI-3 RMA trên Covertype.}
 \label{tab:exp5_rma_sched}
 \small
 \renewcommand{\arraystretch}{1.15}
@@ -242,7 +188,7 @@ Thực nghiệm~4 đánh giá ba chiến lược điều phối cây trên nhán
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{images/fig_rma_scheduling.png}
-\caption{Kết quả Thực nghiệm~4: So sánh thời gian huấn luyện và hệ số mất cân bằng tải $\mathrm{LIF}$ giữa chia tĩnh, Master--Worker và hồ tác vụ không khóa MPI-3 RMA trên hai hồ sơ độ sâu cây.}
+\caption{Kết quả Thực nghiệm~3: So sánh thời gian huấn luyện và hệ số mất cân bằng tải $\mathrm{LIF}$ giữa chia tĩnh, Master--Worker và hồ tác vụ không khóa MPI-3 RMA trên hai hồ sơ độ sâu cây.}
 \label{fig:rma_scheduling}
 \end{figure}
 
