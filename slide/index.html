@@ -2255,13 +2255,13 @@
       </section>
 
       <!-- ============================================================
-           SLIDE 15: PHẦN 4 — 4 THƯỚC ĐO TÍNH TOÁN SONG SONG
+           SLIDE 15: PHẦN 4 — 3 THƯỚC ĐO TÍNH TOÁN SONG SONG
            ============================================================ -->
       <section class="slide" data-slide="15">
-        <h2 class="slide-title">Bốn thước đo cốt lõi trong tính toán song song</h2>
+        <h2 class="slide-title">Ba thước đo cốt lõi trong tính toán song song</h2>
 
         <div class="slide-body">
-          <div class="grid-2x2">
+          <div class="grid-2x2" style="grid-template-columns: repeat(3, 1fr); gap: 36px; align-content: center;">
             <div class="metric-cell">
               <div class="metric-cell-head">
                 <div class="metric-cell-num">1</div>
@@ -2277,7 +2277,7 @@
                 <div class="metric-cell-title">Mô hình mạng Hockney</div>
               </div>
               <p>Thời gian truyền thông gồm <strong>độ trễ khởi tạo</strong> (mỗi lần gọi MPI) cộng với <strong>lượng dữ liệu gửi</strong>. Gọi quá nhiều thông điệp nhỏ hoặc truyền qua quá đông rank sẽ làm mạng áp đảo tính toán.</p>
-              <div class="metric-cell-law">Ứng dụng trong Exp 2: giải thích Batched Allreduce và lưới 2D giảm 5–6× chờ mạng.</div>
+              <div class="metric-cell-law">Ứng dụng trong Exp 2: giải thích Batched Allreduce và lưới 2D giảm 6× chờ mạng.</div>
             </div>
 
             <div class="metric-cell">
@@ -2287,15 +2287,6 @@
               </div>
               <p>Đo chênh lệch giữa <strong>tiến trình chạy lâu nhất</strong> và <strong>thời gian trung bình</strong> của toàn cụm. Hệ số càng sát mốc <strong>1,0</strong> thì thời gian các máy khác đứng chờ rào chắn càng nhỏ.</p>
               <div class="metric-cell-law">Ứng dụng trong Exp 3: chứng minh MPI-3 RMA kéo LIF từ 1,42 xuống 1,07.</div>
-            </div>
-
-            <div class="metric-cell">
-              <div class="metric-cell-head">
-                <div class="metric-cell-num">4</div>
-                <div class="metric-cell-title">Tăng tốc so với chuẩn &amp; Độ chính xác</div>
-              </div>
-              <p>Đo <strong>tỷ số thời gian huấn luyện</strong> giữa hệ thống đề xuất và thư viện tiêu chuẩn (<span class="mono">scikit-learn</span>) trên cùng phần cứng, đồng thời đối chiếu <strong>độ chính xác dự đoán</strong> sau nén dữ liệu.</p>
-              <div class="metric-cell-law">Ứng dụng trong Exp 1: đạt tốc độ 15,83× trên Synthetic 1M và giữ độ chính xác gần như tương đương.</div>
             </div>
           </div>
         </div>
@@ -2312,36 +2303,35 @@
            SLIDE 16: PHẦN 4 — CẤU HÌNH ĐO ĐẠC & HAI THÁI CỰC DỮ LIỆU
            ============================================================ -->
       <section class="slide" data-slide="16">
-        <h2 class="slide-title">Cấu hình đo đạc và hai thái cực dữ liệu kiểm thử</h2>
+        <h2 class="slide-title">Cấu hình máy và hai thái cực dữ liệu kiểm thử</h2>
 
         <div class="slide-body">
           <div class="split-half">
-            <!-- Left: Hardware & Measurement Discipline -->
+            <!-- Left: Machine Configuration Only -->
             <div>
-              <div class="col-section-head">1. Môi trường phần cứng &amp; Kỷ luật đo</div>
-              <div class="step-list">
-                <div class="step-row">
-                  <div class="step-num">1</div>
-                  <div>
-                    <h4>Intel Core i9-9880H · 32 GB RAM</h4>
-                    <p><strong>8 nhân vật lý / 16 luồng logic</strong> (2,30 GHz); cấu hình bộ nhớ 32 GB cho phép kiểm thử toàn diện trên dữ liệu quy mô triệu mẫu.</p>
-                  </div>
-                </div>
-                <div class="step-row">
-                  <div class="step-num">2</div>
-                  <div>
-                    <h4>Ngăn xếp phần mềm chuẩn hóa</h4>
-                    <p><span class="mono">Python 3.11</span>, <span class="mono">Numba 0.68.1</span>, <span class="mono">mpi4py 4.1.2</span>, <strong><span class="mono">Open MPI 5.0.11</span></strong> (khắc phục lỗi treo cửa sổ RMA của MPICH) và <span class="mono">scikit-learn 1.9.1</span>.</p>
-                  </div>
-                </div>
-                <div class="step-row">
-                  <div class="step-num">3</div>
-                  <div>
-                    <h4>Quy trình đo lặp trung vị không nhiễu</h4>
-                    <p>Làm ấm <strong>JIT Warmup</strong> trước khi bấm giờ, ghim <span class="mono">OMP/BLAS = 1</span> tránh xung đột luồng, chạy lặp 3 lần lấy <strong>giá trị trung vị</strong> và kiểm tra <strong>MD5</strong>.</p>
-                  </div>
-                </div>
-              </div>
+              <div class="col-section-head">1. Cấu hình máy thực nghiệm</div>
+              <table class="matrix-table" style="margin-top: 0;">
+                <thead>
+                  <tr>
+                    <th style="width: 34%;">Thành phần</th>
+                    <th style="width: 66%;">Thông số</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Vi xử lý</td>
+                    <td><strong>Intel Core i9-9880H</strong> @ <span class="mono">2,30 GHz</span></td>
+                  </tr>
+                  <tr>
+                    <td>Nhân &amp; luồng</td>
+                    <td><strong>8 nhân vật lý / 16 luồng logic</strong></td>
+                  </tr>
+                  <tr>
+                    <td>Bộ nhớ RAM</td>
+                    <td><strong>32 GB RAM</strong></td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
 
             <!-- Right: Two Contrasting Datasets -->
@@ -2454,9 +2444,6 @@
                 <text x="186" y="364" text-anchor="end" fill="#111111" font-family="Inter, sans-serif" font-weight="700" font-size="12.5">RMA 8×1 (B=64)</text>
                 <rect x="195" y="348" width="51" height="22" fill="#d97706" />
                 <text x="254" y="364" fill="#d97706" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12.5">3,25s (7,71× nhanh hơn)</text>
-
-                <!-- Baseline note -->
-                <text x="12" y="396" fill="#525866" font-family="Inter, sans-serif" font-size="11.5">Độ chính xác — Synthetic 1M: 2D-HistRF 0,9492 vs sklearn 0,9501 · Covertype: 0,7735 vs 0,8071</text>
               </svg>
             </div>
 
@@ -2491,7 +2478,7 @@
            SLIDE 18: EXP 2 — STRONG SCALING 3 MÔ HÌNH (PURE SVG CHART)
            ============================================================ -->
       <section class="slide" data-slide="18">
-        <h2 class="slide-title"><span class="t-primary">Exp 2:</span> Lưới lai 2D cắt giảm 5–6× thời gian chờ Allreduce</h2>
+        <h2 class="slide-title"><span class="t-primary">Exp 2:</span> Lưới lai 2D cắt giảm 6× thời gian chờ Allreduce</h2>
 
         <div class="slide-body">
           <div class="split-exp">
@@ -2575,24 +2562,24 @@
 
                 <text x="180" y="390" text-anchor="end" fill="#111111" font-family="Inter, sans-serif" font-weight="700" font-size="12">Hybrid 2D (4×2)</text>
                 <rect x="190" y="376" width="54" height="18" fill="#d97706" />
-                <text x="252" y="390" fill="#d97706" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">0,73s (giảm 6,0× · Covertype giảm 5,0×)</text>
+                <text x="252" y="390" fill="#d97706" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">0,73s (giảm 6,0× so với Data 1D)</text>
               </svg>
             </div>
 
             <!-- Right: Hero KPI + 3 Insights -->
             <div class="exp-side">
               <div class="exp-hero-kpi">
-                <div class="exp-hero-num">5–6×</div>
+                <div class="exp-hero-num">6,0×</div>
                 <div class="exp-hero-label">Cắt giảm thời gian chờ Allreduce của lưới lai 2D (4×2)</div>
               </div>
               <div class="exp-point">
-                <strong>Model-Parallel RMA nhanh nhất:</strong> Đạt <strong>7,23×</strong> trên Covertype (<span class="mono">P=16</span>) và <strong>4,59×</strong> trên Synthetic 1M (<span class="mono">P=12</span>) vì không trao đổi biểu đồ.
+                <strong>Model-Parallel RMA nhanh nhất:</strong> Đạt đỉnh <strong>4,59×</strong> (<span class="mono">3,67s</span>) tại <span class="mono">P=12</span> vì không trao đổi biểu đồ; giảm nhẹ ở <span class="mono">P=16</span> do nghẽn tốc độ đọc RAM.
               </div>
               <div class="exp-point">
                 <strong>Data-Parallel 1D đụng trần Hockney:</strong> Trên dữ liệu dày đặc, chờ <span class="mono">Allreduce</span> vọt lên <strong>60,3%</strong> ở <span class="mono">P=16</span>, kéo tốc độ tụt về <strong>1,06×</strong>.
               </div>
               <div class="exp-point">
-                <strong>Lưới lai 2D giải cứu truyền thông:</strong> Nhanh gần gấp đôi Data-Parallel 1D; toàn bộ <strong>30/30 lượt chạy</strong> khớp mã MD5 (<span class="mono">e8c72af16ff4</span>).
+                <strong>Lưới lai 2D giải cứu truyền thông:</strong> Nhanh gần gấp đôi Data-Parallel 1D; toàn bộ <strong>15/15 cấu hình</strong> khớp mã MD5 (<span class="mono">e8c72af16ff4</span>).
               </div>
             </div>
           </div>
@@ -2617,9 +2604,10 @@
             <!-- Left: Grouped Vertical Bar Chart (Wall Time + LIF annotations) -->
             <div class="exp-chart-box">
               <svg viewBox="0 0 680 410" width="100%" height="auto" role="img" aria-label="So sánh thời gian huấn luyện và LIF của Static, Master-Worker và MPI-3 RMA">
-                <text x="12" y="22" fill="#111111" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">CÂY LỆCH ĐỘ SÂU (HETEROGENEOUS) — THỜI GIAN (s) VÀ HỆ SỐ LỆCH TẢI LIF</text>
+                <text x="12" y="22" fill="#111111" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">CÂY LỆCH ĐỘ SÂU — THỜI GIAN HUẤN LUYỆN 64 CÂY (s) VÀ HỆ SỐ LIF</text>
 
-                <!-- Legend top-right -->
+                <!-- Axis meaning (top-left) & Legend (top-right) -->
+                <text x="12" y="48" fill="#525866" font-family="Inter, sans-serif" font-size="11">Trục tung: Thời gian huấn luyện (s · thấp hơn = nhanh hơn)</text>
                 <rect x="330" y="38" width="14" height="12" fill="#94a3b8" />
                 <text x="350" y="48" fill="#525866" font-family="Inter, sans-serif" font-size="12">Static</text>
                 <rect x="408" y="38" width="14" height="12" fill="#b91c1c" />
@@ -2650,7 +2638,7 @@
                 <!-- MW: 3.35s -> h=223, y=89 -->
                 <rect x="182" y="89" width="60" height="223" fill="#b91c1c" />
                 <text x="212" y="81" text-anchor="middle" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">3,35s</text>
-                <text x="212" y="66" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-size="11">Mất R0</text>
+                <text x="212" y="66" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-size="11">LIF 1,01 (mất R0)</text>
 
                 <!-- RMA: 2.25s -> h=150, y=162 -->
                 <rect x="254" y="162" width="60" height="150" fill="#0f4c5c" />
