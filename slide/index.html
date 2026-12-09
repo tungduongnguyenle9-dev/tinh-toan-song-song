@@ -1160,7 +1160,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Breiman (2001), Blackard &amp; Dean (1999) — Tập dữ liệu thực UCI Forest Covertype (581 012 mẫu, 54 đặc trưng, 7 lớp).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">2</span>
@@ -1194,8 +1193,7 @@
                     <text x="215" y="100" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="11">… Tk</text>
                   </svg>
                 </div>
-                <p>Một máy đơn giữ toàn bộ dữ liệu trong RAM, dùng nhiều luồng chia nhau xây cây bằng thuật toán <strong>CART sắp xếp chính xác</strong>.</p>
-                <div class="approach-foot">Đại diện: <strong>scikit-learn đa luồng</strong> dùng lõi Cython trên 1 nút tính toán.</div>
+                <p>Một máy đơn giữ toàn bộ dữ liệu trong RAM, dùng nhiều luồng chia nhau xây cây bằng thuật toán <strong>CART sắp xếp chính xác</strong> (như <span class="mono">scikit-learn</span>).</p>
               </div>
             </div>
 
@@ -1224,8 +1222,7 @@
                     <text x="230" y="96" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-weight="600" font-size="11">M/P cây</text>
                   </svg>
                 </div>
-                <p>Phát tán toàn bộ dữ liệu tới mọi tiến trình; mỗi tiến trình <strong>tự xây độc lập</strong> một nhóm cây (chia tĩnh hoặc Master–Worker).</p>
-                <div class="approach-foot">Đặc trưng: <strong>Không giao tiếp</strong> khi huấn luyện, nhưng phải giữ trọn dữ liệu.</div>
+                <p>Phát tán toàn bộ dữ liệu tới mọi tiến trình; mỗi tiến trình <strong>tự xây độc lập</strong> một nhóm cây mà không cần trao đổi biểu đồ qua mạng.</p>
               </div>
             </div>
 
@@ -1258,14 +1255,12 @@
                   </svg>
                 </div>
                 <p>Cắt ngang dữ liệu thành <strong>P lát rời nhau</strong> (<span class="mono">N/P</span> mẫu/rank); cả P tiến trình cùng xây chung từng cây theo tầng qua <span class="mono">Allreduce</span>.</p>
-                <div class="approach-foot">Đặc trưng: <strong>Vượt trần RAM 1 máy</strong>, nhưng phải đồng bộ mạng liên tục.</div>
               </div>
             </div>
           </div>
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Tổng hợp từ Pedregosa et al. (2011 — scikit-learn) và Panda et al. (2009 — PLANET Data-Parallel Tree Learning).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">3</span>
@@ -1447,7 +1442,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Kết quả thực nghiệm Exp 1–4 trên Intel Core i9-9880H (8C/16T).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">6</span>
@@ -1541,7 +1535,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Phương pháp luận biên dịch JIT sang mã máy LLVM và đa luồng chia sẻ bộ nhớ (OpenMP/TBB).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">7</span>
@@ -1671,7 +1664,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Phương pháp luận tiền xử lý lượng tử hóa và xấp xỉ Bootstrap Poisson(1).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">8</span>
@@ -1778,7 +1770,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Thực nghiệm Ablation đơn nhân trên UCI Covertype (581 012 mẫu, 64 cây, độ sâu 14, Intel Core i9-9880H).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">9</span>
@@ -1903,7 +1894,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Đo đạc nén mô hình &amp; suy luận trên UCI Covertype (64 cây, độ sâu 14, Intel Core i9-9880H).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">10</span>
@@ -2013,7 +2003,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Phương pháp luận kiến trúc lưới tiến trình hai chiều trong tính toán phân tán.</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">11</span>
@@ -2067,7 +2056,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Phân tích độ phức tạp bộ nhớ và truyền thông kiến trúc 2D-HistRF.</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">12</span>
@@ -2169,7 +2157,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Phương pháp lập lịch một phía MPI-3 RMA (Hoefler et al., 2015).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">13</span>
@@ -2260,7 +2247,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Thiết kế truyền thông gom lô và chuẩn hóa tính tất định của kiến trúc 2D-HistRF.</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">14</span>
@@ -2306,16 +2292,15 @@
             <div class="metric-cell">
               <div class="metric-cell-head">
                 <div class="metric-cell-num">4</div>
-                <div class="metric-cell-title">Quá tải luồng (Oversubscription)</div>
+                <div class="metric-cell-title">Tăng tốc so với chuẩn &amp; Độ chính xác</div>
               </div>
-              <p>Khi tổng số luồng thực thi (<span class="mono">P × T</span>) vượt quá số luồng logic phần cứng (<strong>16 luồng</strong>), hệ điều hành phải chuyển ngữ cảnh liên tục, làm <strong>sụp hiệu suất từng luồng</strong> và phình RAM.</p>
-              <div class="metric-cell-law">Ứng dụng trong Exp 3: xác định vùng cấu hình tối ưu P × T ≤ 16.</div>
+              <p>Đo <strong>tỷ số thời gian huấn luyện</strong> giữa hệ thống đề xuất và thư viện tiêu chuẩn (<span class="mono">scikit-learn</span>) trên cùng phần cứng, đồng thời đối chiếu <strong>độ chính xác dự đoán</strong> sau nén dữ liệu.</p>
+              <div class="metric-cell-law">Ứng dụng trong Exp 1: đạt tốc độ 15,83× trên Synthetic 1M và giữ độ chính xác gần như tương đương.</div>
             </div>
           </div>
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Amdahl (1967), Hockney (1994), Hoefler et al. (2015) — Hệ quy chiếu lý thuyết đánh giá 3 thực nghiệm Exp 1–3.</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">15</span>
@@ -2339,7 +2324,7 @@
                   <div class="step-num">1</div>
                   <div>
                     <h4>Intel Core i9-9880H · 32 GB RAM</h4>
-                    <p><strong>8 nhân vật lý / 16 luồng logic</strong> (2,30 GHz); theo dõi riêng bộ nhớ độc chiếm thực tế <strong>USS</strong> qua <span class="mono">psutil</span> thay vì chỉ nhìn RSS.</p>
+                    <p><strong>8 nhân vật lý / 16 luồng logic</strong> (2,30 GHz); cấu hình bộ nhớ 32 GB cho phép kiểm thử toàn diện trên dữ liệu quy mô triệu mẫu.</p>
                   </div>
                 </div>
                 <div class="step-row">
@@ -2398,7 +2383,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Thông số hệ thống thực đo trích xuất tự động từ results/benchmark_results.json (64 cây, độ sâu tối đa 14).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">16</span>
@@ -2496,7 +2480,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Thực nghiệm Exp 1b trong results/benchmark_results.json (trung vị 3 lần chạy, Intel Core i9-9880H).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">17</span>
@@ -2616,7 +2599,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Thực nghiệm Exp 2 trong results/benchmark_results.json (64 cây, độ sâu 14, Open MPI 5.0.11).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">18</span>
@@ -2721,7 +2703,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Thực nghiệm Exp 3 (cân bằng tải động) trong results/benchmark_results.json trên UCI Covertype (64 cây).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">19</span>
@@ -2770,7 +2751,6 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Tổng hợp từ 3 thực nghiệm trọng tâm Exp 1–3 trên hệ thống 2D-HistRF.</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">20</span>
