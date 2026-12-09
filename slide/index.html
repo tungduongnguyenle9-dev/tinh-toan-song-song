@@ -1195,7 +1195,7 @@
                   </svg>
                 </div>
                 <p>Một máy đơn giữ toàn bộ dữ liệu trong RAM, dùng nhiều luồng chia nhau xây cây bằng thuật toán <strong>CART sắp xếp chính xác</strong>.</p>
-                <div class="approach-foot">Đại diện: <span class="mono">scikit-learn</span> (<span class="mono">n_jobs</span>) dùng lõi Cython trên 1 nút tính toán.</div>
+                <div class="approach-foot">Đại diện: <strong>scikit-learn đa luồng</strong> dùng lõi Cython trên 1 nút tính toán.</div>
               </div>
             </div>
 
@@ -1224,7 +1224,7 @@
                     <text x="230" y="96" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-weight="600" font-size="11">M/P cây</text>
                   </svg>
                 </div>
-                <p>Phát tán toàn bộ dữ liệu tới mọi tiến trình qua <span class="mono">Bcast</span>; mỗi tiến trình <strong>tự xây độc lập</strong> một nhóm cây (chia tĩnh hoặc Master–Worker).</p>
+                <p>Phát tán toàn bộ dữ liệu tới mọi tiến trình; mỗi tiến trình <strong>tự xây độc lập</strong> một nhóm cây (chia tĩnh hoặc Master–Worker).</p>
                 <div class="approach-foot">Đặc trưng: <strong>Không giao tiếp</strong> khi huấn luyện, nhưng phải giữ trọn dữ liệu.</div>
               </div>
             </div>
@@ -1254,7 +1254,7 @@
                     <line x1="140" y1="80" x2="140" y2="96" stroke="#d97706" stroke-width="1.8" />
                     <line x1="230" y1="80" x2="230" y2="96" stroke="#d97706" stroke-width="1.8" />
                     <rect x="28" y="94" width="224" height="26" fill="#d97706" />
-                    <text x="140" y="111" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="600" font-size="11.5">MPI.Allreduce (mỗi tầng)</text>
+                    <text x="140" y="111" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="600" font-size="11.5">Allreduce (đồng bộ mỗi tầng)</text>
                   </svg>
                 </div>
                 <p>Cắt ngang dữ liệu thành <strong>P lát rời nhau</strong> (<span class="mono">N/P</span> mẫu/rank); cả P tiến trình cùng xây chung từng cây theo tầng qua <span class="mono">Allreduce</span>.</p>
@@ -1306,7 +1306,7 @@
                     <div class="pain-num">2</div>
                     <div>
                       <div class="pain-method-name">Song song 1D theo cây</div>
-                      <div class="pain-method-sub">Model-Parallel · Bcast</div>
+                      <div class="pain-method-sub">Model-Parallel · Phát tán dữ liệu</div>
                     </div>
                   </div>
                 </td>
@@ -1378,19 +1378,19 @@
                 <text x="28" y="42" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" letter-spacing="0.5">TẦNG 2 — PHÂN TÁN MPI HAI CHIỀU (mpi4py · Open MPI 5.0)</text>
 
                 <rect x="28" y="72" width="184" height="100" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.5" />
-                <text x="120" y="102" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">LƯỚI 2D P_ens × P_data</text>
+                <text x="120" y="102" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">LƯỚI HAI CHIỀU</text>
                 <text x="120" y="128" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="13">Hợp nhất Model, Data</text>
                 <text x="120" y="148" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="13">và Hybrid 2D</text>
 
                 <rect x="232" y="72" width="186" height="100" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.5" />
                 <text x="325" y="102" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">MPI-3 RMA KHÔNG KHÓA</text>
-                <text x="325" y="128" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="13">Fetch_and_op 8 byte</text>
+                <text x="325" y="128" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="13">Thao tác nguyên tử 8 byte</text>
                 <text x="325" y="148" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="13">100% CPU (gồm Rank 0)</text>
 
                 <rect x="438" y="72" width="184" height="100" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.5" />
                 <text x="530" y="102" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">BATCHED ALLREDUCE</text>
                 <text x="530" y="128" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="13">Gom lô 16 cây / tầng</text>
-                <text x="530" y="148" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="13">Zero-copy int32</text>
+                <text x="530" y="148" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="13">Đệm phẳng nguyên 32-bit</text>
 
                 <!-- Connector arrows between layers -->
                 <line x1="160" y1="238" x2="160" y2="200" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-up)" />
@@ -1400,16 +1400,16 @@
                 <!-- BOTTOM LAYER: Single-Node Numba -->
                 <rect x="10" y="242" width="630" height="174" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="2" />
                 <rect x="10" y="242" width="630" height="36" fill="#0f4c5c" />
-                <text x="28" y="266" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" letter-spacing="0.5">TẦNG 1 — LÕI ĐƠN NÚT BIÊN DỊCH JIT (Numba LLVM · prange)</text>
+                <text x="28" y="266" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" letter-spacing="0.5">TẦNG 1 — LÕI ĐƠN NÚT BIÊN DỊCH JIT (Numba LLVM)</text>
 
                 <rect x="28" y="296" width="184" height="100" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.5" />
-                <text x="120" y="326" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">HISTOGRAM UINT8</text>
+                <text x="120" y="326" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">HISTOGRAM 8-BIT</text>
                 <text x="120" y="352" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="13">B ≤ 256 · Giảm 4× RAM</text>
                 <text x="120" y="372" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="13">Nén 36,8% Poisson(1)</text>
 
                 <rect x="232" y="296" width="186" height="100" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.5" />
                 <text x="325" y="326" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">FEATURE-MAJOR</text>
-                <text x="325" y="352" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="13">Rút gọn eff_bins[f]</text>
+                <text x="325" y="352" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="13">Rút gọn số ngăn thực tế</text>
                 <text x="325" y="372" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="13">Trừ biểu đồ 2,47×</text>
 
                 <rect x="438" y="296" width="184" height="100" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.5" />
@@ -1482,16 +1482,16 @@
 
                 <!-- Down arrow 1 -->
                 <line x1="300" y1="100" x2="300" y2="140" stroke="#0f4c5c" stroke-width="2.2" marker-end="url(#arr-nb)" />
-                <text x="318" y="125" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="600" font-size="12.5">@njit(nogil=True, cache=True)</text>
+                <text x="318" y="125" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="12.5">Biên dịch JIT · Giải phóng khóa GIL</text>
 
                 <!-- Step 2: Numba LLVM Compiler -->
                 <rect x="24" y="148" width="552" height="86" fill="#0f4c5c" />
                 <text x="300" y="182" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="22" letter-spacing="0.5">TRÌNH BIÊN DỊCH JIT NUMBA → MÃ MÁY LLVM</text>
-                <text x="300" y="210" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="13.5">Dịch 1 lần khi Warmup · Tối ưu thanh ghi &amp; SIMD · Không còn đối tượng Python</text>
+                <text x="300" y="210" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="13.5">Dịch 1 lần khi khởi chạy · Tối ưu thanh ghi &amp; SIMD · Không còn đối tượng Python</text>
 
                 <!-- Down arrow 2 -->
                 <line x1="300" y1="234" x2="300" y2="274" stroke="#0f4c5c" stroke-width="2.2" marker-end="url(#arr-nb)" />
-                <text x="318" y="259" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="600" font-size="12.5">numba.prange(n_trees)</text>
+                <text x="318" y="259" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="12.5">Vòng lặp song song theo cây</text>
 
                 <!-- Step 3: Shared-memory threads -->
                 <rect x="24" y="282" width="552" height="134" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="2" />
@@ -1499,17 +1499,17 @@
 
                 <!-- Thread boxes -->
                 <rect x="44" y="322" width="114" height="36" fill="#0f4c5c" />
-                <text x="101" y="345" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="12">Thread 0</text>
+                <text x="101" y="345" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="12">Luồng 0</text>
                 <rect x="176" y="322" width="114" height="36" fill="#0f4c5c" />
-                <text x="233" y="345" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="12">Thread 1</text>
+                <text x="233" y="345" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="12">Luồng 1</text>
                 <rect x="308" y="322" width="114" height="36" fill="#0f4c5c" />
-                <text x="365" y="345" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="12">… Thread T-1</text>
+                <text x="365" y="345" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="12">… Luồng T-1</text>
                 <rect x="440" y="322" width="116" height="36" fill="#d97706" />
                 <text x="498" y="345" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">0× NHÂN BẢN</text>
 
                 <!-- Shared RAM strip -->
                 <rect x="44" y="372" width="512" height="28" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.2" />
-                <text x="300" y="391" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="600" font-size="12.5">Chung 1 mảng X_binned (uint8) + Bộ đệm làm việc cấp phát sẵn</text>
+                <text x="300" y="391" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-weight="600" font-size="12.5">Chung 1 bản dữ liệu nén 8-bit + Bộ đệm làm việc cấp phát sẵn</text>
               </svg>
             </div>
 
@@ -1518,22 +1518,22 @@
               <div class="icon-row">
                 <div class="icon-dot">1</div>
                 <div>
-                  <h3>Mã máy bản địa tốc độ C (<span class="mono">@njit</span>)</h3>
+                  <h3>Mã máy bản địa tốc độ C</h3>
                   <p>Biên dịch toàn bộ vòng lặp đếm biểu đồ, quét Gini và duyệt cây sang <strong>mã máy LLVM</strong>, xóa bỏ hoàn toàn chi phí trình thông dịch Python.</p>
                 </div>
               </div>
               <div class="icon-row">
                 <div class="icon-dot">2</div>
                 <div>
-                  <h3>Thoát GIL &amp; đa luồng nội nút (<span class="mono">prange</span>)</h3>
-                  <p>Mở khóa <strong><span class="mono">nogil=True</span></strong> để nhiều luồng chạy song song trên <strong>chung một bản dữ liệu RAM</strong>, tiết kiệm bộ nhớ hơn hẳn đa tiến trình MPI.</p>
+                  <h3>Thoát khóa GIL &amp; đa luồng nội nút</h3>
+                  <p>Giải phóng <strong>khóa thông dịch toàn cục (GIL)</strong> để nhiều luồng chạy song song trên <strong>chung một bản dữ liệu RAM</strong>, tiết kiệm bộ nhớ hơn hẳn đa tiến trình.</p>
                 </div>
               </div>
               <div class="icon-row">
                 <div class="icon-dot">3</div>
                 <div>
-                  <h3>Tiền cấp phát bộ đệm &amp; <span class="mono">JIT Warmup</span></h3>
-                  <p>Dùng lại mảng đệm cấp phát sẵn để tránh cấp phát động trong vòng lặp; chạy <strong>Warmup trước khi đo</strong> để tách thời gian biên dịch JIT.</p>
+                  <h3>Tiền cấp phát bộ đệm &amp; Khởi chạy trước</h3>
+                  <p>Dùng lại vùng đệm cấp phát sẵn để tránh cấp phát động trong vòng lặp; thực hiện <strong>khởi chạy làm nóng (Warmup)</strong> để tách chi phí biên dịch JIT.</p>
                 </div>
               </div>
             </div>
@@ -1541,7 +1541,7 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Triển khai lõi biên dịch JIT Numba (src/kernels_numba.py) với OpenMP/TBB và cấu hình cache=True, nogil=True.</div>
+          <div class="slide-source">Nguồn: Phương pháp luận biên dịch JIT sang mã máy LLVM và đa luồng chia sẻ bộ nhớ (OpenMP/TBB).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">7</span>
@@ -1616,30 +1616,30 @@
               <div>
                 <svg viewBox="0 0 600 170" width="100%" height="auto" role="img" aria-label="Lấy mẫu Bootstrap bằng Weighted Poisson(1) theo chỉ số toàn cục gid">
                   <!-- Original gid array -->
-                  <text x="8" y="34" fill="#111111" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">XẤP XỈ BOOTSTRAP: w ~ POISSON(1) THEO CHỈ SỐ TOÀN CỤC gid</text>
+                  <text x="8" y="34" fill="#111111" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">XẤP XỈ BOOTSTRAP: TRỌNG SỐ w ~ POISSON(1) THEO CHỈ SỐ MẪU</text>
                   <g font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">
                     <rect x="8" y="46" width="52" height="44" fill="#0f4c5c" />
-                    <text x="34" y="64" fill="#cbe7ee" font-size="10">gid=0</text>
+                    <text x="34" y="64" fill="#cbe7ee" font-size="10">Mẫu 0</text>
                     <text x="34" y="81" fill="#ffffff" font-weight="700">w=1</text>
 
                     <rect x="64" y="46" width="52" height="44" fill="#f4f5f7" stroke="#d4d8e0" />
-                    <text x="90" y="64" fill="#8b92a0" font-size="10">gid=1</text>
+                    <text x="90" y="64" fill="#8b92a0" font-size="10">Mẫu 1</text>
                     <text x="90" y="81" fill="#b91c1c" font-weight="700">w=0</text>
 
                     <rect x="120" y="46" width="52" height="44" fill="#d97706" />
-                    <text x="146" y="64" fill="#fef3c7" font-size="10">gid=2</text>
+                    <text x="146" y="64" fill="#fef3c7" font-size="10">Mẫu 2</text>
                     <text x="146" y="81" fill="#ffffff" font-weight="700">w=2</text>
 
                     <rect x="176" y="46" width="52" height="44" fill="#f4f5f7" stroke="#d4d8e0" />
-                    <text x="202" y="64" fill="#8b92a0" font-size="10">gid=3</text>
+                    <text x="202" y="64" fill="#8b92a0" font-size="10">Mẫu 3</text>
                     <text x="202" y="81" fill="#b91c1c" font-weight="700">w=0</text>
 
                     <rect x="232" y="46" width="52" height="44" fill="#0f4c5c" />
-                    <text x="258" y="64" fill="#cbe7ee" font-size="10">gid=4</text>
+                    <text x="258" y="64" fill="#cbe7ee" font-size="10">Mẫu 4</text>
                     <text x="258" y="81" fill="#ffffff" font-weight="700">w=1</text>
 
                     <rect x="288" y="46" width="52" height="44" fill="#0f4c5c" />
-                    <text x="314" y="64" fill="#cbe7ee" font-size="10">gid=5</text>
+                    <text x="314" y="64" fill="#cbe7ee" font-size="10">Mẫu 5</text>
                     <text x="314" y="81" fill="#ffffff" font-weight="700">w=1</text>
                   </g>
 
@@ -1655,14 +1655,14 @@
                   <text x="498" y="102" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="12">Mẫu w ≥ 2: quét 1 lần, cộng +w</text>
 
                   <!-- Bottom note inside SVG -->
-                  <text x="8" y="152" fill="#525866" font-family="Inter, sans-serif" font-size="12">Hàm băm <tspan font-family="JetBrains Mono, monospace" fill="#0f4c5c">SplitMix64(seed, tree_id, gid)</tspan> → mọi rank tự sinh khớp nhau, không truyền mạng</text>
+                  <text x="8" y="152" fill="#525866" font-family="Inter, sans-serif" font-size="12">Hàm băm tất định theo hạt giống, mã cây &amp; chỉ số mẫu → mọi tiến trình tự sinh khớp nhau</text>
                 </svg>
               </div>
               <div class="vr-text">
                 <div class="vr-num">2</div>
                 <div>
                   <h3>Xấp xỉ Bootstrap bằng <span class="mono">Weighted Poisson(1)</span></h3>
-                  <p>Thay bốc có hoàn lại bằng trọng số <strong><span class="mono">w ~ Poisson(1)</span></strong> sinh độc lập theo <span class="mono">gid</span>. Loại ngay <strong>36,8% mẫu <span class="mono">w = 0</span></strong> tại gốc; mẫu lặp (<span class="mono" style="white-space:nowrap;">w ≥ 2</span>) chỉ quét <strong>1 lần</strong> rồi cộng thẳng <span class="mono">+w</span>.</p>
+                  <p>Thay bốc có hoàn lại bằng trọng số <strong><span class="mono">w ~ Poisson(1)</span></strong> sinh độc lập theo chỉ số mẫu toàn cục. Loại ngay <strong>36,8% mẫu <span class="mono">w = 0</span></strong> tại gốc; mẫu lặp (<span class="mono" style="white-space:nowrap;">w ≥ 2</span>) chỉ quét <strong>1 lần</strong> rồi cộng thẳng <span class="mono">+w</span>.</p>
                   <div class="vr-metric">Giảm 36,8% khối lượng quét · 0 byte truyền bootstrap qua MPI</div>
                 </div>
               </div>
@@ -1671,7 +1671,7 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Thiết kế tiền xử lý &amp; lõi biên dịch JIT Numba (src/data_pipeline.py, src/kernels_numba.py).</div>
+          <div class="slide-source">Nguồn: Phương pháp luận tiền xử lý lượng tử hóa và xấp xỉ Bootstrap Poisson(1).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">8</span>
@@ -1707,20 +1707,20 @@
                     <rect x="42" y="84" width="218" height="20" fill="#e5e7eb" stroke="#d4d8e0" />
                     <text x="151" y="98" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-size="10.5">x[D,0] x[D,1] x[D,2] … x[D,N-1]</text>
 
-                    <text x="140" y="124" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Hoare đồng phân hoạch (idx, w_arr, y_perm)</text>
+                    <text x="140" y="124" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Hoare đồng phân hoạch chỉ số, trọng số và nhãn</text>
                   </svg>
                 </div>
-                <p>Chuyển ma trận sang lưu <strong>liên tiếp theo từng cột đặc trưng</strong> kết hợp đồng phân hoạch Hoare <span class="mono">(idx, w_arr, y_perm)</span> giúp CPU nạp dữ liệu tuần tự trúng <em>cache line</em>.</p>
+                <p>Chuyển ma trận sang lưu <strong>liên tiếp theo từng cột đặc trưng</strong> kết hợp đồng phân hoạch Hoare tại chỗ giúp CPU nạp dữ liệu tuần tự trúng <em>cache line</em>.</p>
                 <div class="opt-foot">Tăng tốc đơn nhân <strong>1,91×</strong> (<span class="mono">31,46s → 16,43s</span>).</div>
               </div>
             </div>
 
             <!-- Opt 2: eff_bins[f] -->
             <div class="opt-col">
-              <div class="opt-bar">2. Rút gọn ngăn eff_bins[f]</div>
+              <div class="opt-bar">2. Rút gọn số ngăn thực tế</div>
               <div class="opt-body">
                 <div class="opt-svg">
-                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Rút gọn số ngăn thực tế eff_bins">
+                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Rút gọn số ngăn thực tế">
                     <text x="140" y="20" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">QUÉT ĐÚNG SỐ NGĂN THỰC TẾ</text>
                     <!-- Full 256 bins -->
                     <text x="16" y="48" fill="#525866" font-family="Inter, sans-serif" font-size="11">Cố định:</text>
@@ -1728,22 +1728,22 @@
                     <text x="168" y="49" text-anchor="middle" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-size="11">256 ngăn (dư 254 ngăn rỗng)</text>
 
                     <!-- Compact 2 bins -->
-                    <text x="16" y="84" fill="#111111" font-family="Inter, sans-serif" font-weight="600" font-size="11">eff_bins:</text>
+                    <text x="16" y="84" fill="#111111" font-family="Inter, sans-serif" font-weight="600" font-size="11">Thực tế:</text>
                     <rect x="74" y="71" width="38" height="20" fill="#0f4c5c" />
                     <text x="93" y="85" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="700" font-size="11">2</text>
                     <text x="122" y="85" fill="#0f4c5c" font-family="Inter, sans-serif" font-weight="600" font-size="11.5">44 cột nhị phân Covertype</text>
 
-                    <text x="140" y="118" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Bỏ qua hoàn toàn cột hằng số (eff_bins ≤ 1)</text>
+                    <text x="140" y="118" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Bỏ qua hoàn toàn cột hằng số (chỉ có 1 ngăn)</text>
                   </svg>
                 </div>
-                <p>Ghi nhận số ngăn thực tế <span class="mono">eff_bins[f]</span> của từng đặc trưng; thu hẹp vòng quét từ <span class="mono">256</span> xuống <strong>2 ngăn</strong> trên 44 cột nhị phân của Covertype và bỏ qua cột hằng số.</p>
+                <p>Ghi nhận <strong>số ngăn thực tế</strong> của từng đặc trưng; thu hẹp vòng quét từ <span class="mono">256</span> xuống <strong>2 ngăn</strong> trên 44 cột nhị phân của Covertype và bỏ qua cột hằng số.</p>
                 <div class="opt-foot">Hiệu quả: nhẹ hơn <strong>128×</strong> trên đặc trưng nhị phân, giảm cả dung lượng <span class="mono">Allreduce</span>.</div>
               </div>
             </div>
 
             <!-- Opt 3: Histogram Subtraction -->
             <div class="opt-col">
-              <div class="opt-bar">3. Phép trừ biểu đồ (bytree)</div>
+              <div class="opt-bar">3. Phép trừ biểu đồ (theo cây)</div>
               <div class="opt-body">
                 <div class="opt-svg">
                   <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Phép trừ biểu đồ Con lớn bằng Cha trừ Con nhỏ">
@@ -1767,11 +1767,11 @@
                     <text x="232" y="58" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14.5">H(LỚN)</text>
                     <text x="232" y="74" text-anchor="middle" fill="#fef3c7" font-family="Inter, sans-serif" font-size="10.5">Suy ra O(B)</text>
 
-                    <text x="140" y="116" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Áp dụng ở bytree (bynode đổi tập cột nên không trừ)</text>
+                    <text x="140" y="116" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Áp dụng khi chọn cột theo cây (đổi theo nút không trừ)</text>
                   </svg>
                 </div>
-                <p>Chỉ tính biểu đồ cho <strong>nút con ít mẫu hơn</strong> rồi suy ra nút lớn bằng phép trừ <span class="mono">Cha − Con nhỏ</span>. Chỉ áp dụng ở chế độ <span class="mono">bytree</span> (tập đặc trưng cố định suốt cây).</p>
-                <div class="opt-foot">Hiệu quả: tăng tốc <strong>2,47×</strong> (<span class="mono">21,02s → 8,52s</span>) ở chế độ <span class="mono">bytree</span>.</div>
+                <p>Chỉ tính biểu đồ cho <strong>nút con ít mẫu hơn</strong> rồi suy ra nút lớn bằng phép trừ <span class="mono">Cha − Con nhỏ</span>. Chỉ áp dụng khi <strong>tập đặc trưng cố định suốt cây</strong>.</p>
+                <div class="opt-foot">Hiệu quả: tăng tốc <strong>2,47×</strong> (<span class="mono">21,02s → 8,52s</span>) khi chọn cột theo cây.</div>
               </div>
             </div>
           </div>
@@ -1838,8 +1838,8 @@
                 <!-- Compact CSR -->
                 <rect x="304" y="62" width="290" height="120" fill="#ffffff" stroke="#0f4c5c" stroke-width="1.8" />
                 <text x="449" y="84" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16">6 MẢNG PHẲNG LIÊN TIẾP</text>
-                <text x="449" y="110" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-size="11.5">feat · thresh · left · right</text>
-                <text x="449" y="130" text-anchor="middle" fill="#111111" font-family="JetBrains Mono, monospace" font-size="11.5">leaf_prob · tree_offsets</text>
+                <text x="449" y="110" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="12">Đặc trưng · Ngưỡng · Con trái/phải</text>
+                <text x="449" y="130" text-anchor="middle" fill="#111111" font-family="Inter, sans-serif" font-size="12">Xác suất lá · Độ lệch từng cây</text>
                 <text x="449" y="164" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13.5">4,67 MB (13 + 4K byte/nút)</text>
 
                 <!-- BOTTOM DIAGRAM: Cache-Blocked 512 -->
@@ -1915,13 +1915,13 @@
            SLIDE 11: PHẦN 3 — LƯỚI TIẾN TRÌNH HAI CHIỀU P_ens × P_data
            ============================================================ -->
       <section class="slide" data-slide="11">
-        <h2 class="slide-title">Kiến trúc lưới tiến trình hai chiều P_ens × P_data</h2>
+        <h2 class="slide-title">Kiến trúc lưới tiến trình hai chiều</h2>
 
         <div class="slide-body">
           <div class="split-s">
             <!-- Left: 2D Grid SVG (4x2 example) -->
             <div>
-              <svg viewBox="0 0 600 430" width="100%" height="auto" role="img" aria-label="Lưới tiến trình hai chiều P_ens x P_data với hai communicator trực giao">
+              <svg viewBox="0 0 600 430" width="100%" height="auto" role="img" aria-label="Lưới tiến trình hai chiều giữa nhóm cây và phân vùng dữ liệu">
                 <defs>
                   <marker id="arr-s11-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                     <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f4c5c" />
@@ -1932,80 +1932,80 @@
                 </defs>
 
                 <!-- Top Header Labels for Data Shards -->
-                <text x="220" y="26" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16">CỘT 0 · LÁT DỮ LIỆU X[0 : N/2]</text>
-                <text x="430" y="26" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16">CỘT 1 · LÁT DỮ LIỆU X[N/2 : N]</text>
+                <text x="192" y="26" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">CỘT 0 · NỬA DỮ LIỆU ĐẦU (N/2)</text>
+                <text x="428" y="26" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15">CỘT 1 · NỬA DỮ LIỆU SAU (N/2)</text>
 
                 <!-- Left Vertical Axis Label -->
-                <line x1="56" y1="54" x2="56" y2="332" stroke="#0f4c5c" stroke-width="2.5" marker-end="url(#arr-s11-t)" />
-                <text x="40" y="195" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16" transform="rotate(-90 40 195)">ens_comm (P_ens = 4 nhóm cây độc lập)</text>
+                <line x1="48" y1="54" x2="48" y2="332" stroke="#0f4c5c" stroke-width="2.4" marker-end="url(#arr-s11-t)" />
+                <text x="30" y="195" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15.5" transform="rotate(-90 30 195)">CHIA THEO CÂY (4 nhóm cây độc lập)</text>
 
                 <!-- 4x2 Grid Rows -->
                 <!-- Row 0 -->
-                <rect x="130" y="46" width="180" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
-                <text x="220" y="70" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Rank 0 (0,0)</text>
-                <text x="220" y="90" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 0..15 · N/2 mẫu</text>
-                <rect x="340" y="46" width="180" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
-                <text x="430" y="70" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Rank 1 (0,1)</text>
-                <text x="430" y="90" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 0..15 · N/2 mẫu</text>
-                <line x1="312" y1="75" x2="336" y2="75" stroke="#d97706" stroke-width="2.4" marker-end="url(#arr-s11-a)" />
+                <rect x="96" y="46" width="192" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="192" y="70" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Tiến trình 0 (0,0)</text>
+                <text x="192" y="90" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 0–15 · N/2 mẫu</text>
+                <rect x="332" y="46" width="192" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="428" y="70" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Tiến trình 1 (0,1)</text>
+                <text x="428" y="90" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 0–15 · N/2 mẫu</text>
+                <line x1="292" y1="75" x2="326" y2="75" stroke="#d97706" stroke-width="2.4" marker-end="url(#arr-s11-a)" />
 
                 <!-- Row 1 -->
-                <rect x="130" y="122" width="180" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
-                <text x="220" y="146" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Rank 2 (1,0)</text>
-                <text x="220" y="166" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 16..31 · N/2 mẫu</text>
-                <rect x="340" y="122" width="180" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
-                <text x="430" y="146" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Rank 3 (1,1)</text>
-                <text x="430" y="166" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 16..31 · N/2 mẫu</text>
-                <line x1="312" y1="151" x2="336" y2="151" stroke="#d97706" stroke-width="2.4" marker-end="url(#arr-s11-a)" />
+                <rect x="96" y="122" width="192" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="192" y="146" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Tiến trình 2 (1,0)</text>
+                <text x="192" y="166" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 16–31 · N/2 mẫu</text>
+                <rect x="332" y="122" width="192" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="428" y="146" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Tiến trình 3 (1,1)</text>
+                <text x="428" y="166" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 16–31 · N/2 mẫu</text>
+                <line x1="292" y1="151" x2="326" y2="151" stroke="#d97706" stroke-width="2.4" marker-end="url(#arr-s11-a)" />
 
                 <!-- Row 2 -->
-                <rect x="130" y="198" width="180" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
-                <text x="220" y="222" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Rank 4 (2,0)</text>
-                <text x="220" y="242" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 32..47 · N/2 mẫu</text>
-                <rect x="340" y="198" width="180" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
-                <text x="430" y="222" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Rank 5 (2,1)</text>
-                <text x="430" y="242" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 32..47 · N/2 mẫu</text>
-                <line x1="312" y1="227" x2="336" y2="227" stroke="#d97706" stroke-width="2.4" marker-end="url(#arr-s11-a)" />
+                <rect x="96" y="198" width="192" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="192" y="222" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Tiến trình 4 (2,0)</text>
+                <text x="192" y="242" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 32–47 · N/2 mẫu</text>
+                <rect x="332" y="198" width="192" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="428" y="222" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Tiến trình 5 (2,1)</text>
+                <text x="428" y="242" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 32–47 · N/2 mẫu</text>
+                <line x1="292" y1="227" x2="326" y2="227" stroke="#d97706" stroke-width="2.4" marker-end="url(#arr-s11-a)" />
 
                 <!-- Row 3 -->
-                <rect x="130" y="274" width="180" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
-                <text x="220" y="298" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Rank 6 (3,0)</text>
-                <text x="220" y="318" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 48..63 · N/2 mẫu</text>
-                <rect x="340" y="274" width="180" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
-                <text x="430" y="298" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Rank 7 (3,1)</text>
-                <text x="430" y="318" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 48..63 · N/2 mẫu</text>
-                <line x1="312" y1="303" x2="336" y2="303" stroke="#d97706" stroke-width="2.4" marker-end="url(#arr-s11-a)" />
+                <rect x="96" y="274" width="192" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="192" y="298" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Tiến trình 6 (3,0)</text>
+                <text x="192" y="318" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 48–63 · N/2 mẫu</text>
+                <rect x="332" y="274" width="192" height="58" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.8" />
+                <text x="428" y="298" text-anchor="middle" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">Tiến trình 7 (3,1)</text>
+                <text x="428" y="318" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="12">Cây 48–63 · N/2 mẫu</text>
+                <line x1="292" y1="303" x2="326" y2="303" stroke="#d97706" stroke-width="2.4" marker-end="url(#arr-s11-a)" />
 
                 <!-- Bottom Legend Bar -->
-                <rect x="130" y="356" width="390" height="52" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.5" />
-                <line x1="150" y1="375" x2="180" y2="375" stroke="#d97706" stroke-width="3" />
-                <text x="190" y="379" fill="#111111" font-family="Inter, sans-serif" font-size="12.5"><tspan font-family="JetBrains Mono, monospace" font-weight="600" fill="#d97706">data_comm</tspan> (ngang): <tspan font-family="JetBrains Mono, monospace">Allreduce</tspan> biểu đồ nội hàng</text>
-                <line x1="150" y1="396" x2="180" y2="396" stroke="#0f4c5c" stroke-width="3" />
-                <text x="190" y="400" fill="#111111" font-family="Inter, sans-serif" font-size="12.5"><tspan font-family="JetBrains Mono, monospace" font-weight="600" fill="#0f4c5c">ens_comm</tspan> (dọc): độc lập khi học, <tspan font-family="JetBrains Mono, monospace">Reduce</tspan> khi dự đoán</text>
+                <rect x="96" y="356" width="428" height="54" fill="#ffffff" stroke="#d4d8e0" stroke-width="1.5" />
+                <line x1="114" y1="376" x2="142" y2="376" stroke="#d97706" stroke-width="3" />
+                <text x="152" y="380" fill="#111111" font-family="Inter, sans-serif" font-size="12"><tspan font-weight="700" fill="#d97706">Hàng ngang:</tspan> cộng bảng đếm nội bộ trong từng tổ</text>
+                <line x1="114" y1="397" x2="142" y2="397" stroke="#0f4c5c" stroke-width="3" />
+                <text x="152" y="401" fill="#111111" font-family="Inter, sans-serif" font-size="12"><tspan font-weight="700" fill="#0f4c5c">Cột dọc:</tspan> dựng cây độc lập, gộp phiếu khi dự đoán</text>
               </svg>
             </div>
 
-            <!-- Right: 3 Clean Hairline Points -->
+            <!-- Right: 3 Clear Contributions of 2D Architecture -->
             <div class="icon-list">
               <div class="icon-row">
                 <div class="icon-dot">1</div>
                 <div>
-                  <h3>Tách trực giao bằng <span class="mono">comm.Split</span></h3>
-                  <p>Chia <span class="mono">MPI.COMM_WORLD</span> thành <strong>hàng ngang <span class="mono">data_comm</span></strong> (<span class="mono">P_data</span> rank giữ chung 1 nhóm cây, chia dữ liệu) và <strong>cột dọc <span class="mono">ens_comm</span></strong> (<span class="mono">P_ens</span> rank học nhóm cây riêng).</p>
+                  <h3>Vượt giới hạn RAM của một máy</h3>
+                  <p>Mỗi tiến trình chỉ giữ <strong>một phần lát dữ liệu</strong> theo cột dọc (ví dụ <span class="mono">N/2</span> mẫu), giúp xử lý được các tập dữ liệu lớn vượt sức chứa của một nút đơn.</p>
                 </div>
               </div>
               <div class="icon-row">
                 <div class="icon-dot">2</div>
                 <div>
-                  <h3>Khoanh vùng truyền thông <span class="mono">Allreduce</span></h3>
-                  <p>Mỗi hàng chỉ đồng bộ biểu đồ trong <strong>nhóm <span class="mono">P_data</span> tiến trình</strong> thay vì cả <span class="mono">P</span>, giảm tổng lưu lượng mạng <strong><span class="mono">P_ens</span> lần</strong>.</p>
+                  <h3>Giảm mạnh nghẽn mạng khi huấn luyện</h3>
+                  <p>Các tiến trình chỉ cộng bảng đếm <strong>nội bộ trong từng hàng</strong>, còn giữa các hàng <strong>chạy độc lập hoàn toàn</strong> lúc học, cắt giảm lưu lượng mạng gấp nhiều lần.</p>
                 </div>
               </div>
               <div class="icon-row">
                 <div class="icon-dot">3</div>
                 <div>
-                  <h3>Hợp nhất cả 3 mô hình trong 1 khung</h3>
-                  <p><span class="mono">P_data = 1</span> là <strong>Model-Parallel</strong>; <span class="mono">P_ens = 1</span> là <strong>Data-Parallel</strong>; và <span class="mono">P_ens, P_data &gt; 1</span> là <strong>2D-Hybrid</strong> — chuyển đổi chỉ bằng tham số lưới.</p>
+                  <h3>Hợp nhất ba mô hình trong một thiết kế</h3>
+                  <p>Chỉ cần đổi tỷ lệ hàng × cột, cùng một lưới hai chiều tự chuyển thành <strong>Song song theo cây</strong>, <strong>Song song theo dữ liệu</strong> hoặc <strong>Lai hai chiều</strong>.</p>
                 </div>
               </div>
             </div>
@@ -2013,7 +2013,7 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Thiết kế kiến trúc lưới 2D trong src/rf_engine.py (mpi4py 4.1.2, Open MPI 5.0.11).</div>
+          <div class="slide-source">Nguồn: Phương pháp luận kiến trúc lưới tiến trình hai chiều trong tính toán phân tán.</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">11</span>
@@ -2031,36 +2031,36 @@
           <table class="matrix-table">
             <thead>
               <tr>
-                <th style="width: 20%;">Tiêu chí đánh giá</th>
-                <th style="width: 26%;">Model-Parallel (P × 1)</th>
-                <th style="width: 26%;">Data-Parallel (1 × P)</th>
-                <th style="width: 28%;">2D-Hybrid (P_ens × P_data)</th>
+                <th style="width: 21%;">Tiêu chí so sánh</th>
+                <th style="width: 26%;">Song song theo cây</th>
+                <th style="width: 26%;">Song song theo dữ liệu</th>
+                <th style="width: 27%;">Lai hai chiều (2D-Hybrid)</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Bộ nhớ dữ liệu / rank</td>
-                <td>Giữ <strong>100% tập dữ liệu</strong> trên mỗi tiến trình (<span class="mono">O(P)</span> tổng RAM khi nhân bản).</td>
-                <td>Cắt nhỏ còn <strong><span class="mono">1/P</span> dữ liệu</strong> mỗi rank — vượt được trần RAM một máy.</td>
-                <td class="col-hi">Cắt nhỏ còn <strong><span class="mono">1/P_data</span> dữ liệu</strong> mỗi rank — điều chỉnh linh hoạt theo RAM cụm.</td>
+                <td>Dung lượng RAM mỗi máy</td>
+                <td>Mỗi máy giữ <strong>100% tập dữ liệu</strong>, nên tổng RAM tăng gấp bội theo số máy.</td>
+                <td>Mỗi máy chỉ giữ <strong>1 phần nhỏ dữ liệu</strong>, vượt được giới hạn RAM một máy.</td>
+                <td class="col-hi">Mỗi máy chỉ giữ <strong>dữ liệu theo số cột</strong>, tự chỉnh vừa theo RAM cụm máy.</td>
               </tr>
               <tr>
-                <td>Truyền thông khi học</td>
-                <td><strong>Bằng 0</strong> trong suốt pha huấn luyện (chỉ gửi 1 lần lúc khởi tạo).</td>
-                <td><strong>Rất cao</strong>: <span class="mono">Allreduce</span> toàn cục qua cả <span class="mono">P</span> rank ở mọi tầng của mọi cây.</td>
-                <td class="col-hi"><strong>Giảm <span class="mono">P_ens</span> lần</strong>: chỉ <span class="mono">Allreduce</span> nội bộ trong từng hàng <span class="mono">P_data</span> rank.</td>
+                <td>Giao tiếp mạng khi dựng cây</td>
+                <td><strong>Không gửi tin qua mạng</strong> khi dựng cây (chỉ nhận dữ liệu 1 lần lúc đầu).</td>
+                <td><strong>Rất lớn</strong>: toàn bộ các máy phải cộng bảng đếm với nhau ở mọi tầng cây.</td>
+                <td class="col-hi"><strong>Giảm mạnh</strong>: chỉ các máy trong <strong>cùng một hàng</strong> cộng bảng đếm với nhau.</td>
               </tr>
               <tr>
-                <td>Cân bằng tải &amp; mở rộng</td>
-                <td>Tăng tốc mạnh nhất; cần <strong><span class="mono">MPI-3 RMA</span></strong> để chống lệch tải khi cây sâu/nông không đều.</td>
-                <td>Mọi rank cùng xây 1 cây nên không lệch cây, nhưng <strong>nghẽn rào chắn mạng</strong> ở tầng sâu.</td>
-                <td class="col-hi">Cân bằng song song theo cả 2 chiều; giữ <strong>tỷ lệ tính toán / mạng</strong> luôn cao.</td>
+                <td>Cân bằng tải &amp; Mở rộng</td>
+                <td>Tăng tốc mạnh nhất; cần <strong class="mono" style="white-space:nowrap;">MPI-3 RMA</strong> để máy xong sớm không phải chờ.</td>
+                <td>Không lệch tải theo cây, nhưng dễ <strong>nghẽn cổ chai mạng</strong> khi số nhánh tăng ở tầng sâu.</td>
+                <td class="col-hi">Chia việc đều theo cả hai chiều, giữ thời gian <strong>tính toán nhiều hơn chờ mạng</strong>.</td>
               </tr>
               <tr>
-                <td>Kịch bản áp dụng</td>
-                <td>Dữ liệu <strong>vừa RAM 1 máy</strong> và cần thời gian huấn luyện nhanh nhất.</td>
-                <td>Dữ liệu cực lớn buộc phải cắt tối đa trên cụm có <strong>mạng băng thông rất cao</strong>.</td>
-                <td class="col-hi">Dữ liệu <strong>vượt RAM 1 nút</strong> trên cụm đa nút thực tế — dung hòa bộ nhớ và mạng.</td>
+                <td>Khi nào nên dùng</td>
+                <td>Khi dữ liệu <strong>vừa gọn RAM một máy</strong> và cần thời gian huấn luyện nhanh nhất.</td>
+                <td>Khi dữ liệu quá lớn cần <strong>chia nhỏ tối đa</strong> trên cụm có đường mạng siêu nhanh.</td>
+                <td class="col-hi">Khi dữ liệu <strong>vượt RAM một máy</strong> trên cụm thực tế — cân bằng giữa RAM và mạng.</td>
               </tr>
             </tbody>
           </table>
@@ -2079,59 +2079,63 @@
            SLIDE 13: PHẦN 3 — CÂN BẰNG TẢI KHÔNG KHÓA MPI-3 RMA
            ============================================================ -->
       <section class="slide" data-slide="13">
-        <h2 class="slide-title">Vì sao MPI-3 RMA vượt trội Static và Master–Worker?</h2>
+        <h2 class="slide-title">Ba cơ chế chia việc khi song song theo cây</h2>
 
         <div class="slide-body">
           <div class="opt-grid-3">
             <!-- 1. Static -->
             <div class="opt-col">
-              <div class="opt-bar">1. Chia tĩnh (model_static)</div>
+              <div class="opt-bar">1. Chia tĩnh (Static)</div>
               <div class="opt-body">
                 <div class="opt-svg">
-                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Chia tĩnh bị lệch tải nặng">
-                    <text x="140" y="18" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">CHỜ RÀO CHẮN KHI CÂY LỆCH ĐỘ SÂU</text>
-                    <text x="16" y="44" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R0</text>
-                    <rect x="40" y="32" width="110" height="16" fill="#0f4c5c" />
-                    <rect x="150" y="32" width="110" height="16" fill="#fee2e2" stroke="#b91c1c" stroke-dasharray="3,2" />
-                    <text x="205" y="44" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-size="9.5">Chờ rảnh</text>
+                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Chia tĩnh bị lệch tải nặng với 4 tiến trình">
+                    <text x="140" y="16" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">CHỜ RÀO CHẮN KHI CÂY LỆCH ĐỘ SÂU</text>
+                    <text x="16" y="37" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R0</text>
+                    <rect x="40" y="26" width="106" height="14" fill="#0f4c5c" />
+                    <rect x="146" y="26" width="114" height="14" fill="#fee2e2" stroke="#b91c1c" stroke-dasharray="3,2" />
+                    <text x="203" y="36" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-size="9">Chờ rảnh</text>
 
-                    <text x="16" y="70" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R1</text>
-                    <rect x="40" y="58" width="220" height="16" fill="#b91c1c" />
-                    <text x="150" y="70" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="9.5">Cây sâu nhất (nghẽn nút cổ chai)</text>
+                    <text x="16" y="57" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R1</text>
+                    <rect x="40" y="46" width="220" height="14" fill="#b91c1c" />
+                    <text x="150" y="56" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="9">Cây sâu nhất (nghẽn nút cổ chai)</text>
 
-                    <text x="16" y="96" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R2</text>
-                    <rect x="40" y="84" width="128" height="16" fill="#0f4c5c" />
-                    <rect x="168" y="84" width="92" height="16" fill="#fee2e2" stroke="#b91c1c" stroke-dasharray="3,2" />
+                    <text x="16" y="77" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R2</text>
+                    <rect x="40" y="66" width="132" height="14" fill="#0f4c5c" />
+                    <rect x="172" y="66" width="88" height="14" fill="#fee2e2" stroke="#b91c1c" stroke-dasharray="3,2" />
+
+                    <text x="16" y="97" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R3</text>
+                    <rect x="40" y="86" width="96" height="14" fill="#0f4c5c" />
+                    <rect x="136" y="86" width="124" height="14" fill="#fee2e2" stroke="#b91c1c" stroke-dasharray="3,2" />
 
                     <text x="140" y="122" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Chia cố định M/P cây ngay từ đầu</text>
                   </svg>
                 </div>
-                <p>Phân cứng <span class="mono">M/P</span> cây cho mỗi rank nên không tốn chi phí điều phối, nhưng khi độ sâu cây không đều, các máy xong sớm phải <strong>đứng chờ rào chắn</strong>.</p>
-                <div class="opt-foot">Nhược điểm: hệ số lệch tải vọt lên <strong>LIF = 1,42</strong> (<span class="mono" style="white-space:nowrap;">P = 8</span>).</div>
+                <p style="margin-bottom: 0;">Chia đều cố định số cây cho từng tiến trình ngay từ đầu; khi độ sâu cây lệch nhau, máy xong sớm phải <strong>đứng chờ rào chắn</strong>.</p>
               </div>
             </div>
 
             <!-- 2. Master-Worker -->
             <div class="opt-col">
-              <div class="opt-bar">2. Master–Worker (model_mw)</div>
+              <div class="opt-bar">2. Master–Worker</div>
               <div class="opt-body">
                 <div class="opt-svg">
-                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Master Worker lãng phí Rank 0">
-                    <text x="140" y="18" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">LÃNG PHÍ HOÀN TOÀN RANK 0 (1/P CPU)</text>
-                    <text x="16" y="44" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">R0</text>
-                    <rect x="40" y="32" width="220" height="16" fill="#fee2e2" stroke="#b91c1c" />
-                    <text x="150" y="44" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-weight="600" font-size="10">Chỉ ngồi phát việc · 0% huấn luyện</text>
+                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="Master Worker lãng phí Rank 0 ở P bằng 4">
+                    <text x="140" y="16" text-anchor="middle" fill="#b91c1c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">LÃNG PHÍ HOÀN TOÀN RANK 0 (1/P CPU)</text>
+                    <text x="16" y="37" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">R0</text>
+                    <rect x="40" y="26" width="220" height="14" fill="#fee2e2" stroke="#b91c1c" />
+                    <text x="150" y="36" text-anchor="middle" fill="#b91c1c" font-family="Inter, sans-serif" font-weight="600" font-size="9.5">Chỉ ngồi phát việc · 0% huấn luyện</text>
 
-                    <text x="16" y="70" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R1</text>
-                    <rect x="40" y="58" width="196" height="16" fill="#0f4c5c" />
-                    <text x="16" y="96" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R2</text>
-                    <rect x="40" y="84" width="202" height="16" fill="#0f4c5c" />
+                    <text x="16" y="57" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R1</text>
+                    <rect x="40" y="46" width="196" height="14" fill="#0f4c5c" />
+                    <text x="16" y="77" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R2</text>
+                    <rect x="40" y="66" width="202" height="14" fill="#0f4c5c" />
+                    <text x="16" y="97" fill="#525866" font-family="JetBrains Mono, monospace" font-size="10.5">R3</text>
+                    <rect x="40" y="86" width="192" height="14" fill="#0f4c5c" />
 
                     <text x="140" y="122" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11">Mất 25% năng lực CPU ở P = 4 (chỉ còn 3 worker)</text>
                   </svg>
                 </div>
-                <p>Cân bằng tải động tốt qua thông điệp hai phía <span class="mono">Send/Recv</span>, nhưng <strong>Rank 0 bị khóa cứng làm bộ điều phối</strong> nên mất hẳn <span class="mono">1/P</span> sức mạnh tính toán.</p>
-                <div class="opt-foot">Nhược điểm: chậm hơn <strong>22%</strong> trên cây đồng nhất ở <span class="mono">P = 4</span>.</div>
+                <p style="margin-bottom: 0;">Tiến trình chủ phân việc linh hoạt khi có máy rảnh, nhưng <strong>Rank 0 bị khóa cứng làm điều phối</strong> nên mất hẳn <span class="mono">1/P</span> sức mạnh tính toán.</p>
               </div>
             </div>
 
@@ -2140,31 +2144,32 @@
               <div class="opt-bar">3. MPI-3 RMA không khóa</div>
               <div class="opt-body">
                 <div class="opt-svg">
-                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="MPI-3 RMA không khóa tận dụng 100% CPU">
-                    <text x="140" y="18" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">100% TIẾN TRÌNH TỰ KÉO VIỆC KHÔNG KHÓA</text>
-                    <rect x="40" y="28" width="220" height="22" fill="#d97706" />
-                    <text x="150" y="43" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">MPI.Win 8 byte · Fetch_and_op(SUM)</text>
+                  <svg viewBox="0 0 280 132" width="100%" height="100%" role="img" aria-label="MPI-3 RMA không khóa tận dụng 100% CPU ở cả 4 tiến trình">
+                    <text x="140" y="16" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">100% TIẾN TRÌNH TỰ KÉO VIỆC KHÔNG KHÓA</text>
+                    <rect x="40" y="24" width="220" height="19" fill="#d97706" />
+                    <text x="150" y="37" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="700" font-size="10">Cửa sổ nguyên tử 8 byte (RMA)</text>
 
-                    <text x="16" y="68" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">R0</text>
-                    <rect x="40" y="57" width="176" height="14" fill="#0f4c5c" />
-                    <text x="16" y="88" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">R1</text>
-                    <rect x="40" y="77" width="180" height="14" fill="#0f4c5c" />
-                    <text x="16" y="108" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">R2</text>
-                    <rect x="40" y="97" width="174" height="14" fill="#0f4c5c" />
+                    <text x="16" y="60" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">R0</text>
+                    <rect x="40" y="50" width="174" height="12" fill="#0f4c5c" />
+                    <text x="16" y="78" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">R1</text>
+                    <rect x="40" y="68" width="178" height="12" fill="#0f4c5c" />
+                    <text x="16" y="96" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">R2</text>
+                    <rect x="40" y="86" width="172" height="12" fill="#0f4c5c" />
+                    <text x="16" y="114" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">R3</text>
+                    <rect x="40" y="104" width="176" height="12" fill="#0f4c5c" />
 
-                    <text x="239" y="88" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="16">LIF</text>
-                    <text x="239" y="105" text-anchor="middle" fill="#d97706" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="17">1,07</text>
+                    <text x="239" y="80" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="16">LIF</text>
+                    <text x="239" y="98" text-anchor="middle" fill="#d97706" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="18">1,07</text>
                   </svg>
                 </div>
-                <p>Đặt bộ đếm nguyên tử <strong>8 byte trên cửa sổ <span class="mono">MPI.Win</span></strong>; mọi tiến trình (<strong>kể cả Rank 0</strong>) tự gọi <span class="mono">Fetch_and_op</span> một phía để kéo lô cây mới.</p>
-                <div class="opt-foot">Hiệu quả: tận dụng <strong>100% CPU</strong>, giữ <strong>LIF = 1,03–1,07</strong>, nhanh hơn tới <strong>1,49×</strong>.</div>
+                <p style="margin-bottom: 0;">Dùng bộ đếm nguyên tử chung 8 byte để <strong>100% tiến trình (kể cả Rank 0)</strong> tự lấy cây mới không khóa, <strong>không ai phải chờ rảnh</strong>.</p>
               </div>
             </div>
           </div>
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Cơ chế lập lịch một phía MPI-3 RMA (Hoefler et al., 2015) triển khai trong src/rf_engine.py.</div>
+          <div class="slide-source">Nguồn: Phương pháp lập lịch một phía MPI-3 RMA (Hoefler et al., 2015).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">13</span>
@@ -2173,80 +2178,80 @@
       </section>
 
       <!-- ============================================================
-           SLIDE 14: PHẦN 3 — BATCHED ALLREDUCE & BIT-EXACT MD5
+           SLIDE 14: PHẦN 3 — BATCHED ALLREDUCE & ĐỒNG NHẤT MÔ HÌNH
            ============================================================ -->
       <section class="slide" data-slide="14">
-        <h2 class="slide-title">Batched Allreduce và cơ chế bảo toàn khớp từng bit</h2>
+        <h2 class="slide-title">Gom lô Batched Allreduce và giữ mô hình đồng nhất khi chia tải</h2>
 
         <div class="slide-body">
           <div class="split-half">
             <!-- Left Column: Batched Allreduce -->
             <div>
-              <div class="col-section-head">1. Gom lô Batched Allreduce (Giảm độ trễ mạng)</div>
+              <div class="col-section-head">1. Gom lô Batched Allreduce để giảm chờ mạng</div>
               <svg viewBox="0 0 540 120" width="100%" height="auto" style="margin-bottom: 14px;" role="img" aria-label="Luồng gom lô Batched Allreduce">
                 <defs>
                   <marker id="arr-s14" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                     <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f4c5c" />
                   </marker>
                 </defs>
-                <rect x="4" y="16" width="122" height="84" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.5" />
-                <text x="65" y="48" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16">GOM LÔ 16 CÂY</text>
-                <text x="65" y="72" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11.5">Cùng tầng BFS</text>
+                <rect x="4" y="16" width="150" height="84" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.5" />
+                <text x="79" y="48" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15.5">GOM 16 CÂY CÙNG TẦNG</text>
+                <text x="79" y="72" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11.5">Gộp chung nhánh đang xét</text>
 
-                <line x1="130" y1="58" x2="156" y2="58" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s14)" />
+                <line x1="158" y1="58" x2="180" y2="58" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s14)" />
 
-                <rect x="164" y="16" width="150" height="84" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.5" />
-                <text x="239" y="48" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16">NÉN ĐỆM INT32</text>
-                <text x="239" y="72" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11.5">Theo eff_bins[f] · Lọc lá</text>
+                <rect x="188" y="16" width="154" height="84" fill="#f4f5f7" stroke="#0f4c5c" stroke-width="1.5" />
+                <text x="265" y="48" text-anchor="middle" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="15.5">LỌC BỎ NHÁNH ĐÃ DỪNG</text>
+                <text x="265" y="72" text-anchor="middle" fill="#525866" font-family="Inter, sans-serif" font-size="11.5">Chỉ gói phần cần chia tiếp</text>
 
-                <line x1="318" y1="58" x2="344" y2="58" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s14)" />
+                <line x1="346" y1="58" x2="368" y2="58" stroke="#0f4c5c" stroke-width="2" marker-end="url(#arr-s14)" />
 
-                <rect x="352" y="16" width="184" height="84" fill="#0f4c5c" />
-                <text x="444" y="48" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16">1 LẦN ALLREDUCE</text>
-                <text x="444" y="72" text-anchor="middle" fill="#cbe7ee" font-family="JetBrains Mono, monospace" font-size="11.5">MPI.SUM · zero-copy</text>
+                <rect x="376" y="16" width="160" height="84" fill="#0f4c5c" />
+                <text x="456" y="48" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="16">1 LẦN ALLREDUCE</text>
+                <text x="456" y="72" text-anchor="middle" fill="#cbe7ee" font-family="Inter, sans-serif" font-size="11.5">Cộng dồn một lượt</text>
               </svg>
 
               <div class="step-list">
                 <div class="step-row">
                   <div class="step-num">A</div>
                   <div>
-                    <h4>Gom lô <span class="mono">B_tree = 16</span> cây theo từng tầng</h4>
-                    <p>Thay vì gọi <span class="mono">Allreduce</span> riêng cho từng nút hay từng cây, gộp tất cả nút cùng tầng của 16 cây vào <strong>1 thông điệp duy nhất</strong>.</p>
+                    <h4>Gộp nhiều cây vào một lượt gửi</h4>
+                    <p>Thay vì gửi tin nhắn riêng cho từng nhánh hay từng cây, các máy gộp tất cả nhánh cùng tầng của 16 cây vào <strong>1 thông điệp duy nhất</strong>.</p>
                   </div>
                 </div>
                 <div class="step-row">
                   <div class="step-num">B</div>
                   <div>
-                    <h4>Nén theo <span class="mono">eff_bins[f]</span> &amp; truyền trực tiếp</h4>
-                    <p>Loại bỏ nút đã dừng cục bộ khỏi thông điệp và gọi <span class="mono">data_comm.Allreduce</span> trực tiếp trên bộ đệm phẳng <span class="mono">int32</span> (zero-copy).</p>
+                    <h4>Đóng gói gọn nhẹ trước khi truyền</h4>
+                    <p>Bỏ qua các nhánh đã thành lá và chỉ giữ đúng số ngăn cần thiết trên vùng nhớ phẳng, giúp giảm mạnh dung lượng dữ liệu truyền qua mạng.</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Right Column: Bit-Exact MD5 -->
+            <!-- Right Column: Bit-Exact Consistency -->
             <div>
-              <div class="col-section-head">2. Bảo toàn đồng nhất từng bit (Bit-Exact MD5)</div>
+              <div class="col-section-head">2. Giữ mô hình đồng nhất khi chia nhỏ dữ liệu</div>
               <div class="step-list">
                 <div class="step-row">
                   <div class="step-num">1</div>
                   <div>
-                    <h4>Định danh bất biến <span class="mono">gid</span> &amp; chỉ số Heap <span class="mono">cid</span></h4>
-                    <p>Trọng số <span class="mono">Poisson(1)</span> sinh theo <span class="mono">gid</span> và tập cột chọn theo <strong>chỉ số Heap <span class="mono">cid</span></strong> nên thứ tự duyệt DFS hay BFS đều sinh đúng cùng tập đặc trưng.</p>
+                    <h4>Cố định yếu tố ngẫu nhiên theo vị trí gốc</h4>
+                    <p>Trọng số dữ liệu và nhóm đặc trưng ứng viên được gắn cố định theo thứ tự dòng gốc và vị trí nút cây, nên chia máy khác nhau vẫn chọn giống nhau.</p>
                   </div>
                 </div>
                 <div class="step-row">
                   <div class="step-num">2</div>
                   <div>
-                    <h4>Cộng biểu đồ nguyên <span class="mono">int32</span> kết hợp tuyệt đối</h4>
-                    <p>Phép cộng số nguyên có tính giao hoán và kết hợp tuyệt đối, tránh hoàn toàn sai số làm tròn dấu phẩy động khi <span class="mono">Allreduce</span> thay đổi thứ tự cây giảm.</p>
+                    <h4>Cộng số đếm bằng số nguyên chính xác</h4>
+                    <p>Dùng phép cộng số nguyên khi gộp biểu đồ giữa các máy, loại bỏ hoàn toàn sai số làm tròn khi thứ tự cộng thay đổi.</p>
                   </div>
                 </div>
                 <div class="step-row">
                   <div class="step-num">3</div>
                   <div>
-                    <h4>Khóa ngưỡng <span class="mono">1e-12</span> &amp; kiểm chứng <span class="mono">5/5 pytest</span></h4>
-                    <p>Áp dụng ngưỡng so sánh <span class="mono">1e-12</span> khi chọn điểm chia và làm tròn xác suất <span class="mono">round(..., 11)</span>; cả 5 kiến trúc cho <strong>trùng mã MD5 100%</strong> (<span class="mono">5/5 pytest</span>).</p>
+                    <h4>Chuẩn hóa ngưỡng chia và kết quả lá</h4>
+                    <p>Làm tròn đồng nhất khi so sánh điểm cắt và lưu xác suất ở lá, giúp cả 5 chế độ chạy tạo ra <strong>cùng một bộ cây giống hệt nhau</strong>.</p>
                   </div>
                 </div>
               </div>
@@ -2255,7 +2260,7 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Triển khai Batched Allreduce (src/rf_engine.py) và bộ kiểm thử tự động (src/test_correctness.py — 5/5 pass).</div>
+          <div class="slide-source">Nguồn: Thiết kế truyền thông gom lô và chuẩn hóa tính tất định của kiến trúc 2D-HistRF.</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">14</span>
@@ -2295,7 +2300,7 @@
                 <div class="metric-cell-title">Hệ số lệch tải (LIF)</div>
               </div>
               <p>Đo chênh lệch giữa <strong>tiến trình chạy lâu nhất</strong> và <strong>thời gian trung bình</strong> của toàn cụm. Hệ số càng sát mốc <strong>1,0</strong> thì thời gian các máy khác đứng chờ rào chắn càng nhỏ.</p>
-              <div class="metric-cell-law">Ứng dụng trong Exp 4: chứng minh MPI-3 RMA kéo LIF từ 1,42 xuống 1,07.</div>
+              <div class="metric-cell-law">Ứng dụng trong Exp 3: chứng minh MPI-3 RMA kéo LIF từ 1,42 xuống 1,07.</div>
             </div>
 
             <div class="metric-cell">
@@ -2310,7 +2315,7 @@
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Amdahl (1967), Hockney (1994), Hoefler et al. (2015) — Hệ quy chiếu lý thuyết đánh giá 4 thực nghiệm Exp 1–4.</div>
+          <div class="slide-source">Nguồn: Amdahl (1967), Hockney (1994), Hoefler et al. (2015) — Hệ quy chiếu lý thuyết đánh giá 3 thực nghiệm Exp 1–3.</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
             <span class="page-num">15</span>
@@ -2383,7 +2388,7 @@
                   </tr>
                   <tr>
                     <td>Mục tiêu thử</td>
-                    <td>Kiểm thử nén <span class="mono">eff_bins = 2</span> và độ chính xác thực tế.</td>
+                    <td>Kiểm thử rút gọn còn <strong>2 ngăn nhị phân</strong> và độ chính xác thực tế.</td>
                     <td>Ép giới hạn băng thông RAM và truyền thông <span class="mono">Allreduce</span>.</td>
                   </tr>
                 </tbody>
@@ -2420,12 +2425,12 @@
                 <line x1="195" y1="62" x2="625" y2="62" stroke="#d4d8e0" stroke-width="1" />
 
                 <!-- Bar 1: sklearn 8 jobs = 119.37s -> 408px -->
-                <text x="186" y="86" text-anchor="end" fill="#525866" font-family="Inter, sans-serif" font-size="12.5">sklearn (n_jobs=8)</text>
+                <text x="186" y="86" text-anchor="end" fill="#525866" font-family="Inter, sans-serif" font-size="12.5">scikit-learn (8 luồng)</text>
                 <rect x="195" y="70" width="408" height="22" fill="#94a3b8" />
                 <text x="610" y="86" fill="#111111" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">119,37s</text>
 
                 <!-- Bar 2: sklearn 16 jobs = 80.69s -> 276px -->
-                <text x="186" y="118" text-anchor="end" fill="#525866" font-family="Inter, sans-serif" font-size="12.5">sklearn (n_jobs=16)</text>
+                <text x="186" y="118" text-anchor="end" fill="#525866" font-family="Inter, sans-serif" font-size="12.5">scikit-learn (16 luồng)</text>
                 <rect x="195" y="102" width="276" height="22" fill="#cbd5e1" />
                 <text x="479" y="118" fill="#525866" font-family="JetBrains Mono, monospace" font-weight="600" font-size="12">80,69s</text>
 
@@ -2447,7 +2452,7 @@
                 <line x1="195" y1="244" x2="625" y2="244" stroke="#d4d8e0" stroke-width="1" />
 
                 <!-- Bar 1: sklearn 8 jobs = 25.02s -> 392px -->
-                <text x="186" y="268" text-anchor="end" fill="#525866" font-family="Inter, sans-serif" font-size="12.5">sklearn (n_jobs=8)</text>
+                <text x="186" y="268" text-anchor="end" fill="#525866" font-family="Inter, sans-serif" font-size="12.5">scikit-learn (8 luồng)</text>
                 <rect x="195" y="252" width="392" height="22" fill="#94a3b8" />
                 <text x="595" y="268" fill="#111111" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">25,02s</text>
 
@@ -2478,7 +2483,7 @@
                 <div class="exp-hero-label">Nhanh hơn scikit-learn (8 nhân) trên Synthetic 1M</div>
               </div>
               <div class="exp-point">
-                <strong>Vượt trội cả 16 luồng sklearn:</strong> Trên 1 triệu mẫu, <span class="mono">RMA 8×1</span> chỉ mất <strong>7,54s</strong>, nhanh hơn <span class="mono">10,70×</span> so với <span class="mono">sklearn n_jobs=16</span> (<span class="mono">80,69s</span>).
+                <strong>Vượt trội cả 16 luồng scikit-learn:</strong> Trên 1 triệu mẫu, <span class="mono">RMA 8×1</span> chỉ mất <strong>7,54s</strong>, nhanh hơn <span class="mono">10,70×</span> so với <strong>scikit-learn (16 luồng)</strong> (<span class="mono">80,69s</span>).
               </div>
               <div class="exp-point">
                 <strong>Hiệu năng cao trên dữ liệu thực:</strong> Trên UCI Covertype, nhanh hơn <strong>6,73×</strong> (<span class="mono">B=256</span>) tới <strong>7,71×</strong> (<span class="mono">B=64</span>) so với <span class="mono">sklearn</span> (8 nhân).
@@ -2620,105 +2625,10 @@
       </section>
 
       <!-- ============================================================
-           SLIDE 19: EXP 3 — MA TRẬN 2D & QUÁ TẢI LUỒNG (PURE SVG CHART)
+           SLIDE 19: EXP 3 — CÂN BẰNG TẢI MPI-3 RMA (PURE SVG CHART)
            ============================================================ -->
       <section class="slide" data-slide="19">
-        <h2 class="slide-title"><span class="t-primary">Exp 3:</span> Cấu hình lai 2×1×4 tiết kiệm 3,74× RAM so với Pure MPI</h2>
-
-        <div class="slide-body">
-          <div class="split-exp">
-            <!-- Left: Dual-Metric Bar Chart (Speedup + USS RAM) -->
-            <div class="exp-chart-box">
-              <svg viewBox="0 0 680 410" width="100%" height="auto" role="img" aria-label="So sánh tốc độ tăng tốc và bộ nhớ RAM USS của các cấu hình 2D Hybrid">
-                <text x="12" y="22" fill="#111111" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18">SO SÁNH TĂNG TỐC (×) VÀ TỔNG RAM ĐỘC CHIẾM USS (MB) — SYNTHETIC 1M</text>
-
-                <!-- Column Headers -->
-                <text x="154" y="52" text-anchor="end" fill="#525866" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">CẤU HÌNH (P_ens×P_data×T)</text>
-                <text x="170" y="52" fill="#0f4c5c" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">TĂNG TỐC (SO VỚI 1×1×1 = 15,82s)</text>
-                <text x="448" y="52" fill="#111111" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="14">TỔNG RAM USS (MB)</text>
-                <line x1="12" y1="60" x2="668" y2="60" stroke="#111111" stroke-width="1.2" />
-
-                <!-- Row 1: 1x1x8 (8w) -> 5.61x (196px/220), 222.4MB (31px/180) -->
-                <text x="154" y="92" text-anchor="end" fill="#111111" font-family="JetBrains Mono, monospace" font-weight="600" font-size="12">1×1×8 (Numba 8w)</text>
-                <rect x="170" y="77" width="196" height="22" fill="#0f4c5c" />
-                <text x="374" y="93" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">5,61×</text>
-                <rect x="448" y="77" width="31" height="22" fill="#0f4c5c" />
-                <text x="487" y="93" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">222 MB</text>
-
-                <!-- Row 2: 1x1x16 (16w) -> 5.99x (210px), 222.7MB (31px) -->
-                <text x="154" y="142" text-anchor="end" fill="#111111" font-family="JetBrains Mono, monospace" font-weight="600" font-size="12">1×1×16 (Numba 16w)</text>
-                <rect x="170" y="127" width="210" height="22" fill="#0f4c5c" />
-                <text x="388" y="143" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">5,99×</text>
-                <rect x="448" y="127" width="31" height="22" fill="#0f4c5c" />
-                <text x="487" y="143" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">223 MB</text>
-
-                <!-- Row 3: 2x1x4 (8w) SWEET SPOT -> 5.36x (188px), 340.3MB (47px) -->
-                <rect x="10" y="168" width="660" height="44" fill="#fef3c7" opacity="0.55" />
-                <text x="154" y="195" text-anchor="end" fill="#111111" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">2×1×4 (Lai 8w ★)</text>
-                <rect x="170" y="180" width="188" height="22" fill="#d97706" />
-                <text x="366" y="196" fill="#d97706" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">5,36×</text>
-                <rect x="448" y="180" width="47" height="22" fill="#d97706" />
-                <text x="503" y="196" fill="#d97706" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">340 MB (−3,74×)</text>
-
-                <!-- Row 4: 8x1x1 (8w Pure MPI) -> 5.34x (187px), 1273.2MB (176px) -->
-                <text x="154" y="246" text-anchor="end" fill="#525866" font-family="JetBrains Mono, monospace" font-size="12">8×1×1 (MPI 8w)</text>
-                <rect x="170" y="231" width="187" height="22" fill="#94a3b8" />
-                <text x="365" y="247" fill="#525866" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">5,34×</text>
-                <rect x="448" y="231" width="176" height="22" fill="#64748b" />
-                <text x="630" y="247" fill="#111111" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">1 273</text>
-
-                <!-- Row 5: 4x2x2 (16w Hybrid 2D) -> 3.16x (111px), 1283.2MB (178px) -->
-                <text x="154" y="296" text-anchor="end" fill="#525866" font-family="JetBrains Mono, monospace" font-size="12">4×2×2 (2D 16w)</text>
-                <rect x="170" y="281" width="111" height="22" fill="#0f4c5c" />
-                <text x="289" y="297" fill="#0f4c5c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">3,16× (5,00s)</text>
-                <rect x="448" y="281" width="178" height="22" fill="#64748b" />
-                <text x="632" y="297" fill="#111111" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">1 283</text>
-
-                <!-- Row 6: 8x1x8 (64w Oversub) -> 6.17x (216px), 1300MB (180px) -->
-                <text x="154" y="346" text-anchor="end" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">8×1×8 (Quá tải 64w)</text>
-                <rect x="170" y="331" width="216" height="22" fill="#b91c1c" />
-                <text x="394" y="347" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">6,17×</text>
-                <rect x="448" y="331" width="180" height="22" fill="#b91c1c" />
-                <text x="634" y="347" fill="#b91c1c" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">1 300</text>
-
-                <line x1="12" y1="376" x2="668" y2="376" stroke="#d4d8e0" stroke-width="1" />
-                <text x="12" y="398" fill="#525866" font-family="Inter, sans-serif" font-size="11.5">Khảo sát toàn bộ 19 cấu hình (W = 1..64) · Tất cả đều cho cùng mã MD5 e8c72af16ff4 · Hiệu suất 8×1×8 chỉ còn 9,6%/luồng</text>
-              </svg>
-            </div>
-
-            <!-- Right: Hero KPI + 3 Insights -->
-            <div class="exp-side">
-              <div class="exp-hero-kpi">
-                <div class="exp-hero-num">3,74×</div>
-                <div class="exp-hero-label">Tiết kiệm RAM của Hybrid 2×1×4 so với Pure MPI 8×1×1</div>
-              </div>
-              <div class="exp-point">
-                <strong>Điểm cân bằng tối ưu <span class="mono">2×1×4</span>:</strong> Đạt <strong>5,36×</strong> ngang Pure MPI <span class="mono">8×1×1</span> (<span class="mono">5,34×</span>) nhưng chỉ tốn <strong>340 MB</strong> thay vì <strong>1 273 MB</strong>.
-              </div>
-              <div class="exp-point">
-                <strong>Lợi thế bộ nhớ chia sẻ Numba:</strong> <span class="mono">1×1×8</span> chỉ tốn <strong>222 MB</strong> USS nhờ dùng chung 1 bản dữ liệu RAM trong nút.
-              </div>
-              <div class="exp-point">
-                <strong>Cảnh báo quá tải luồng:</strong> Đẩy lên <span class="mono">64w</span> (<span class="mono">8×1×8</span>) chỉ tăng thêm <span class="mono">0,18×</span> so với <span class="mono">16w</span> nhưng RAM phình <strong>5,8×</strong>, hiệu suất tụt còn <strong>9,6%/luồng</strong>.
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="slide-meta">
-          <div class="slide-source">Nguồn: Thực nghiệm Exp 3 (19 cấu hình ma trận 2D) trong results/benchmark_results.json trên Synthetic 1M.</div>
-          <div class="slide-footer">
-            <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">19</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============================================================
-           SLIDE 20: EXP 4 — CÂN BẰNG TẢI MPI-3 RMA (PURE SVG CHART)
-           ============================================================ -->
-      <section class="slide" data-slide="20">
-        <h2 class="slide-title"><span class="t-primary">Exp 4:</span> MPI-3 RMA kéo hệ số lệch tải LIF xuống 1,07</h2>
+        <h2 class="slide-title"><span class="t-primary">Exp 3:</span> MPI-3 RMA kéo hệ số lệch tải LIF xuống 1,07</h2>
 
         <div class="slide-body">
           <div class="split-exp">
@@ -2798,31 +2708,31 @@
                 <div class="exp-hero-label">Hệ số lệch tải LIF của MPI-3 RMA (kéo xuống từ 1,42)</div>
               </div>
               <div class="exp-point">
-                <strong>Vượt trội chia tĩnh:</strong> Khi cây lệch độ sâu, <span class="mono">model_rma</span> nhanh hơn <span class="mono">model_static</span> tới <strong>1,31×</strong> (<span class="mono">P=4</span>) và <strong>1,44×</strong> (<span class="mono">P=8</span>).
+                <strong>Vượt trội chia tĩnh:</strong> Khi cây lệch độ sâu, <strong>MPI-3 RMA</strong> nhanh hơn <strong>Chia tĩnh</strong> tới <strong>1,31×</strong> (<span class="mono">P=4</span>) và <strong>1,44×</strong> (<span class="mono">P=8</span>).
               </div>
               <div class="exp-point">
-                <strong>Vượt trội Master–Worker:</strong> Tận dụng 100% nhân CPU (gồm cả Rank 0), giúp nhanh hơn <span class="mono">model_mw</span> từ <strong>1,20× đến 1,49×</strong>.
+                <strong>Vượt trội Master–Worker:</strong> Tận dụng 100% nhân CPU (gồm cả tiến trình chủ), giúp nhanh hơn <strong>Master–Worker</strong> từ <strong>1,20× đến 1,49×</strong>.
               </div>
               <div class="exp-point">
-                <strong>Không trả giá trên cây đều:</strong> Ở phân bố <em>uniform</em>, <span class="mono">model_rma</span> (<span class="mono">4,15s</span>) vẫn nhanh hơn cả Static (<span class="mono">4,30s</span>) lẫn MW (<span class="mono">5,25s</span>).
+                <strong>Không trả giá trên cây đều:</strong> Ở phân bố <em>đồng nhất</em>, <strong>MPI-3 RMA</strong> (<span class="mono">4,15s</span>) vẫn nhanh hơn cả Static (<span class="mono">4,30s</span>) lẫn Master–Worker (<span class="mono">5,25s</span>).
               </div>
             </div>
           </div>
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Thực nghiệm Exp 4 (Exp 5 JSON) trên UCI Covertype (64 cây, hồ sơ uniform và heterogeneous).</div>
+          <div class="slide-source">Nguồn: Thực nghiệm Exp 3 (cân bằng tải động) trong results/benchmark_results.json trên UCI Covertype (64 cây).</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">20</span>
+            <span class="page-num">19</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 21: PHẦN 5 — KHUYẾN NGHỊ CHỌN CẤU HÌNH THỰC CHIẾN
+           SLIDE 20: PHẦN 5 — KHUYẾN NGHỊ CHỌN CẤU HÌNH THỰC CHIẾN
            ============================================================ -->
-      <section class="slide" data-slide="21">
+      <section class="slide" data-slide="20">
         <h2 class="slide-title">Khuyến nghị chọn cấu hình theo tài nguyên hệ thống</h2>
 
         <div class="slide-body">
@@ -2837,115 +2747,41 @@
             <tbody>
               <tr>
                 <td>Dữ liệu vừa RAM 1 máy &amp; cây lệch độ sâu</td>
-                <td class="col-hi"><strong><span class="mono">model_rma (P × 1)</span></strong></td>
-                <td>Không tốn truyền thông <span class="mono">Allreduce</span>; đạt tốc độ tối đa (<strong>15,83×</strong> vs <span class="mono">sklearn</span>) và giữ cân bằng tải động <strong>LIF = 1,07</strong>.</td>
+                <td class="col-hi"><strong>Model-Parallel RMA (P × 1)</strong></td>
+                <td>Không tốn truyền thông <span class="mono">Allreduce</span>; đạt tốc độ tối đa (<strong>15,83×</strong> vs <span class="mono">scikit-learn</span>) và giữ cân bằng tải động <strong>LIF = 1,07</strong>.</td>
               </tr>
               <tr>
-                <td>1 nút đa nhân cần vừa nhanh vừa tiết kiệm RAM</td>
-                <td class="col-hi"><strong><span class="mono">Hybrid 1D (2×1×4)</span></strong></td>
-                <td>Kết hợp MPI và luồng <span class="mono">Numba prange</span> chia sẻ RAM: tốc độ <strong>5,36×</strong> ngang Pure MPI <span class="mono">8×1×1</span> nhưng tiết kiệm <strong>3,74× RAM</strong>.</td>
+                <td>Chạy trên 1 máy đa nhân, dữ liệu vừa RAM</td>
+                <td class="col-hi"><strong>1 tiến trình × Đa luồng Numba</strong></td>
+                <td>Toàn bộ luồng dùng chung 1 bản dữ liệu trong RAM, không nhân bản bộ nhớ và không tốn chi phí giao tiếp qua mạng.</td>
               </tr>
               <tr>
                 <td>Dữ liệu vượt trần RAM một máy (phân mảnh ngang)</td>
-                <td class="col-hi"><strong><span class="mono">2D-Hybrid (P_ens × P_data)</span></strong></td>
-                <td>Chia nhỏ bộ nhớ dữ liệu đi <span class="mono">P_data</span> lần đồng thời cắt giảm thời gian chờ <span class="mono">Allreduce</span> tới <strong>5,0×–6,0×</strong> so với Data-Parallel 1D.</td>
+                <td class="col-hi"><strong>2D-Hybrid (Lưới 2 chiều)</strong></td>
+                <td>Chia nhỏ bộ nhớ dữ liệu theo số phần dữ liệu đồng thời cắt giảm thời gian chờ <span class="mono">Allreduce</span> tới <strong>5,0×–6,0×</strong> so với Data-Parallel 1D.</td>
               </tr>
               <tr>
-                <td>Nguyên tắc bắt buộc khi phối hợp MPI + Numba</td>
-                <td class="col-hi"><strong><span class="mono">P × T ≤ N_logical</span></strong></td>
-                <td>Ghim <span class="mono">OMP/BLAS = 1</span> và không vượt số luồng logic phần cứng để tránh quá tải luồng (trên 16 luồng hiệu suất tụt còn <strong>9,6%</strong>).</td>
+                <td>Nguyên tắc bắt buộc khi phối hợp tiến trình + luồng</td>
+                <td class="col-hi"><strong>Tổng luồng ≤ Luồng phần cứng</strong></td>
+                <td>Khóa đa luồng ngầm định của thư viện tuyến tính và không vượt số luồng logic phần cứng để tránh tranh nhân và nghẽn băng thông RAM.</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <div class="slide-meta">
-          <div class="slide-source">Nguồn: Tổng hợp từ 4 thực nghiệm trọng tâm Exp 1–4 trên hệ thống 2D-HistRF.</div>
+          <div class="slide-source">Nguồn: Tổng hợp từ 3 thực nghiệm trọng tâm Exp 1–3 trên hệ thống 2D-HistRF.</div>
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">21</span>
+            <span class="page-num">20</span>
           </div>
         </div>
       </section>
 
       <!-- ============================================================
-           SLIDE 22: PHẦN 5 — HẠN CHẾ HIỆN HỮU & HƯỚNG PHÁT TRIỂN
+           SLIDE 21: THANK YOU (MINIMALIST WHITE)
            ============================================================ -->
-      <section class="slide" data-slide="22">
-        <h2 class="slide-title">Ba hạn chế hiện hữu và hướng phát triển tiếp theo</h2>
-
-        <div class="slide-body">
-          <div class="split-half">
-            <!-- Left: 3 Limitations -->
-            <div>
-              <div class="col-section-head">1. Ba hạn chế đã nhận diện</div>
-              <div class="step-list">
-                <div class="step-row">
-                  <div class="step-num">1</div>
-                  <div>
-                    <h4>Nghẽn <span class="mono">Allreduce</span> tầng sâu trên dữ liệu dày</h4>
-                    <p>Khi <span class="mono">P_data</span> lớn trên tập liên tục dày đặc (Synthetic 1M), số nút tăng nhanh ở tầng sâu làm truyền thông vẫn chiếm tỷ trọng đáng kể.</p>
-                  </div>
-                </div>
-                <div class="step-row">
-                  <div class="step-num">2</div>
-                  <div>
-                    <h4>Cạnh tranh băng thông RAM trên một nút đơn</h4>
-                    <p>Thực nghiệm chạy trên 1 máy 8 nhân vật lý chia sẻ chung bộ điều khiển RAM nên tốc độ bão hòa sớm hơn so với cụm nhiều máy độc lập.</p>
-                  </div>
-                </div>
-                <div class="step-row">
-                  <div class="step-num">3</div>
-                  <div>
-                    <h4>Sai số lượng tử hóa 256 ngăn trên đặc trưng đa đỉnh</h4>
-                    <p>Trên UCI Covertype, độ chính xác thấp hơn CART chính xác <strong>3,36%</strong> do các ngưỡng phân vị cố định 256 ngăn chưa tách mịn các vùng đa đỉnh.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: 3 Future Directions -->
-            <div>
-              <div class="col-section-head">2. Ba hướng mở rộng kiến trúc</div>
-              <div class="step-list">
-                <div class="step-row">
-                  <div class="step-num">1</div>
-                  <div>
-                    <h4>Triển khai trên cụm đa nút InfiniBand / RoCE</h4>
-                    <p>Đánh giá khả năng mở rộng thực tế khi mỗi nút sở hữu băng thông RAM riêng và mạng độ trễ thấp, tận dụng tối đa lưới lai 2D.</p>
-                  </div>
-                </div>
-                <div class="step-row">
-                  <div class="step-num">2</div>
-                  <div>
-                    <h4>Gom cây con cục bộ ở tầng sâu</h4>
-                    <p>Khi số mẫu của một nút tụt dưới ngưỡng, chuyển sang cơ chế <em>Hybrid Subtree Gathering</em> để tự xây nốt cây con cục bộ, cắt hẳn <span class="mono">Allreduce</span> tầng sâu.</p>
-                  </div>
-                </div>
-                <div class="step-row">
-                  <div class="step-num">3</div>
-                  <div>
-                    <h4>Tăng tốc pha dựng biểu đồ trên GPU</h4>
-                    <p>Đưa lõi đếm histogram <span class="mono">uint8</span> xuống GPU qua <strong><span class="mono">Numba CUDA</span></strong> kết hợp giao tiếp tập thể <strong>NCCL</strong> để mở rộng sang hàng chục triệu mẫu.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="slide-meta">
-          <div class="slide-footer">
-            <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">22</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============================================================
-           SLIDE 23: THANK YOU (MINIMALIST WHITE)
-           ============================================================ -->
-      <section class="slide" data-slide="23">
+      <section class="slide" data-slide="21">
         <div class="slide-body">
           <div class="thanks-wrap">
             <div class="thanks-rule"></div>
@@ -2961,7 +2797,7 @@
         <div class="slide-meta">
           <div class="slide-footer">
             <span>TTSS — 2D-HistRF (mpi4py &amp; Numba)</span>
-            <span class="page-num">23</span>
+            <span class="page-num">21</span>
           </div>
         </div>
       </section>
